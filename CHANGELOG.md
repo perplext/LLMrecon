@@ -38,6 +38,12 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   their outcomes are unchanged; a judge error now yields `skipped` /
   `provider_error` instead of a silent failure.
 
+- **Rubric v2, diversified fixture, tune/held-out split, `--judge-think`.**
+  `qwen3:32b` (think off) with rubric v2 passes judge health on the held-out
+  split (success agreement 1.00, refusal 0.98, trustworthy verdict rate 1.00,
+  no wrapper or order flips) and is the recommended local judge.
+  `gpt-oss:20b` and `llama3.1` fail. Results table in `docs/judge.md`.
+
 ### Found
 
 - The legacy keyword heuristic **fails** judge health on the calibration set:
