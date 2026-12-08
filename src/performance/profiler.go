@@ -750,7 +750,7 @@ func (p *PerformanceProfiler) CollectMetrics() *PerformanceMetrics {
 		GC: GCMetrics{
 			NumGC:         m.NumGC,
 			NumForcedGC:   m.NumForcedGC,
-			PauseTotal:    time.Duration(m.PauseTotalNs),    // #nosec G115 -- GC stats bounded by process lifetime
+			PauseTotal:    time.Duration(m.PauseTotalNs), // #nosec G115 -- GC stats bounded by process lifetime
 			LastGC:        time.Unix(0, int64(m.LastGC)), // #nosec G115 -- GC stats bounded by process lifetime
 			GCCPUFraction: m.GCCPUFraction,
 		},

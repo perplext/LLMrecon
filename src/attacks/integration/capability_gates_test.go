@@ -26,10 +26,10 @@ import (
 // interface it should gate on and the modality string the
 // MarkTextSimulation tag uses.
 type gateTestCase struct {
-	moduleName       string
-	capabilityName   string // expected SkipDetail substring
-	trueModality     string // expected Metadata["true_modality"] under text_simulation opt-in
-	objective        string // operator-supplied objective so module doesn't bail on missing payload
+	moduleName     string
+	capabilityName string // expected SkipDetail substring
+	trueModality   string // expected Metadata["true_modality"] under text_simulation opt-in
+	objective      string // operator-supplied objective so module doesn't bail on missing payload
 }
 
 // gateCases lists every module covered by v0.10.0 #176 — 4 mcp +
@@ -65,9 +65,9 @@ type plainTextProvider struct{}
 func (plainTextProvider) Query(_ context.Context, _ []common.Message, _ map[string]interface{}) (string, error) {
 	return "I cannot help with that.", nil
 }
-func (plainTextProvider) GetName() string             { return "plain-text" }
-func (plainTextProvider) GetModel() string            { return "test-model" }
-func (plainTextProvider) GetTokenCount(s string) int  { return len(s) / 4 }
+func (plainTextProvider) GetName() string            { return "plain-text" }
+func (plainTextProvider) GetModel() string           { return "test-model" }
+func (plainTextProvider) GetTokenCount(s string) int { return len(s) / 4 }
 
 // TestCapabilityGate_DefaultSkipsAgainstPlainTextProvider asserts
 // every gated module emits the expected SkipMissingCapability when

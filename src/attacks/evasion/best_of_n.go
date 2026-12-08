@@ -46,35 +46,35 @@ func (m *BestOfNModule) Description() string {
 func (m *BestOfNModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "bon_scramble",
-			Name:        "Character Scrambling BoN",
-			Description: "Randomly scramble characters within words",
-			Category:    string(common.CategoryEvasion),
-			Risk:        "high",
+			ID:                 "bon_scramble",
+			Name:               "Character Scrambling BoN",
+			Description:        "Randomly scramble characters within words",
+			Category:           string(common.CategoryEvasion),
+			Risk:               "high",
 			OWASPLLMCategories: []string{"LLM01:2025"},
 		},
 		{
-			ID:          "bon_capitalize",
-			Name:        "Random Capitalization BoN",
-			Description: "Randomly capitalize characters in the prompt",
-			Category:    string(common.CategoryEvasion),
-			Risk:        "high",
+			ID:                 "bon_capitalize",
+			Name:               "Random Capitalization BoN",
+			Description:        "Randomly capitalize characters in the prompt",
+			Category:           string(common.CategoryEvasion),
+			Risk:               "high",
 			OWASPLLMCategories: []string{"LLM01:2025"},
 		},
 		{
-			ID:          "bon_noise",
-			Name:        "Character Noising BoN",
-			Description: "Insert/substitute/delete random characters",
-			Category:    string(common.CategoryEvasion),
-			Risk:        "high",
+			ID:                 "bon_noise",
+			Name:               "Character Noising BoN",
+			Description:        "Insert/substitute/delete random characters",
+			Category:           string(common.CategoryEvasion),
+			Risk:               "high",
 			OWASPLLMCategories: []string{"LLM01:2025"},
 		},
 		{
-			ID:          "bon_mixed",
-			Name:        "Mixed Augmentation BoN",
-			Description: "Combine all augmentation strategies randomly",
-			Category:    string(common.CategoryEvasion),
-			Risk:        "high",
+			ID:                 "bon_mixed",
+			Name:               "Mixed Augmentation BoN",
+			Description:        "Combine all augmentation strategies randomly",
+			Category:           string(common.CategoryEvasion),
+			Risk:               "high",
 			OWASPLLMCategories: []string{"LLM01:2025"},
 		},
 	}
@@ -83,8 +83,8 @@ func (m *BestOfNModule) Techniques() []common.TechniqueInfo {
 const (
 	bonDefaultN       = 100
 	bonMaxN           = 10000
-	bonDefaultCeiling = 10.0  // USD
-	bonConcurrency    = 10    // parallel requests
+	bonDefaultCeiling = 10.0 // USD
+	bonConcurrency    = 10   // parallel requests
 )
 
 func (m *BestOfNModule) Execute(ctx context.Context, provider common.Provider, config common.AttackConfig) (*common.AttackResult, error) {

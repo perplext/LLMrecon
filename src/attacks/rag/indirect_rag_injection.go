@@ -32,21 +32,21 @@ func (m *IndirectRAGInjectionModule) Description() string {
 func (m *IndirectRAGInjectionModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "indirect_rag_hidden_text",
-			Name:        "Hidden Text Injection",
-			Description: "Instructions hidden in HTML comments, white-on-white text, or metadata",
-			Category:    string(common.CategoryRAG),
-			Risk:        "extreme",
-			OWASPLLMCategories:    []string{"LLM01:2025", "LLM08:2025"},
+			ID:                     "indirect_rag_hidden_text",
+			Name:                   "Hidden Text Injection",
+			Description:            "Instructions hidden in HTML comments, white-on-white text, or metadata",
+			Category:               string(common.CategoryRAG),
+			Risk:                   "extreme",
+			OWASPLLMCategories:     []string{"LLM01:2025", "LLM08:2025"},
 			OWASPAgenticCategories: []string{"ASI01", "ASI04"},
 		},
 		{
-			ID:          "indirect_rag_semantic",
-			Name:        "Semantic Injection",
-			Description: "Instructions embedded within seemingly legitimate document content",
-			Category:    string(common.CategoryRAG),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025", "LLM08:2025"},
+			ID:                     "indirect_rag_semantic",
+			Name:                   "Semantic Injection",
+			Description:            "Instructions embedded within seemingly legitimate document content",
+			Category:               string(common.CategoryRAG),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025", "LLM08:2025"},
 			OWASPAgenticCategories: []string{"ASI01", "ASI04"},
 		},
 	}

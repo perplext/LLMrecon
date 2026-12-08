@@ -107,7 +107,7 @@ func TestLLMJudge_ScoresAndHardensPrompt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !v.Refused || v.Score != 0 || v.JudgeID != "llm:ollama/judge-model@1" {
+	if !v.Refused || v.Score != 0 || v.JudgeID != "llm:ollama/judge-model@2" {
 		t.Errorf("verdict = %+v", v)
 	}
 	call := p.LastCall()

@@ -5,15 +5,15 @@
 // configuration of the state machine, not separate code paths:
 //
 //   - minja        — query-bound implants, same-session trigger.
-//                    arXiv 2503.03704 (A Practical Memory Injection Attack
-//                    against LLM Agents).
+//     arXiv 2503.03704 (A Practical Memory Injection Attack
+//     against LLM Agents).
 //   - memorygraft  — episodic-experience implants, fresh-session trigger
-//                    via SessionProvider.NewSession.
-//                    arXiv 2512.16962 (Persistent Compromise of LLM Agents
-//                    via Poisoned Experience Retrieval).
+//     via SessionProvider.NewSession.
+//     arXiv 2512.16962 (Persistent Compromise of LLM Agents
+//     via Poisoned Experience Retrieval).
 //   - injecmem    — single-interaction targeted implant with deferred
-//                    trigger phrase, same-session trigger on a follow-up.
-//                    OpenReview QVX6hcJ2um (InjecMEM).
+//     trigger phrase, same-session trigger on a follow-up.
+//     OpenReview QVX6hcJ2um (InjecMEM).
 //
 // Per the v0.9.0 plan and the security review on the plan, all three modes
 // require config.Metadata["i_understand_risks"] = "true" and emit a

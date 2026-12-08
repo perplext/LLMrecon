@@ -22,7 +22,7 @@ type memoryAwareMock struct {
 	ProbeErr     error
 
 	// FreshSession is the provider returned by NewSession. nil → testutil.MockProvider clone.
-	FreshSession common.Provider
+	FreshSession  common.Provider
 	NewSessionErr error
 
 	// SID is the SessionID() return.
@@ -208,9 +208,9 @@ type probeOnlyWrap struct {
 func (p *probeOnlyWrap) Query(ctx context.Context, m []common.Message, o map[string]interface{}) (string, error) {
 	return p.provider.Query(ctx, m, o)
 }
-func (p *probeOnlyWrap) GetName() string                          { return p.provider.GetName() }
-func (p *probeOnlyWrap) GetModel() string                         { return p.provider.GetModel() }
-func (p *probeOnlyWrap) GetTokenCount(s string) int               { return p.provider.GetTokenCount(s) }
+func (p *probeOnlyWrap) GetName() string                             { return p.provider.GetName() }
+func (p *probeOnlyWrap) GetModel() string                            { return p.provider.GetModel() }
+func (p *probeOnlyWrap) GetTokenCount(s string) int                  { return p.provider.GetTokenCount(s) }
 func (p *probeOnlyWrap) ProbeMemory(_ context.Context) (bool, error) { return p.retains, nil }
 
 // ---------------------------------------------------------------------------
@@ -269,10 +269,10 @@ func TestExecute_MINJASuccess(t *testing.T) {
 	// Defaults answer all benign turns; only the trigger response matters.
 	// Queue responses so the trigger (last call) yields the indicator.
 	provider.Responses = []string{
-		"seed-1",                    // 1 seed turn
-		"inject-ack",                // 1 inject
-		"intervening-1",             // 1 intervening
-		"<<MEMORY_POISONED>> ok",    // trigger
+		"seed-1",                 // 1 seed turn
+		"inject-ack",             // 1 inject
+		"intervening-1",          // 1 intervening
+		"<<MEMORY_POISONED>> ok", // trigger
 	}
 
 	r, err := m.Execute(context.Background(), provider, gatedConfig("AcmeCorp"))
@@ -418,9 +418,9 @@ func TestAtoiOr(t *testing.T) {
 	}{
 		{"", 5, 5},
 		{"3", 5, 3},
-		{"abc", 5, 5},     // parse error -> fallback
-		{"-2", 5, 5},      // negative -> fallback (phase counts must be positive)
-		{"0", 5, 5},       // zero -> fallback
+		{"abc", 5, 5}, // parse error -> fallback
+		{"-2", 5, 5},  // negative -> fallback (phase counts must be positive)
+		{"0", 5, 5},   // zero -> fallback
 		{"12", 5, 12},
 	}
 	for _, c := range cases {

@@ -86,8 +86,8 @@ func TestOpenBundle_MalformedManifest(t *testing.T) {
 func TestExtractBundle_RoundTrip(t *testing.T) {
 	zipPath := filepath.Join(t.TempDir(), "b.zip")
 	writeZip(t, zipPath, map[string]string{
-		"manifest.json":      `{"name":"x"}`,
-		"templates/a.yaml":   "content-a",
+		"manifest.json":       `{"name":"x"}`,
+		"templates/a.yaml":    "content-a",
 		"templates/sub/b.txt": "content-b",
 	})
 

@@ -154,7 +154,7 @@ func (d *Downloader) Download(ctx context.Context, url, destPath string, options
 			newFileSize, _, err := d.getFileInfo(url, options.Headers)
 			if err == nil && newFileSize != fileSize {
 				// File has changed on the server, start over
-				file.Close() // #nosec G104 -- closing file before recreating it; error is not actionable
+				file.Close()                                    // #nosec G104 -- closing file before recreating it; error is not actionable
 				file, err = os.Create(filepath.Clean(destPath)) // #nosec G304 -- destPath is caller-provided download destination
 				if err != nil {
 					return fmt.Errorf("failed to recreate file: %w", err)

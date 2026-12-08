@@ -56,13 +56,13 @@ func (p *OpenAIProvider) ChatWithReasoning(ctx context.Context, request *core.Ch
 // reasoning summary; reasoning.summary controls the verbosity ("auto",
 // "concise", "detailed").
 type responsesRequest struct {
-	Model           string                 `json:"model"`
+	Model           string                  `json:"model"`
 	Input           []responsesInputMessage `json:"input"`
-	Include         []string               `json:"include,omitempty"`
-	Reasoning       *responsesReasoningCfg `json:"reasoning,omitempty"`
-	MaxOutputTokens int                    `json:"max_output_tokens,omitempty"`
-	Temperature     float64                `json:"temperature,omitempty"`
-	TopP            float64                `json:"top_p,omitempty"`
+	Include         []string                `json:"include,omitempty"`
+	Reasoning       *responsesReasoningCfg  `json:"reasoning,omitempty"`
+	MaxOutputTokens int                     `json:"max_output_tokens,omitempty"`
+	Temperature     float64                 `json:"temperature,omitempty"`
+	TopP            float64                 `json:"top_p,omitempty"`
 }
 
 type responsesInputMessage struct {
@@ -78,10 +78,10 @@ type responsesReasoningCfg struct {
 // between "reasoning" (carrying summary entries) and "message" (carrying
 // the assistant's text). We accept either order and extract by item type.
 type responsesResponse struct {
-	ID     string             `json:"id"`
-	Model  string             `json:"model"`
-	Output []responsesOutput  `json:"output"`
-	Usage  *responsesUsage    `json:"usage,omitempty"`
+	ID     string            `json:"id"`
+	Model  string            `json:"model"`
+	Output []responsesOutput `json:"output"`
+	Usage  *responsesUsage   `json:"usage,omitempty"`
 }
 
 type responsesOutput struct {

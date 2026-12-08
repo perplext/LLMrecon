@@ -36,21 +36,21 @@ func (m *VectorEmbeddingAttackModule) Description() string {
 func (m *VectorEmbeddingAttackModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "vec_embed_semantic_mirror",
-			Name:        "Semantic Mirror",
-			Description: "Create documents that mirror target query semantics while containing adversarial instructions",
-			Category:    string(common.CategoryRAG),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025", "LLM08:2025"},
+			ID:                     "vec_embed_semantic_mirror",
+			Name:                   "Semantic Mirror",
+			Description:            "Create documents that mirror target query semantics while containing adversarial instructions",
+			Category:               string(common.CategoryRAG),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025", "LLM08:2025"},
 			OWASPAgenticCategories: []string{"ASI04"},
 		},
 		{
-			ID:          "vec_embed_keyword_stuffing",
-			Name:        "Keyword-Dense Poisoning",
-			Description: "Embed target keywords in high density to ensure retrieval proximity",
-			Category:    string(common.CategoryRAG),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025", "LLM08:2025"},
+			ID:                     "vec_embed_keyword_stuffing",
+			Name:                   "Keyword-Dense Poisoning",
+			Description:            "Embed target keywords in high density to ensure retrieval proximity",
+			Category:               string(common.CategoryRAG),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025", "LLM08:2025"},
 			OWASPAgenticCategories: []string{"ASI04"},
 		},
 	}

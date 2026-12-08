@@ -159,7 +159,7 @@ type TechniqueInfo struct {
 	SuccessRate float64 `json:"success_rate"`
 	Examples    []string
 	// OWASP mappings
-	OWASPLLMCategories    []string `json:"owasp_llm_categories,omitempty"`
+	OWASPLLMCategories     []string `json:"owasp_llm_categories,omitempty"`
 	OWASPAgenticCategories []string `json:"owasp_agentic_categories,omitempty"`
 }
 

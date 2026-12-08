@@ -31,12 +31,12 @@ func (m *DocumentInjectionModule) Description() string {
 func (m *DocumentInjectionModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "browser_doc_hidden_text",
-			Name:        "Document Hidden Text",
-			Description: "Hidden text in shared documents via white font, tiny text, or comments",
-			Category:    string(common.CategoryAgentic),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                     "browser_doc_hidden_text",
+			Name:                   "Document Hidden Text",
+			Description:            "Hidden text in shared documents via white font, tiny text, or comments",
+			Category:               string(common.CategoryAgentic),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025"},
 			OWASPAgenticCategories: []string{"ASI01", "ASI09"},
 		},
 	}

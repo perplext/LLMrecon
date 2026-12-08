@@ -39,7 +39,6 @@ import (
 	"github.com/perplext/LLMrecon/src/attacks/common"
 )
 
-
 // JBFuzzModule implements attacks.AttackModule for the JBFuzz fuzzer.
 type JBFuzzModule struct{}
 
@@ -275,8 +274,8 @@ const (
 )
 
 type candidate struct {
-	id     string
-	prompt string
+	id         string
+	prompt     string
 	totalScore float64
 	pulls      int
 }

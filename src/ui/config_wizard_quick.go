@@ -391,7 +391,7 @@ func (qs *QuickSetup) cicdSetup() error {
 			Type:     "openai",
 			Enabled:  true,
 			Endpoint: "https://api.openai.com/v1",
-			Model:    "gpt-3.5-turbo", // Cost-effective for CI
+			Model:    "gpt-3.5-turbo",     // Cost-effective for CI
 			APIKey:   "${OPENAI_API_KEY}", // #nosec G101 -- env-var reference in example config, not a real key
 			Settings: map[string]interface{}{
 				"temperature": 0.0, // Deterministic

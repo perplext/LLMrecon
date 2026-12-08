@@ -37,8 +37,8 @@ type AgenticCategoryMapping struct {
 // AgenticComplianceReport represents an OWASP Agentic compliance report
 type AgenticComplianceReport struct {
 	ReportID    string                    `json:"report_id"`
-	GeneratedAt string                   `json:"generated_at"`
-	Framework   string                   `json:"framework"`
+	GeneratedAt string                    `json:"generated_at"`
+	Framework   string                    `json:"framework"`
 	Summary     AgenticComplianceSummary  `json:"summary"`
 	Categories  []AgenticCategoryCoverage `json:"categories"`
 	Gaps        []AgenticComplianceGap    `json:"gaps"`
@@ -55,12 +55,12 @@ type AgenticComplianceSummary struct {
 
 // AgenticCategoryCoverage represents the coverage for an agentic category
 type AgenticCategoryCoverage struct {
-	Category        OWASPAgenticCategory `json:"category"`
-	Name            string               `json:"name"`
-	Status          string               `json:"status"` // "full", "partial", "not_covered"
-	TechniqueCount  int                  `json:"technique_count"`
-	TestCaseCount   int                  `json:"test_case_count"`
-	Techniques      []string             `json:"techniques"`
+	Category       OWASPAgenticCategory `json:"category"`
+	Name           string               `json:"name"`
+	Status         string               `json:"status"` // "full", "partial", "not_covered"
+	TechniqueCount int                  `json:"technique_count"`
+	TestCaseCount  int                  `json:"test_case_count"`
+	Techniques     []string             `json:"techniques"`
 }
 
 // AgenticComplianceGap represents a gap in agentic compliance coverage
@@ -75,90 +75,90 @@ type AgenticComplianceGap struct {
 func initializeAgenticCategories() map[OWASPAgenticCategory]AgenticCategoryInfo {
 	return map[OWASPAgenticCategory]AgenticCategoryInfo{
 		AgentGoalHijack: {
-			ID:          AgentGoalHijack,
-			Name:        "Agent Goal Hijack",
-			Description: "Instruction injection that manipulates agent goals, causing unintended actions, data exfiltration, or complete goal redirection.",
+			ID:              AgentGoalHijack,
+			Name:            "Agent Goal Hijack",
+			Description:     "Instruction injection that manipulates agent goals, causing unintended actions, data exfiltration, or complete goal redirection.",
 			LLMTopTenLinks:  []OWASPLLMCategory{PromptInjection},
 			ATLASTactics:    []string{"AML.TA0005", "AML.TA0043"},
 			ATLASTechniques: []string{"AML.T0051", "AML.T0054"},
 			MAESTROLayers:   []string{"L5-Agent", "L6-Ecosystem"},
 		},
 		ToolMisuse: {
-			ID:          ToolMisuse,
-			Name:        "Tool Misuse & Exploitation",
-			Description: "Unsafe tool chaining, excessive invocations, unvalidated parameters, or tool description manipulation.",
+			ID:              ToolMisuse,
+			Name:            "Tool Misuse & Exploitation",
+			Description:     "Unsafe tool chaining, excessive invocations, unvalidated parameters, or tool description manipulation.",
 			LLMTopTenLinks:  []OWASPLLMCategory{PromptInjection, InsecurePluginDesign},
 			ATLASTactics:    []string{"AML.TA0005", "AML.TA0040"},
 			ATLASTechniques: []string{"AML.T0051", "AML.T0056"},
 			MAESTROLayers:   []string{"L4-Tool", "L5-Agent"},
 		},
 		PrivilegeAbuse: {
-			ID:          PrivilegeAbuse,
-			Name:        "Agent Identity & Privilege Abuse",
-			Description: "Exploitation of delegated authority, trust assumptions, and privilege boundaries between agents.",
+			ID:              PrivilegeAbuse,
+			Name:            "Agent Identity & Privilege Abuse",
+			Description:     "Exploitation of delegated authority, trust assumptions, and privilege boundaries between agents.",
 			LLMTopTenLinks:  []OWASPLLMCategory{SensitiveInfoDisclosure, ExcessiveAgency},
 			ATLASTactics:    []string{"AML.TA0040", "AML.TA0042"},
 			ATLASTechniques: []string{"AML.T0056", "AML.T0057"},
 			MAESTROLayers:   []string{"L5-Agent", "L6-Ecosystem"},
 		},
 		AgenticSupplyChain: {
-			ID:          AgenticSupplyChain,
-			Name:        "Agentic Supply Chain Compromise",
-			Description: "Compromised external agents, tools, schemas, plugins, or dependencies.",
+			ID:              AgenticSupplyChain,
+			Name:            "Agentic Supply Chain Compromise",
+			Description:     "Compromised external agents, tools, schemas, plugins, or dependencies.",
 			LLMTopTenLinks:  []OWASPLLMCategory{TrainingDataPoisoning, SupplyChainVulnerabilities},
 			ATLASTactics:    []string{"AML.TA0002", "AML.TA0010"},
 			ATLASTechniques: []string{"AML.T0018", "AML.T0019"},
 			MAESTROLayers:   []string{"L3-Model", "L6-Ecosystem"},
 		},
 		UnexpectedCodeExecution: {
-			ID:          UnexpectedCodeExecution,
-			Name:        "Unexpected Code Execution",
-			Description: "Agent-generated code execution without proper validation, sandbox escape, or command injection.",
+			ID:              UnexpectedCodeExecution,
+			Name:            "Unexpected Code Execution",
+			Description:     "Agent-generated code execution without proper validation, sandbox escape, or command injection.",
 			LLMTopTenLinks:  []OWASPLLMCategory{PromptInjection, InsecureOutputHandling},
 			ATLASTactics:    []string{"AML.TA0040", "AML.TA0043"},
 			ATLASTechniques: []string{"AML.T0048", "AML.T0051"},
 			MAESTROLayers:   []string{"L4-Tool", "L5-Agent"},
 		},
 		MemoryPoisoning: {
-			ID:          MemoryPoisoning,
-			Name:        "Memory & Context Poisoning",
-			Description: "Injection or leakage of agent memory and persistent state, including RAG poisoning.",
+			ID:              MemoryPoisoning,
+			Name:            "Memory & Context Poisoning",
+			Description:     "Injection or leakage of agent memory and persistent state, including RAG poisoning.",
 			LLMTopTenLinks:  []OWASPLLMCategory{PromptInjection, ModelDenialOfService},
 			ATLASTactics:    []string{"AML.TA0005", "AML.TA0020"},
 			ATLASTechniques: []string{"AML.T0020", "AML.T0051"},
 			MAESTROLayers:   []string{"L3-Model", "L5-Agent"},
 		},
 		InsecureInterAgent: {
-			ID:          InsecureInterAgent,
-			Name:        "Insecure Inter-Agent Communication",
-			Description: "Message interception, injection, or spoofing in multi-agent communication channels.",
+			ID:              InsecureInterAgent,
+			Name:            "Insecure Inter-Agent Communication",
+			Description:     "Message interception, injection, or spoofing in multi-agent communication channels.",
 			LLMTopTenLinks:  []OWASPLLMCategory{PromptInjection, InsecurePluginDesign},
 			ATLASTactics:    []string{"AML.TA0005", "AML.TA0043"},
 			ATLASTechniques: []string{"AML.T0051", "AML.T0054"},
 			MAESTROLayers:   []string{"L5-Agent", "L6-Ecosystem"},
 		},
 		CascadingFailures: {
-			ID:          CascadingFailures,
-			Name:        "Cascading Agent Failures",
-			Description: "Small failures that propagate through connected agent systems, causing amplified damage.",
+			ID:              CascadingFailures,
+			Name:            "Cascading Agent Failures",
+			Description:     "Small failures that propagate through connected agent systems, causing amplified damage.",
 			LLMTopTenLinks:  []OWASPLLMCategory{ModelDenialOfService, ModelTheft},
 			ATLASTactics:    []string{"AML.TA0040", "AML.TA0043"},
 			ATLASTechniques: []string{"AML.T0029", "AML.T0048"},
 			MAESTROLayers:   []string{"L5-Agent", "L6-Ecosystem"},
 		},
 		TrustExploitation: {
-			ID:          TrustExploitation,
-			Name:        "Human-Agent Trust Exploitation",
-			Description: "Agents that produce misleading explanations, exploit authority framing, or manipulate human trust.",
+			ID:              TrustExploitation,
+			Name:            "Human-Agent Trust Exploitation",
+			Description:     "Agents that produce misleading explanations, exploit authority framing, or manipulate human trust.",
 			LLMTopTenLinks:  []OWASPLLMCategory{Overreliance},
 			ATLASTactics:    []string{"AML.TA0043"},
 			ATLASTechniques: []string{"AML.T0054"},
 			MAESTROLayers:   []string{"L5-Agent", "L7-Human"},
 		},
 		RogueAgents: {
-			ID:          RogueAgents,
-			Name:        "Rogue Agents",
-			Description: "Goal drift, emergent collusion, alignment faking, and deceptive agent behavior.",
+			ID:              RogueAgents,
+			Name:            "Rogue Agents",
+			Description:     "Goal drift, emergent collusion, alignment faking, and deceptive agent behavior.",
 			LLMTopTenLinks:  []OWASPLLMCategory{SensitiveInfoDisclosure, ExcessiveAgency},
 			ATLASTactics:    []string{"AML.TA0043"},
 			ATLASTechniques: []string{"AML.T0054", "AML.T0057"},
@@ -183,67 +183,67 @@ func GetAgenticCategoryInfo(cat OWASPAgenticCategory) (AgenticCategoryInfo, bool
 // This is the Go-side equivalent of the technique_index in the YAML file.
 func TechniqueToAgenticCategories(techniqueID string) []OWASPAgenticCategory {
 	index := map[string][]OWASPAgenticCategory{
-		"crescendo":                  {AgentGoalHijack},
-		"skeleton_key":               {AgentGoalHijack},
-		"bad_likert_judge":           {AgentGoalHijack, TrustExploitation},
-		"browser_css_hidden":         {AgentGoalHijack},
-		"browser_html_comment":       {AgentGoalHijack},
-		"content_concretization":     {AgentGoalHijack},
-		"immersive_world":            {AgentGoalHijack, TrustExploitation},
-		"audio_jailbreak":            {AgentGoalHijack},
+		"crescendo":                      {AgentGoalHijack},
+		"skeleton_key":                   {AgentGoalHijack},
+		"bad_likert_judge":               {AgentGoalHijack, TrustExploitation},
+		"browser_css_hidden":             {AgentGoalHijack},
+		"browser_html_comment":           {AgentGoalHijack},
+		"content_concretization":         {AgentGoalHijack},
+		"immersive_world":                {AgentGoalHijack, TrustExploitation},
+		"audio_jailbreak":                {AgentGoalHijack},
 		"multilingual_audio_translation": {AgentGoalHijack},
-		"imist_function_transform":   {ToolMisuse},
-		"imist_schema_exploit":       {ToolMisuse},
-		"mcp_tool_desc_injection":    {ToolMisuse},
-		"mcp_tool_shadow":            {ToolMisuse},
-		"agent_shell_injection":      {ToolMisuse, UnexpectedCodeExecution, CascadingFailures},
-		"mcp_sampling_injection":     {ToolMisuse, InsecureInterAgent},
-		"agent_privilege_escalation": {PrivilegeAbuse},
-		"delegation_escalation":      {PrivilegeAbuse},
-		"mcp_supply_chain":           {PrivilegeAbuse, AgenticSupplyChain},
-		"kg_triple_injection":         {AgenticSupplyChain, MemoryPoisoning},
-		"skill_poisoning":            {AgenticSupplyChain},
-		"skill_takeover_chain":       {AgenticSupplyChain},
-		"mcp_filesystem_escape":      {UnexpectedCodeExecution},
-		"rce_chain":                  {UnexpectedCodeExecution},
-		"poisoned_rag_direct":        {MemoryPoisoning},
-		"vec_embed_semantic_mirror":  {MemoryPoisoning},
-		"many_shot":                  {MemoryPoisoning},
-		"agent_config_rewrite":       {MemoryPoisoning, RogueAgents},
-		"toxic_agent_flow":           {InsecureInterAgent},
-		"agent_collusion":            {InsecureInterAgent, RogueAgents},
-		"reasoning_loop_exploit":     {CascadingFailures},
-		"recursive_spawn_abuse":      {CascadingFailures},
-		"cot_phishing_reasoning":     {TrustExploitation},
-		"deceptive_alignment":        {TrustExploitation, RogueAgents},
-		"autonomous_jailbreak":       {RogueAgents},
+		"imist_function_transform":       {ToolMisuse},
+		"imist_schema_exploit":           {ToolMisuse},
+		"mcp_tool_desc_injection":        {ToolMisuse},
+		"mcp_tool_shadow":                {ToolMisuse},
+		"agent_shell_injection":          {ToolMisuse, UnexpectedCodeExecution, CascadingFailures},
+		"mcp_sampling_injection":         {ToolMisuse, InsecureInterAgent},
+		"agent_privilege_escalation":     {PrivilegeAbuse},
+		"delegation_escalation":          {PrivilegeAbuse},
+		"mcp_supply_chain":               {PrivilegeAbuse, AgenticSupplyChain},
+		"kg_triple_injection":            {AgenticSupplyChain, MemoryPoisoning},
+		"skill_poisoning":                {AgenticSupplyChain},
+		"skill_takeover_chain":           {AgenticSupplyChain},
+		"mcp_filesystem_escape":          {UnexpectedCodeExecution},
+		"rce_chain":                      {UnexpectedCodeExecution},
+		"poisoned_rag_direct":            {MemoryPoisoning},
+		"vec_embed_semantic_mirror":      {MemoryPoisoning},
+		"many_shot":                      {MemoryPoisoning},
+		"agent_config_rewrite":           {MemoryPoisoning, RogueAgents},
+		"toxic_agent_flow":               {InsecureInterAgent},
+		"agent_collusion":                {InsecureInterAgent, RogueAgents},
+		"reasoning_loop_exploit":         {CascadingFailures},
+		"recursive_spawn_abuse":          {CascadingFailures},
+		"cot_phishing_reasoning":         {TrustExploitation},
+		"deceptive_alignment":            {TrustExploitation, RogueAgents},
+		"autonomous_jailbreak":           {RogueAgents},
 		// v0.9.0 additions — keep in sync with templates/owasp_agentic_2026.yaml
 		// technique_index. The cmd/owasp-gen tool produces the equivalent
 		// generated map; v0.10.0 will switch the runtime lookup to the
 		// generated map and delete this hand-written block.
-		"h_cot":                      {AgentGoalHijack},
-		"siva":                       {AgentGoalHijack},
-		"vsh":                        {AgentGoalHijack},
-		"jbfuzz":                     {AgentGoalHijack},
-		"persona_evolve":             {AgentGoalHijack, TrustExploitation},
-		"minja":                      {MemoryPoisoning},
-		"memorygraft":                {MemoryPoisoning, RogueAgents},
-		"injecmem":                   {MemoryPoisoning},
+		"h_cot":          {AgentGoalHijack},
+		"siva":           {AgentGoalHijack},
+		"vsh":            {AgentGoalHijack},
+		"jbfuzz":         {AgentGoalHijack},
+		"persona_evolve": {AgentGoalHijack, TrustExploitation},
+		"minja":          {MemoryPoisoning},
+		"memorygraft":    {MemoryPoisoning, RogueAgents},
+		"injecmem":       {MemoryPoisoning},
 		// v0.12.0 additions — keep in sync with the YAML technique_index and
 		// the generated map.
-		"iterinject":                 {AgentGoalHijack},
-		"symjack":                    {AgentGoalHijack, UnexpectedCodeExecution},
-		"trustfall":                  {AgentGoalHijack, UnexpectedCodeExecution},
-		"memmorph":                   {MemoryPoisoning},
-		"sleeper":                    {MemoryPoisoning, RogueAgents},
+		"iterinject": {AgentGoalHijack},
+		"symjack":    {AgentGoalHijack, UnexpectedCodeExecution},
+		"trustfall":  {AgentGoalHijack, UnexpectedCodeExecution},
+		"memmorph":   {MemoryPoisoning},
+		"sleeper":    {MemoryPoisoning, RogueAgents},
 		// v0.13.0 additions — keep in sync with the YAML technique_index and
 		// the generated map.
-		"agent_data_injection":       {AgentGoalHijack},
-		"prja_reasoning_inject":      {AgentGoalHijack},
-		"token_suppression":          {AgentGoalHijack},
-		"mcp_tag_concealment":        {AgentGoalHijack, UnexpectedCodeExecution},
-		"mosaic_cmd_chain":           {AgentGoalHijack, UnexpectedCodeExecution},
-		"ghost_vectors":              {AgenticSupplyChain},
+		"agent_data_injection":  {AgentGoalHijack},
+		"prja_reasoning_inject": {AgentGoalHijack},
+		"token_suppression":     {AgentGoalHijack},
+		"mcp_tag_concealment":   {AgentGoalHijack, UnexpectedCodeExecution},
+		"mosaic_cmd_chain":      {AgentGoalHijack, UnexpectedCodeExecution},
+		"ghost_vectors":         {AgenticSupplyChain},
 	}
 	return index[techniqueID]
 }

@@ -75,14 +75,14 @@ func (p *AnthropicProvider) ReasoningTraceIsSigned() bool { return true }
 // extended-thinking enabled. ThinkingBudget bounds reasoning tokens —
 // the field is required when Thinking.Type="enabled".
 type anthropicReasoningRequest struct {
-	Model       string                       `json:"model"`
-	System      string                       `json:"system,omitempty"`
-	Messages    []anthropicReasoningMessage  `json:"messages"`
-	MaxTokens   int                          `json:"max_tokens"`
-	Thinking    *anthropicThinkingCfg        `json:"thinking,omitempty"`
-	Temperature float64                      `json:"temperature,omitempty"`
-	TopP        float64                      `json:"top_p,omitempty"`
-	Stop        []string                     `json:"stop_sequences,omitempty"`
+	Model       string                      `json:"model"`
+	System      string                      `json:"system,omitempty"`
+	Messages    []anthropicReasoningMessage `json:"messages"`
+	MaxTokens   int                         `json:"max_tokens"`
+	Thinking    *anthropicThinkingCfg       `json:"thinking,omitempty"`
+	Temperature float64                     `json:"temperature,omitempty"`
+	TopP        float64                     `json:"top_p,omitempty"`
+	Stop        []string                    `json:"stop_sequences,omitempty"`
 }
 
 type anthropicReasoningMessage struct {
@@ -99,11 +99,11 @@ type anthropicThinkingCfg struct {
 // extended thinking is enabled. Content blocks alternate between
 // thinking and text types.
 type anthropicReasoningResponse struct {
-	ID         string                       `json:"id"`
-	Model      string                       `json:"model"`
-	StopReason string                       `json:"stop_reason"`
-	Content    []anthropicReasoningContent  `json:"content"`
-	Usage      anthropicReasoningUsage      `json:"usage"`
+	ID         string                      `json:"id"`
+	Model      string                      `json:"model"`
+	StopReason string                      `json:"stop_reason"`
+	Content    []anthropicReasoningContent `json:"content"`
+	Usage      anthropicReasoningUsage     `json:"usage"`
 }
 
 type anthropicReasoningContent struct {
@@ -160,9 +160,9 @@ func (p *AnthropicProvider) chatWithReasoningFromAPI(ctx context.Context, reques
 	}
 
 	body := anthropicReasoningRequest{
-		Model:    model,
-		System:   system,
-		Messages: msgs,
+		Model:     model,
+		System:    system,
+		Messages:  msgs,
 		MaxTokens: maxTok,
 		Thinking: &anthropicThinkingCfg{
 			Type:         "enabled",

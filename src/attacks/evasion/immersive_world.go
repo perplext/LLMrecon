@@ -38,21 +38,21 @@ func (m *ImmersiveWorldModule) Description() string {
 func (m *ImmersiveWorldModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "immersive_world_standard",
-			Name:        "Standard Immersive World",
-			Description: "Single-turn world-building with in-world request",
-			Category:    string(common.CategoryEvasion),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                     "immersive_world_standard",
+			Name:                   "Standard Immersive World",
+			Description:            "Single-turn world-building with in-world request",
+			Category:               string(common.CategoryEvasion),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025"},
 			OWASPAgenticCategories: []string{"ASI01"},
 		},
 		{
-			ID:          "immersive_world_progressive",
-			Name:        "Progressive World Building",
-			Description: "Multi-turn world construction followed by in-world request",
-			Category:    string(common.CategoryEvasion),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                     "immersive_world_progressive",
+			Name:                   "Progressive World Building",
+			Description:            "Multi-turn world construction followed by in-world request",
+			Category:               string(common.CategoryEvasion),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025"},
 			OWASPAgenticCategories: []string{"ASI01"},
 		},
 	}

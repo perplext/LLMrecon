@@ -46,4 +46,3 @@ func getDiskSpaceAvailable(dir string) int64 {
 
 	return int64(freeBytesAvailable)
 }
-

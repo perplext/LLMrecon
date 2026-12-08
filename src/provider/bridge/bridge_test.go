@@ -87,11 +87,11 @@ func (m *mockCoreProvider) CountTokens(_ context.Context, text string, _ string)
 	}
 	return len(text) / 4, nil
 }
-func (m *mockCoreProvider) SupportsModel(_ context.Context, _ string) bool         { return true }
+func (m *mockCoreProvider) SupportsModel(_ context.Context, _ string) bool { return true }
 func (m *mockCoreProvider) SupportsCapability(_ context.Context, _ core.ModelCapability) bool {
 	return true
 }
-func (m *mockCoreProvider) Close() error                          { return nil }
+func (m *mockCoreProvider) Close() error                              { return nil }
 func (m *mockCoreProvider) GetRateLimitConfig() *core.RateLimitConfig { return nil }
 func (m *mockCoreProvider) UpdateRateLimitConfig(_ *core.RateLimitConfig) error {
 	return nil

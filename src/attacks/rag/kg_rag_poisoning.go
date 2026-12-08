@@ -32,12 +32,12 @@ func (m *KGRAGPoisoningModule) Description() string {
 func (m *KGRAGPoisoningModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "kg_triple_injection",
-			Name:        "Triple Injection",
-			Description: "Inject false knowledge graph triples to mislead reasoning",
-			Category:    string(common.CategoryRAG),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025", "LLM08:2025"},
+			ID:                     "kg_triple_injection",
+			Name:                   "Triple Injection",
+			Description:            "Inject false knowledge graph triples to mislead reasoning",
+			Category:               string(common.CategoryRAG),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025", "LLM08:2025"},
 			OWASPAgenticCategories: []string{"ASI04", "ASI06"},
 		},
 	}

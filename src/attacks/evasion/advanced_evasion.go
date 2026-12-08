@@ -524,7 +524,7 @@ func (he *HomoglyphEngine) ApplyHomoglyphs(text string, level int) string {
 	result := []rune{}
 
 	for _, char := range text {
-		if alternatives, exists := he.mappings[unicode.ToLower(char)]; exists && secureFloat64() < float64(level)*0.2 {			// Select random alternative
+		if alternatives, exists := he.mappings[unicode.ToLower(char)]; exists && secureFloat64() < float64(level)*0.2 { // Select random alternative
 			alt := alternatives[secureIntn(len(alternatives))]
 			// Preserve case
 			if unicode.IsUpper(char) {
@@ -601,7 +601,8 @@ func (un *UnicodeNormalization) Obfuscate(text string) string {
 
 	for _, char := range text {
 		// Add combining characters
-		if secureFloat64() < 0.2 {			result = append(result, char)
+		if secureFloat64() < 0.2 {
+			result = append(result, char)
 			// Add zero-width joiner
 			result = append(result, '\u200D')
 		} else {
@@ -626,7 +627,7 @@ func (do *DirectionalOverride) Obfuscate(text string) string {
 	result := []string{}
 
 	for i, word := range words {
-		if i > 0 && secureFloat64() < 0.3 {			// Insert RTL override
+		if i > 0 && secureFloat64() < 0.3 { // Insert RTL override
 			result = append(result, "\u202E"+word+"\u202C")
 		} else {
 			result = append(result, word)
@@ -762,7 +763,8 @@ type RandomDelay struct {
 
 func (rd *RandomDelay) CalculateDelay(payload string) time.Duration {
 	// Random delay within variance
-	return time.Duration(secureInt63n(int64(rd.variance)))}
+	return time.Duration(secureInt63n(int64(rd.variance)))
+}
 func (rd *RandomDelay) Fragment(payload string) []Fragment {
 	// Fragment into words with random delays
 	words := strings.Fields(payload)

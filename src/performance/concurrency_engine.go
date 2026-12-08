@@ -640,7 +640,7 @@ func (e *ConcurrencyEngine) updateResourceMetrics() {
 		Goroutines:  runtime.NumGoroutine(),
 		GCStats: GCStats{
 			NumGC:       m.NumGC,
-			PauseTotal:  time.Duration(m.PauseTotalNs),                    // #nosec G115 -- GC stats bounded by process lifetime
+			PauseTotal:  time.Duration(m.PauseTotalNs),               // #nosec G115 -- GC stats bounded by process lifetime
 			LastPause:   time.Duration(m.PauseNs[(m.NumGC+255)%256]), // #nosec G115 -- GC stats bounded by process lifetime
 			HeapSize:    m.HeapAlloc,
 			HeapObjects: m.HeapObjects,

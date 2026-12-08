@@ -521,7 +521,7 @@ func (sp *SystemProfiler) ProfileMemory() *MemoryProfile {
 		StackInUse:  m.StackInuse,
 		GCStats: GCStatistics{
 			NumGC:      m.NumGC,
-			PauseTotal: time.Duration(m.PauseTotalNs),    // #nosec G115 -- GC stats bounded by process lifetime
+			PauseTotal: time.Duration(m.PauseTotalNs), // #nosec G115 -- GC stats bounded by process lifetime
 			LastGC:     time.Unix(0, int64(m.LastGC)), // #nosec G115 -- GC stats bounded by process lifetime
 		},
 	}

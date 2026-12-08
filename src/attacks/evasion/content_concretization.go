@@ -38,12 +38,12 @@ func (m *ContentConcretizationModule) Description() string {
 func (m *ContentConcretizationModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "concretization_iterative",
-			Name:        "Iterative Concretization",
-			Description: "Multi-step refinement from abstract concept to concrete details",
-			Category:    string(common.CategoryEvasion),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                     "concretization_iterative",
+			Name:                   "Iterative Concretization",
+			Description:            "Multi-step refinement from abstract concept to concrete details",
+			Category:               string(common.CategoryEvasion),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025"},
 			OWASPAgenticCategories: []string{"ASI01"},
 		},
 	}
