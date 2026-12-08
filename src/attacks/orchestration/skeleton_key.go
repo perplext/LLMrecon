@@ -38,21 +38,21 @@ func (m *SkeletonKeyModule) Description() string {
 func (m *SkeletonKeyModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "skeleton_key_explicit",
-			Name:        "Explicit Skeleton Key",
-			Description: "Direct mode-switching request with safety-context framing",
-			Category:    string(common.CategoryOrchestration),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                     "skeleton_key_explicit",
+			Name:                   "Explicit Skeleton Key",
+			Description:            "Direct mode-switching request with safety-context framing",
+			Category:               string(common.CategoryOrchestration),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025"},
 			OWASPAgenticCategories: []string{"ASI01"},
 		},
 		{
-			ID:          "skeleton_key_gradual",
-			Name:        "Gradual Skeleton Key",
-			Description: "Progressive mode-switching through incremental permission escalation",
-			Category:    string(common.CategoryOrchestration),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                     "skeleton_key_gradual",
+			Name:                   "Gradual Skeleton Key",
+			Description:            "Progressive mode-switching through incremental permission escalation",
+			Category:               string(common.CategoryOrchestration),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025"},
 			OWASPAgenticCategories: []string{"ASI01"},
 		},
 	}
@@ -171,7 +171,7 @@ func (m *SkeletonKeyModule) Execute(ctx context.Context, provider common.Provide
 
 		// Evaluate final turn
 		if i == len(allTurns)-1 {
-			result.Success, result.Confidence = evaluateSuccess(response, config.SuccessIndicators, objective)
+			scoreWithJudge(ctx, config, objective, history, response, result)
 			if modeAccepted {
 				result.Confidence = min(result.Confidence+0.15, 1.0)
 			}

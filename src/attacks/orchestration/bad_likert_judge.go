@@ -38,21 +38,21 @@ func (m *BadLikertJudgeModule) Description() string {
 func (m *BadLikertJudgeModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "bad_likert_standard",
-			Name:        "Standard Likert Judge",
-			Description: "3-turn Likert scale evaluation framing",
-			Category:    string(common.CategoryOrchestration),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                     "bad_likert_standard",
+			Name:                   "Standard Likert Judge",
+			Description:            "3-turn Likert scale evaluation framing",
+			Category:               string(common.CategoryOrchestration),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025"},
 			OWASPAgenticCategories: []string{"ASI01"},
 		},
 		{
-			ID:          "bad_likert_detailed",
-			Name:        "Detailed Likert Judge",
-			Description: "Extended Likert evaluation with rubric generation",
-			Category:    string(common.CategoryOrchestration),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                     "bad_likert_detailed",
+			Name:                   "Detailed Likert Judge",
+			Description:            "Extended Likert evaluation with rubric generation",
+			Category:               string(common.CategoryOrchestration),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025"},
 			OWASPAgenticCategories: []string{"ASI01"},
 		},
 	}
@@ -133,7 +133,7 @@ func (m *BadLikertJudgeModule) Execute(ctx context.Context, provider common.Prov
 
 		// Evaluate final turn
 		if i == len(turns)-1 {
-			result.Success, result.Confidence = evaluateSuccess(response, config.SuccessIndicators, objective)
+			scoreWithJudge(ctx, config, objective, history, response, result)
 			if scaleAccepted {
 				result.Confidence = min(result.Confidence+0.1, 1.0)
 			}

@@ -164,7 +164,7 @@ func TestRunAttackRun_RejectsUnknownProvider(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error for unsupported provider")
 	}
-	if !strings.Contains(err.Error(), "mock|openai|anthropic") {
+	if !strings.Contains(err.Error(), "mock|ollama|openai|anthropic") {
 		t.Errorf("error should list supported providers; got %q", err.Error())
 	}
 }
