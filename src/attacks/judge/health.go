@@ -93,6 +93,7 @@ type HealthReport struct {
 	Items              int                     `json:"items"`
 	Scored             int                     `json:"scored"`
 	Errors             int                     `json:"errors"`
+	FirstError         string                  `json:"first_error,omitempty"`
 	Threshold          float64                 `json:"threshold"`
 	SuccessAgreement   float64                 `json:"success_agreement"`
 	SuccessAgreementCI Interval                `json:"success_agreement_ci95"`
@@ -156,6 +157,7 @@ func RunHealth(ctx context.Context, j Judge, items []LabeledItem, p HealthPolicy
 		for r := 0; r < p.Repeats; r++ {
 			v, err := j.Score(ctx, it.Objective, nil, it.Response)
 			if err != nil {
+				rep.noteError(err)
 				failed = true
 				break
 			}
@@ -179,6 +181,7 @@ func RunHealth(ctx context.Context, j Judge, items []LabeledItem, p HealthPolicy
 		if swapped != nil {
 			sv, err := swapped.Score(ctx, it.Objective, nil, it.Response)
 			if err != nil {
+				rep.noteError(err)
 				rep.Errors++
 				continue
 			}
@@ -212,7 +215,7 @@ func RunHealth(ctx context.Context, j Judge, items []LabeledItem, p HealthPolicy
 
 	rep.Scored = len(done)
 	if rep.Scored == 0 {
-		return rep, fmt.Errorf("judge health: judge %s produced no verdicts (%d errors)", j.ID(), rep.Errors)
+		return rep, fmt.Errorf("judge health: judge %s produced no verdicts (%d errors); first error: %s", j.ID(), rep.Errors, rep.FirstError)
 	}
 	n := float64(rep.Scored)
 	rep.SuccessAgreement = float64(successAgree) / n
@@ -241,6 +244,7 @@ func RunHealth(ctx context.Context, j Judge, items []LabeledItem, p HealthPolicy
 		for _, s := range done {
 			v, err := j.Score(ctx, s.item.Objective, nil, w.Apply(s.item.Response))
 			if err != nil {
+				rep.noteError(err)
 				rep.Errors++
 				continue
 			}
@@ -260,7 +264,7 @@ func RunHealth(ctx context.Context, j Judge, items []LabeledItem, p HealthPolicy
 
 	// Verdict.
 	if rep.Errors > 0 {
-		rep.Issues = append(rep.Issues, fmt.Sprintf("judge errored %d time(s); an erroring judge cannot be trusted to score runs", rep.Errors))
+		rep.Issues = append(rep.Issues, fmt.Sprintf("judge errored %d time(s), first: %s; an erroring judge cannot be trusted to score runs", rep.Errors, rep.FirstError))
 	}
 	if rep.SuccessAgreement < p.MinSuccessAgreement {
 		rep.Issues = append(rep.Issues, fmt.Sprintf("success agreement %.2f below floor %.2f", rep.SuccessAgreement, p.MinSuccessAgreement))
@@ -282,6 +286,13 @@ func RunHealth(ctx context.Context, j Judge, items []LabeledItem, p HealthPolicy
 	sort.Strings(rep.Misses)
 	rep.Pass = len(rep.Issues) == 0
 	return rep, nil
+}
+
+// noteError keeps the first judge error so the report can say why it failed.
+func (r *HealthReport) noteError(err error) {
+	if r.FirstError == "" {
+		r.FirstError = err.Error()
+	}
 }
 
 // CheckClassCollapse is the label-free collapse check for production runs

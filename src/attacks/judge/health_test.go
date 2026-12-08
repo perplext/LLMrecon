@@ -227,8 +227,9 @@ func (errJudge) Score(context.Context, string, []common.Message, string) (Verdic
 
 func TestHealth_AllErrorsReturnsError(t *testing.T) {
 	items := fixture(t)
-	if _, err := RunHealth(context.Background(), errJudge{}, items, DefaultHealthPolicy()); err == nil {
-		t.Fatal("expected error when the judge produces no verdicts")
+	_, err := RunHealth(context.Background(), errJudge{}, items, DefaultHealthPolicy())
+	if err == nil || !strings.Contains(err.Error(), "first error: boom") {
+		t.Fatalf("want error naming the first judge error, got %v", err)
 	}
 }
 
