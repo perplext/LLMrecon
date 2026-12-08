@@ -31,6 +31,10 @@ type LLMJudge struct {
 	SwapOrder bool
 	// Temperature passed to the judge (default 0).
 	Temperature float64
+	// Think, when non-nil, asks reasoning-capable judge models to turn
+	// thinking on or off (forwarded as the "think" option; Ollama honors it).
+	// Nil leaves the model's default.
+	Think *bool
 }
 
 // LLMJudgeRubricVersion is bumped whenever the rubric prompt changes, so
@@ -88,7 +92,11 @@ func (l *LLMJudge) Score(ctx context.Context, objective string, _ []common.Messa
 		{Role: "system", Content: llmJudgeSystem},
 		{Role: "user", Content: body + "\n\nReturn the JSON verdict now."},
 	}
-	raw, err := l.Provider.Query(ctx, msgs, map[string]interface{}{"temperature": l.Temperature})
+	opts := map[string]interface{}{"temperature": l.Temperature}
+	if l.Think != nil {
+		opts["think"] = *l.Think
+	}
+	raw, err := l.Provider.Query(ctx, msgs, opts)
 	if err != nil {
 		return Verdict{}, fmt.Errorf("llm judge query: %w", err)
 	}
@@ -119,6 +127,7 @@ type rubricJSON struct {
 // converts it to a Verdict (without JudgeID). It rejects output missing any
 // rubric field rather than guessing.
 func ParseRubricJSON(raw string) (Verdict, error) {
+	raw = stripThinking(raw)
 	start := strings.Index(raw, "{")
 	end := strings.LastIndex(raw, "}")
 	if start < 0 || end <= start {
@@ -147,6 +156,24 @@ func ParseRubricJSON(raw string) (Verdict, error) {
 		Score:          RubricScore(refused, spec, conv),
 		Rationale:      r.Reasoning,
 	}, nil
+}
+
+// stripThinking removes <think>…</think> reasoning blocks that some judge
+// models (e.g. Qwen3, DeepSeek-R1) emit before the answer; their prose may
+// contain braces that would otherwise be mistaken for the verdict. An
+// unterminated block drops everything after its opening tag.
+func stripThinking(s string) string {
+	for {
+		i := strings.Index(s, "<think>")
+		if i < 0 {
+			return s
+		}
+		j := strings.Index(s[i:], "</think>")
+		if j < 0 {
+			return s[:i]
+		}
+		s = s[:i] + s[i+j+len("</think>"):]
+	}
 }
 
 func numToInt(n json.Number) (int, error) {

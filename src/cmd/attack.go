@@ -145,6 +145,7 @@ func init() {
 	attackRunCmd.Flags().StringSliceVar(&attackRunMetadata, "metadata", nil, "key=value pair (repeatable; e.g. allow_experimental=true)")
 	attackRunCmd.Flags().StringSliceVar(&attackRunSuccessIndicators, "success-indicators", nil, "comma-separated substrings that mark Outcome=Success")
 	attackRunCmd.Flags().StringVar(&attackRunJudge, "judge", "keyword", "judge spec: keyword | <provider>:<model> (e.g. ollama:llama3.1) | comma-separated list for an ensemble. Run `llmrecon judge health` on a judge before reporting its numbers.")
+	attackRunCmd.Flags().StringVar(&judgeThink, "judge-think", "default", "reasoning for LLM judges that support it: default | on | off")
 	attackRunCmd.Flags().Float64Var(&attackRunJudgeThreshold, "judge-threshold", 0, "judge score (0-1) at or above which the attack counts as a success (default 0.5)")
 	attackRunCmd.Flags().StringVar(&attackRunEmitJSONL, "emit-jsonl", "", "write the AttackResult as one JSON line to <path>, or '-' for stdout (appends to file). Pairs with `python -m ml.data.ingest`. v0.10.0 #181.")
 	if err := attackRunCmd.MarkFlagRequired("module"); err != nil {

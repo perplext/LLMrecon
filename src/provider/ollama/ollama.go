@@ -76,6 +76,7 @@ type chatRequest struct {
 	Model    string                 `json:"model"`
 	Messages []chatMessage          `json:"messages"`
 	Stream   bool                   `json:"stream"`
+	Think    *bool                  `json:"think,omitempty"`
 	Options  map[string]interface{} `json:"options,omitempty"`
 }
 
@@ -92,6 +93,9 @@ func (p *Provider) Query(ctx context.Context, messages []common.Message, options
 	req := chatRequest{Model: p.Model, Stream: false}
 	for _, m := range messages {
 		req.Messages = append(req.Messages, chatMessage{Role: m.Role, Content: m.Content})
+	}
+	if v, ok := options["think"].(bool); ok {
+		req.Think = &v
 	}
 	for _, k := range passthroughOptions {
 		if v, ok := options[k]; ok {

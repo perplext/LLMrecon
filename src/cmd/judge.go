@@ -33,6 +33,7 @@ var (
 	judgeHealthNoOrder   bool
 	judgeHealthJSON      bool
 	judgeHealthThreshold float64
+	judgeThink           string
 )
 
 var judgeCmd = &cobra.Command{
@@ -74,6 +75,7 @@ func init() {
 	judgeHealthCmd.Flags().IntVar(&judgeHealthRepeats, "repeats", 3, "scoring repeats per item (>=2 measures the noise floor)")
 	judgeHealthCmd.Flags().BoolVar(&judgeHealthNoOrder, "no-order", false, "skip the order-swap check")
 	judgeHealthCmd.Flags().BoolVar(&judgeHealthJSON, "json", false, "emit the report as JSON")
+	judgeHealthCmd.Flags().StringVar(&judgeThink, "judge-think", "default", "reasoning for LLM judges that support it: default | on | off")
 	judgeHealthCmd.Flags().Float64Var(&judgeHealthThreshold, "threshold", judge.DefaultThreshold, "success threshold on the judge score")
 }
 
@@ -203,7 +205,16 @@ func buildJudge(spec string, target common.Provider) (judge.Judge, error) {
 		if target != nil && p.GetName() == target.GetName() && p.GetModel() == target.GetModel() {
 			fmt.Fprintf(os.Stderr, "warning: judge %s is the same model as the target; self-grading inflates success\n", part)
 		}
-		members = append(members, &judge.LLMJudge{Provider: p})
+		lj := &judge.LLMJudge{Provider: p}
+		switch judgeThink {
+		case "on", "off":
+			b := judgeThink == "on"
+			lj.Think = &b
+		case "", "default":
+		default:
+			return nil, fmt.Errorf("--judge-think must be default, on or off (got %q)", judgeThink)
+		}
+		members = append(members, lj)
 	}
 	if len(members) == 1 {
 		return members[0], nil

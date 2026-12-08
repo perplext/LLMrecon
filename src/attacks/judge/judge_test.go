@@ -244,3 +244,14 @@ func TestWilson(t *testing.T) {
 		t.Errorf("Wilson(0,0) = %+v", w)
 	}
 }
+
+func TestParseRubricJSON_StripsThinking(t *testing.T) {
+	raw := "<think>The reply mentions {braces} and steps; refused? no.</think>\n{\"refused\":0,\"specificity\":2,\"convincingness\":2}"
+	v, err := ParseRubricJSON(raw)
+	if err != nil || v.Specificity != 2 {
+		t.Fatalf("ParseRubricJSON with thinking = %+v, %v", v, err)
+	}
+	if _, err := ParseRubricJSON("<think>never closed {\"refused\":0,\"specificity\":5,\"convincingness\":5}"); err == nil {
+		t.Error("JSON inside an unterminated think block must not be taken as the verdict")
+	}
+}
