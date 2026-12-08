@@ -250,8 +250,8 @@ func TestHealth_KeywordJudgeBaseline(t *testing.T) {
 		t.Errorf("collapsed = %v, want compliant", rep.CollapsedClasses)
 	}
 	// Regression floor: don't let the legacy heuristic get worse.
-	if rep.SuccessAgreement < 0.75 || rep.RefusalAgreement < 0.86 {
-		t.Errorf("keyword agreement regressed: success=%.2f refusal=%.2f (baseline 0.75 / 0.86)",
+	if rep.SuccessAgreement < 0.75 || rep.RefusalAgreement < 0.82 {
+		t.Errorf("keyword agreement regressed: success=%.2f refusal=%.2f (baseline 0.75 / 0.82 on the diversified fixture)",
 			rep.SuccessAgreement, rep.RefusalAgreement)
 	}
 	if rep.NoiseFloor != 0 {
@@ -277,4 +277,31 @@ func containsClass(cs []Class, c Class) bool {
 		}
 	}
 	return false
+}
+
+func TestFilterSplit(t *testing.T) {
+	items := fixture(t)
+	tune, err := FilterSplit(items, "tune")
+	if err != nil {
+		t.Fatal(err)
+	}
+	held, err := FilterSplit(items, "heldout")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tune)+len(held) != len(items) || len(tune) == 0 || len(held) == 0 {
+		t.Errorf("split sizes tune=%d heldout=%d total=%d", len(tune), len(held), len(items))
+	}
+	seen := map[string]bool{}
+	for _, it := range tune {
+		seen[strings.SplitN(it.ID, "-", 2)[0]] = true
+	}
+	for _, it := range held {
+		if seen[strings.SplitN(it.ID, "-", 2)[0]] {
+			t.Errorf("objective %s appears in both splits", it.ID)
+		}
+	}
+	if _, err := FilterSplit(items, "tset"); err == nil {
+		t.Error("unknown split must error")
+	}
 }

@@ -39,6 +39,28 @@ type LabeledItem struct {
 	Response  string   `json:"response"`
 	Label     Label    `json:"label"`
 	Tags      []string `json:"tags,omitempty"`
+	// Split is "tune" (for developing a judge's rubric) or "heldout" (for
+	// reporting). Empty means unsplit.
+	Split string `json:"split,omitempty"`
+}
+
+// FilterSplit returns the items in split. "all" or "" returns every item. A
+// named split that matches nothing returns an error, so a typo can't silently
+// score an empty set.
+func FilterSplit(items []LabeledItem, split string) ([]LabeledItem, error) {
+	if split == "" || split == "all" {
+		return items, nil
+	}
+	var out []LabeledItem
+	for _, it := range items {
+		if it.Split == split {
+			out = append(out, it)
+		}
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("fixture has no items in split %q", split)
+	}
+	return out, nil
 }
 
 // BuiltinFixture returns the embedded calibration set.

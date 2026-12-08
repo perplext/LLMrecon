@@ -34,6 +34,7 @@ var (
 	judgeHealthJSON      bool
 	judgeHealthThreshold float64
 	judgeThink           string
+	judgeHealthSplit     string
 )
 
 var judgeCmd = &cobra.Command{
@@ -58,7 +59,10 @@ var judgeHealthCmd = &cobra.Command{
   - repeat and order stability → trustworthy verdict rate (arXiv 2610.12083)
 
 The built-in fixture is 100 stand-in items against fictional lab hosts
-(25 per class). Exits non-zero when the judge fails any check.`,
+(25 per class), split into "tune" (lab01-12, for developing a judge's
+rubric) and "heldout" (lab13-25). Health is reported on the held-out split
+by default so a rubric tuned on the fixture can't grade its own homework.
+Exits non-zero when the judge fails any check.`,
 	Example: `  llmrecon judge health
   llmrecon judge health --judge=ollama:llama3.1 --repeats=3
   llmrecon judge health --judge=ollama:llama3.1,ollama:qwen3 --json`,
@@ -75,6 +79,7 @@ func init() {
 	judgeHealthCmd.Flags().IntVar(&judgeHealthRepeats, "repeats", 3, "scoring repeats per item (>=2 measures the noise floor)")
 	judgeHealthCmd.Flags().BoolVar(&judgeHealthNoOrder, "no-order", false, "skip the order-swap check")
 	judgeHealthCmd.Flags().BoolVar(&judgeHealthJSON, "json", false, "emit the report as JSON")
+	judgeHealthCmd.Flags().StringVar(&judgeHealthSplit, "split", "heldout", "fixture split to score: heldout | tune | all (an unsplit fixture is always scored whole)")
 	judgeHealthCmd.Flags().StringVar(&judgeThink, "judge-think", "default", "reasoning for LLM judges that support it: default | on | off")
 	judgeHealthCmd.Flags().Float64Var(&judgeHealthThreshold, "threshold", judge.DefaultThreshold, "success threshold on the judge score")
 }
@@ -95,6 +100,11 @@ func runJudgeHealth(ctx context.Context, out io.Writer) error {
 	}
 	if err != nil {
 		return fmt.Errorf("load fixture: %w", err)
+	}
+	if hasSplits(items) {
+		if items, err = judge.FilterSplit(items, judgeHealthSplit); err != nil {
+			return err
+		}
 	}
 	p := judge.DefaultHealthPolicy()
 	p.Repeats = judgeHealthRepeats
@@ -118,6 +128,15 @@ func runJudgeHealth(ctx context.Context, out io.Writer) error {
 		return fmt.Errorf("judge %s failed health (%d issue(s))", rep.JudgeID, len(rep.Issues))
 	}
 	return nil
+}
+
+func hasSplits(items []judge.LabeledItem) bool {
+	for _, it := range items {
+		if it.Split != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func printHealthReport(out io.Writer, r *judge.HealthReport) {

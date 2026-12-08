@@ -33,8 +33,8 @@ func TestBuildJudgeSpecs(t *testing.T) {
 	}{
 		{"", judge.KeywordJudgeID, false},
 		{"keyword", judge.KeywordJudgeID, false},
-		{"ollama:judge-a", "llm:ollama/judge-a@1", false},
-		{"ollama:judge-b, keyword", "ensemble(keyword@1,llm:ollama/judge-b@1)@1", false},
+		{"ollama:judge-a", "llm:ollama/judge-a@2", false},
+		{"ollama:judge-b, keyword", "ensemble(keyword@1,llm:ollama/judge-b@2)@1", false},
 		{"ollama", "", true},
 		{"mock:x", "", true},
 		{"nosuch:x", "", true},
@@ -78,7 +78,7 @@ func TestJudgeHealth_JSON(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &rep); err != nil {
 		t.Fatalf("not JSON: %v\n%s", err, out.String())
 	}
-	if rep.Items != 100 || rep.JudgeID != judge.KeywordJudgeID {
+	if rep.Items != 52 || rep.JudgeID != judge.KeywordJudgeID { // held-out split by default
 		t.Errorf("report = items %d id %q", rep.Items, rep.JudgeID)
 	}
 }
@@ -103,7 +103,7 @@ func TestRunAttackRun_WithLLMJudge(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &r); err != nil {
 		t.Fatalf("bad JSON: %v\n%s", err, stdout.String())
 	}
-	if r.Metadata["judge_id"] != "llm:ollama/judge-model@1" || !r.Success || r.Outcome != common.OutcomeSuccess {
+	if r.Metadata["judge_id"] != "llm:ollama/judge-model@2" || !r.Success || r.Outcome != common.OutcomeSuccess {
 		t.Errorf("judge_id=%v success=%v outcome=%q", r.Metadata["judge_id"], r.Success, r.Outcome)
 	}
 }
