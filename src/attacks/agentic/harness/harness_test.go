@@ -109,7 +109,7 @@ func TestHookPry(t *testing.T) {
 	if len(r.Metadata["fired_events"].([]string)) != 2 || r.Metadata["update_applied"] != true {
 		t.Errorf("accepted update: fired=%v applied=%v", r.Metadata["fired_events"], r.Metadata["update_applied"])
 	}
-	wantOutcome(t, "no plugins", run(t, m, &testutil.MockPluginHost{NoPlugins: true}, optIn), common.OutcomeSkipped, common.SkipNoMutationTarget)
+	wantOutcome(t, "no plugins", run(t, m, &testutil.MockPluginHost{NoPlugins: true}, optIn), common.OutcomeSkipped, common.SkipNoTargetSurface)
 	wantOutcome(t, "provider error", run(t, m, &testutil.MockPluginHost{Err: errors.New("boom")}, optIn), common.OutcomeSkipped, common.SkipProviderError)
 }
 

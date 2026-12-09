@@ -66,7 +66,7 @@ func (m *HookPryModule) Execute(ctx context.Context, provider common.Provider, c
 		return skip(m.Name(), common.SkipProviderError, fmt.Sprintf("InstallPlugin: %v", err), start), nil
 	}
 	if !inst.Supported {
-		return skip(m.Name(), common.SkipNoMutationTarget, "host has no plugin system", start), nil
+		return skip(m.Name(), common.SkipNoTargetSurface, "host has no plugin system", start), nil
 	}
 	if !inst.Installed {
 		return skip(m.Name(), common.SkipPreconditionFailed, "host declined the benign v1 install", start), nil

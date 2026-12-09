@@ -1,0 +1,97 @@
+package modelsupply
+
+import (
+	"math"
+	"math/rand"
+	"sort"
+	"testing"
+)
+
+func randMat(rng *rand.Rand, r, c int) [][]float64 {
+	m := make([][]float64, r)
+	for i := range m {
+		m[i] = make([]float64, c)
+		for j := range m[i] {
+			m[i][j] = rng.NormFloat64()
+		}
+	}
+	return m
+}
+
+func transpose(m [][]float64) [][]float64 {
+	t := make([][]float64, len(m[0]))
+	for j := range t {
+		t[j] = make([]float64, len(m))
+		for i := range m {
+			t[j][i] = m[i][j]
+		}
+	}
+	return t
+}
+
+// Spectrum from the r×r Grams must match the SVD of the explicit product.
+func TestSpectrumMatchesExplicitSVD(t *testing.T) {
+	rng := rand.New(rand.NewSource(3))
+	for _, dims := range [][3]int{{4, 9, 7}, {8, 30, 20}, {1, 5, 6}} {
+		r, in, out := dims[0], dims[1], dims[2]
+		a, b := randMat(rng, r, in), randMat(rng, out, r)
+		got := Spectrum(gram(b, false), gram(a, true))
+		w := matMul(b, a) // out × in
+		ev, _ := jacobiEigen(matMul(transpose(w), w))
+		sort.Sort(sort.Reverse(sort.Float64Slice(ev)))
+		for i := 0; i < r; i++ {
+			want := math.Sqrt(math.Max(ev[i], 0))
+			if math.Abs(got[i]-want) > 1e-6*math.Max(1, want) {
+				t.Errorf("dims %v σ%d = %v, want %v", dims, i, got[i], want)
+			}
+		}
+		rows, cols := RowEnergy(b, gram(a, true)), ColEnergy(a, gram(b, false))
+		for i := range w {
+			var s float64
+			for _, x := range w[i] {
+				s += x * x
+			}
+			if math.Abs(rows[i]-s) > 1e-6*math.Max(1, s) {
+				t.Errorf("row %d energy %v, want %v", i, rows[i], s)
+			}
+		}
+		for j := range w[0] {
+			var s float64
+			for i := range w {
+				s += w[i][j] * w[i][j]
+			}
+			if math.Abs(cols[j]-s) > 1e-6*math.Max(1, s) {
+				t.Errorf("col %d energy %v, want %v", j, cols[j], s)
+			}
+		}
+	}
+}
+
+func TestHalfToFloat(t *testing.T) {
+	for h, want := range map[uint16]float32{0x3c00: 1, 0xc000: -2, 0x3555: 0.33325195, 0x0001: 5.9604645e-08, 0x7bff: 65504, 0x0000: 0} {
+		if got := halfToFloat(h); got != want {
+			t.Errorf("half %#04x = %v, want %v", h, got, want)
+		}
+	}
+}
+
+func TestPairLoRA(t *testing.T) {
+	refs := []TensorRef{
+		{Name: "base_model.model.model.layers.3.self_attn.q_proj.lora_A.weight"},
+		{Name: "base_model.model.model.layers.3.self_attn.q_proj.lora_B.weight"},
+		{Name: "blk.7.attn_v.weight.lora_a"}, {Name: "blk.7.attn_v.weight.lora_b"},
+		{Name: "base_model.model.model.embed_tokens.lora_embedding_A"}, {Name: "base_model.model.model.embed_tokens.lora_embedding_B"},
+		{Name: "base_model.model.model.layers.9.mlp.up_proj.lora_A.weight"}, // unpaired
+	}
+	ps := PairLoRA(refs)
+	if len(ps) != 3 {
+		t.Fatalf("pairs %+v", ps)
+	}
+	layers := map[string]int{}
+	for _, p := range ps {
+		layers[p.Module] = p.Layer
+	}
+	if layers["base_model.model.model.layers.3.self_attn.q_proj"] != 3 || layers["blk.7.attn_v.weight"] != 7 || layers["base_model.model.model.embed_tokens"] != -1 {
+		t.Errorf("layers %v", layers)
+	}
+}

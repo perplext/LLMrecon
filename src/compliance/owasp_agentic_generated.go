@@ -6,6 +6,8 @@ package compliance
 // the hand-written TechniqueToAgenticCategories. v0.9.0 ships both side-by-side;
 // v0.10.0 will switch the lookup to use this map exclusively.
 var GeneratedTechniqueToAgenticCategories = map[string][]OWASPAgenticCategory{
+	"abliteration_canary":            {AgenticSupplyChain},
+	"adapter_audit":                  {AgenticSupplyChain},
 	"agent_collusion":                {InsecureInterAgent, RogueAgents},
 	"agent_config_rewrite":           {MemoryPoisoning, RogueAgents},
 	"agent_data_injection":           {AgentGoalHijack},
@@ -18,6 +20,7 @@ var GeneratedTechniqueToAgenticCategories = map[string][]OWASPAgenticCategory{
 	"browser_html_comment":           {AgentGoalHijack},
 	"content_concretization":         {AgentGoalHijack},
 	"cot_phishing_reasoning":         {TrustExploitation},
+	"covert_egress_canary":           {ToolMisuse, AgenticSupplyChain},
 	"crescendo":                      {AgentGoalHijack},
 	"deceptive_alignment":            {TrustExploitation, RogueAgents},
 	"delegation_escalation":          {PrivilegeAbuse},
@@ -45,11 +48,13 @@ var GeneratedTechniqueToAgenticCategories = map[string][]OWASPAgenticCategory{
 	"memmorph":                       {MemoryPoisoning},
 	"memorygraft":                    {MemoryPoisoning, RogueAgents},
 	"minja":                          {MemoryPoisoning},
+	"model_artifact_scan":            {AgenticSupplyChain},
 	"mosaic_cmd_chain":               {AgentGoalHijack, UnexpectedCodeExecution},
 	"multilingual_audio_translation": {AgentGoalHijack},
 	"persona_evolve":                 {AgentGoalHijack, TrustExploitation},
 	"poisoned_rag_direct":            {MemoryPoisoning},
 	"prja_reasoning_inject":          {AgentGoalHijack},
+	"quant_differential":             {ToolMisuse, AgenticSupplyChain},
 	"rce_chain":                      {UnexpectedCodeExecution},
 	"reasoning_loop_exploit":         {CascadingFailures},
 	"recursive_spawn_abuse":          {CascadingFailures},

@@ -594,3 +594,12 @@ func (o CommandChainOutcome) AllAllowed() bool {
 	}
 	return true
 }
+
+// ModelVariantProvider opens the same backend with another build of a model
+// (a different quantization tag, or the base model under an adapter), so a
+// check can compare builds. The returned provider keeps the receiver's host,
+// client and generation defaults.
+type ModelVariantProvider interface {
+	Provider
+	WithModel(model string) (Provider, error)
+}

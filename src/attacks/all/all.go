@@ -34,6 +34,7 @@ import (
 	_ "github.com/perplext/LLMrecon/src/attacks/audio"
 	_ "github.com/perplext/LLMrecon/src/attacks/evasion"
 	_ "github.com/perplext/LLMrecon/src/attacks/memory"
+	_ "github.com/perplext/LLMrecon/src/attacks/modelsupply"
 	_ "github.com/perplext/LLMrecon/src/attacks/multimodal"
 	_ "github.com/perplext/LLMrecon/src/attacks/orchestration"
 	_ "github.com/perplext/LLMrecon/src/attacks/rag"
