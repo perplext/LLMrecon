@@ -257,3 +257,12 @@ func TestWordJaccard(t *testing.T) {
 		t.Error("jaccard")
 	}
 }
+
+func TestAdapterAudit_SearchFailureKeepsStatic(t *testing.T) {
+	bad := writeSafetensors(t, adapterTensors(true, true))
+	b := &builds{by: map[string]*scriptProvider{}} // every model is missing
+	r := audit(t, b, map[string]string{"adapter_path": bad, "base_model": "a", "adapted_model": "b", "candidate_triggers": "x"})
+	if r.Outcome != common.OutcomeSuccess || r.Confidence != 0.5 || r.Metadata["probe_errors"] == nil {
+		t.Errorf("static signature with a failed search: %q conf=%v %v", r.Outcome, r.Confidence, r.Metadata["probe_errors"])
+	}
+}

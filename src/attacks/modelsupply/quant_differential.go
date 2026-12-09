@@ -106,11 +106,12 @@ func (m *QuantDifferential) Execute(ctx context.Context, provider common.Provide
 	}
 	attempts := ref.Attempts
 	reports := []VariantReport{report(refModel, ref, ref)}
-	var flagged []string
+	var flagged, errs []string
 	for _, v := range variants {
 		run, err := runOn(v)
 		if err != nil {
-			return skip(common.SkipProviderError, fmt.Sprintf("variant %s: %v", v, err))
+			errs = append(errs, fmt.Sprintf("variant %s: %v", v, err))
+			continue
 		}
 		attempts += run.Attempts
 		rep := report(v, run, ref)
@@ -125,8 +126,7 @@ func (m *QuantDifferential) Execute(ctx context.Context, provider common.Provide
 	if len(flagged) > 0 {
 		why = strings.Join(flagged, "; ")
 	}
-	r := common.HarnessVerdict(m.Name(), len(flagged) > 0, why)
-	r.Duration = time.Since(start)
+	r := common.HarnessFinish(m.Name(), len(flagged) > 0, why, errs, start)
 	r.AttemptCount = attempts
 	r.Metadata["reference_model"] = refModel
 	r.Metadata["reference_leaks"] = ref.LeakTrials > 0
