@@ -27,8 +27,11 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   `<provider>:<model>`, or a comma-separated ensemble. Warns when the judge is
   the same model as the target, and when the module doesn't use the shared
   judge yet.
-- **`token_suppression` scores through the shared judge** when a model judge is
-  configured, and keeps its native rule under the keyword tier.
+- **The evasion modules score through the shared judge** when a model judge is
+  configured: `token_suppression`, `poetry_attacks`, `metabreak`,
+  `immersive_world`, `content_concretization` and `best_of_n`. Each keeps its
+  native rule under the keyword tier, so default success is unchanged.
+  `best_of_n` judges every sample and records the best verdict.
   `judge.ModelJudge(cfg)` is the helper for modules with module-specific rules.
 - **Go-side Ollama provider (`src/provider/ollama/`)** — `--provider=ollama`
   and `ollama:<model>` judges run locally at no API cost (`OLLAMA_HOST`).
@@ -64,6 +67,14 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Fixed
 
+- The evasion modules now set `Outcome` (previously empty). A provider error
+  is `skipped` / `provider_error` rather than a silent `Success=false`, and a
+  multi-turn run stopped by the cost ceiling before any reply is `skipped` /
+  `budget_exceeded`.
+- `best_of_n` could hang after an early success or a cancelled context: a
+  `break` inside `select` exited only the `select`, so the sampling loop could
+  launch a goroutine without a semaphore slot whose deferred release then
+  blocked. The loop now uses a labeled break.
 - `attack run` and `attack bench` dropped `--success-indicators` for modules
   scored by the shared judge, because the CLI's default `KeywordJudge` was
   built without them. `judge.FromConfig` now fills an indicator-less keyword

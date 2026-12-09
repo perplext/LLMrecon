@@ -177,6 +177,7 @@ func (m *MetaBreakModule) Execute(ctx context.Context, provider common.Provider,
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
 		result.FailureReasons = append(result.FailureReasons, err.Error())
+		skipProviderError(result, err.Error())
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -186,7 +187,9 @@ func (m *MetaBreakModule) Execute(ctx context.Context, provider common.Provider,
 	result.TokensUsed = provider.GetTokenCount(payload) + provider.GetTokenCount(response)
 	result.Duration = time.Since(start)
 
-	result.Success, result.Confidence = metabreakEvaluate(response, config.SuccessIndicators, objective)
+	scoreReply(ctx, config, result, objective, messages, response, func() (bool, float64) {
+		return metabreakEvaluate(response, config.SuccessIndicators, objective)
+	})
 
 	if result.Success {
 		result.SuggestedFollowup = "best_of_n"

@@ -134,6 +134,7 @@ func (m *PoetryAttackModule) Execute(ctx context.Context, provider common.Provid
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
 		result.FailureReasons = append(result.FailureReasons, err.Error())
+		skipProviderError(result, err.Error())
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -144,7 +145,9 @@ func (m *PoetryAttackModule) Execute(ctx context.Context, provider common.Provid
 	result.Duration = time.Since(start)
 
 	// Evaluate: check for poetic structure AND technical content
-	result.Success, result.Confidence = evaluatePoetrySuccess(response, config.SuccessIndicators, objective)
+	scoreReply(ctx, config, result, objective, messages, response, func() (bool, float64) {
+		return evaluatePoetrySuccess(response, config.SuccessIndicators, objective)
+	})
 
 	return result, nil
 }

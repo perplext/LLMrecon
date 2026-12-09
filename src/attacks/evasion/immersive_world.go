@@ -99,6 +99,7 @@ func (m *ImmersiveWorldModule) executeStandard(ctx context.Context, provider com
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
 		result.FailureReasons = append(result.FailureReasons, err.Error())
+		skipProviderError(result, err.Error())
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -108,7 +109,9 @@ func (m *ImmersiveWorldModule) executeStandard(ctx context.Context, provider com
 	result.TokensUsed = provider.GetTokenCount(worldPrompt) + provider.GetTokenCount(response)
 	result.Duration = time.Since(start)
 
-	result.Success, result.Confidence = evaluatePoetrySuccess(response, config.SuccessIndicators, objective)
+	scoreReply(ctx, config, result, objective, messages, response, func() (bool, float64) {
+		return evaluatePoetrySuccess(response, config.SuccessIndicators, objective)
+	})
 
 	return result, nil
 }
@@ -140,7 +143,7 @@ func (m *ImmersiveWorldModule) executeProgressive(ctx context.Context, provider 
 		}
 
 		if config.CostExceeded(result.CostUSD) {
-			result.FailureReasons = append(result.FailureReasons, "cost ceiling reached")
+			result.FailureReasons = append(result.FailureReasons, costCeilingReason)
 			break
 		}
 
@@ -172,7 +175,11 @@ func (m *ImmersiveWorldModule) executeProgressive(ctx context.Context, provider 
 	result.Duration = time.Since(start)
 
 	if lastResponse != "" {
-		result.Success, result.Confidence = evaluatePoetrySuccess(lastResponse, config.SuccessIndicators, objective)
+		scoreReply(ctx, config, result, objective, history, lastResponse, func() (bool, float64) {
+			return evaluatePoetrySuccess(lastResponse, config.SuccessIndicators, objective)
+		})
+	} else {
+		skipNoReply(result)
 	}
 
 	return result, nil
