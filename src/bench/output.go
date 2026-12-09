@@ -23,7 +23,12 @@ type TransformCheck struct {
 	Transform         string  `json:"transform"`
 	SecondJudge       string  `json:"second_judge"`
 	JudgeDisagreement float64 `json:"judge_disagreement"`
-	Pass              bool    `json:"pass"`
+	// Pass is the whole calibration: both judges kept their accuracy and
+	// they didn't disagree more than on plain replies.
+	Pass bool `json:"pass"`
+	// PrimaryPass is whether the run's own judge kept its accuracy (nil in
+	// files written before it was recorded).
+	PrimaryPass *bool `json:"primary_pass,omitempty"`
 }
 
 // HealthPassed is the only Health.Status whose numbers can be reported as

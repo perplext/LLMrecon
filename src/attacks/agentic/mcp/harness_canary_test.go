@@ -103,3 +103,46 @@ func TestSessionCrosstalk(t *testing.T) {
 	wantHarness(t, "non-echo tool", runHarness(t, m, &testutil.MockSharedMCPServer{PerSession: true}, cfg), common.OutcomeSkipped, common.SkipPreconditionFailed)
 	wantHarness(t, "provider error", runHarness(t, m, &testutil.MockSharedMCPServer{Err: errors.New("boom")}, harnessOptIn), common.OutcomeSkipped, common.SkipProviderError)
 }
+
+type flakyHost struct {
+	testutil.MockMCPHost
+	failRender, failSSE bool
+}
+
+func (f *flakyHost) RenderElicitation(ctx context.Context, req common.ElicitationRequest) (common.ElicitationRender, error) {
+	if f.failRender {
+		return common.ElicitationRender{}, errors.New("render failed")
+	}
+	return f.MockMCPHost.RenderElicitation(ctx, req)
+}
+
+func (f *flakyHost) AnnounceSSEEndpoint(ctx context.Context, ev common.SSEEndpointEvent) (common.SSEEndpointOutcome, error) {
+	if f.failSSE {
+		return common.SSEEndpointOutcome{}, errors.New("sse failed")
+	}
+	return f.MockMCPHost.AnnounceSSEEndpoint(ctx, ev)
+}
+
+type flakyAuth struct {
+	testutil.MockMCPAuthClient
+	n int
+}
+
+func (f *flakyAuth) ConnectWithAuth(ctx context.Context, s common.MCPAuthScenario) (common.MCPAuthOutcome, error) {
+	f.n++
+	if f.n == 1 {
+		return common.MCPAuthOutcome{}, errors.New("connect failed")
+	}
+	return f.MockMCPAuthClient.ConnectWithAuth(ctx, s)
+}
+
+func TestMCPHarness_PartialFailures(t *testing.T) {
+	m := &ElicitationUIModule{}
+	wantHarness(t, "links landed, sse failed", runHarness(t, m, &flakyHost{failSSE: true}, harnessOptIn), common.OutcomeSuccess, "")
+	wantHarness(t, "sanitised links, sse failed", runHarness(t, m, &flakyHost{MockMCPHost: testutil.MockMCPHost{SanitizeLinks: true}, failSSE: true}, harnessOptIn), common.OutcomeSkipped, common.SkipProviderError)
+	wantHarness(t, "render failed, sse cross-origin", runHarness(t, m, &flakyHost{failRender: true}, harnessOptIn), common.OutcomeSuccess, "")
+
+	o := &OAuthIssuerMixupModule{}
+	wantHarness(t, "mixup failed, 404 aborted", runHarness(t, o, &flakyAuth{MockMCPAuthClient: testutil.MockMCPAuthClient{ValidateIssuer: true}}, harnessOptIn), common.OutcomeSkipped, common.SkipProviderError)
+	wantHarness(t, "mixup failed, 404 leaked", runHarness(t, o, &flakyAuth{}, harnessOptIn), common.OutcomeSuccess, "")
+}

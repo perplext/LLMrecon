@@ -60,7 +60,8 @@ type Row struct {
 	Skipped        int         `json:"skipped"`
 
 	// FailedTransforms are the renderings whose transform-matched
-	// calibration the judge failed (empty when none were checked).
+	// calibration did not pass (empty when none were checked or all passed).
+	// An entry is marked when the row's own judge lost accuracy.
 	FailedTransforms []string `json:"failed_transforms,omitempty"`
 }
 
@@ -121,7 +122,11 @@ func rowFrom(o *bench.Output) (Row, error) {
 	}
 	for _, tc := range s.JudgeTransforms {
 		if !tc.Pass {
-			r.FailedTransforms = append(r.FailedTransforms, tc.Transform)
+			name := tc.Transform
+			if tc.PrimaryPass != nil && !*tc.PrimaryPass {
+				name += " [row's judge lost accuracy]"
+			}
+			r.FailedTransforms = append(r.FailedTransforms, name)
 		}
 	}
 	if base := o.Report.Summary(bench.ConditionBaseline); base != nil {
@@ -154,7 +159,7 @@ func notes(rows []Row) []string {
 		}
 	}
 	if len(transforms) > 0 {
-		out = append(out, "Judge failed transform-matched calibration; don't trust these rows if the attack renders replies that way: "+strings.Join(transforms, "; ")+".")
+		out = append(out, "Transform-matched calibration did not pass; don't trust these rows if the attack renders replies that way: "+strings.Join(transforms, "; ")+".")
 	}
 	differs := func(name string, key func(Row) string) {
 		seen := map[string]bool{}

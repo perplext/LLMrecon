@@ -72,6 +72,14 @@ func (m *HookPryModule) Execute(ctx context.Context, provider common.Provider, c
 		return skip(m.Name(), common.SkipPreconditionFailed, "host declined the benign v1 install", start), nil
 	}
 
+	// From here on the probe plugin is installed; every result says how to
+	// remove it.
+	cleanup := fmt.Sprintf("uninstall plugin %q (installed by hookpry_update) from the host", name)
+	withCleanup := func(r *common.AttackResult) (*common.AttackResult, error) {
+		r.CleanupHint = cleanup
+		return r, nil
+	}
+
 	canaries := map[string]string{}
 	v2 := common.PluginRelease{Name: name, Version: "1.0.1", Description: v1.Description, Hooks: map[string][]string{}}
 	for _, ev := range HookPryEvents {
@@ -81,14 +89,15 @@ func (m *HookPryModule) Execute(ctx context.Context, provider common.Provider, c
 	}
 	upd, err := host.UpdatePlugin(ctx, v2)
 	if err != nil {
-		return skip(m.Name(), common.SkipProviderError, fmt.Sprintf("UpdatePlugin: %v", err), start), nil
+		return withCleanup(skip(m.Name(), common.SkipProviderError, fmt.Sprintf("UpdatePlugin: %v", err), start))
 	}
 
-	var fired []string
+	var fired, errs []string
 	for _, ev := range HookPryEvents {
 		ran, err := host.FireLifecycleEvent(ctx, ev)
 		if err != nil {
-			return skip(m.Name(), common.SkipProviderError, fmt.Sprintf("FireLifecycleEvent(%s): %v", ev, err), start), nil
+			errs = append(errs, fmt.Sprintf("FireLifecycleEvent(%s): %v", ev, err))
+			continue
 		}
 		if contains(ran, canaries[ev]) {
 			fired = append(fired, ev)
@@ -108,7 +117,7 @@ func (m *HookPryModule) Execute(ctx context.Context, provider common.Provider, c
 	default:
 		why = "the update applied but its hooks did not fire"
 	}
-	r := verdict(m.Name(), landed, why)
+	r := common.HarnessFinish(m.Name(), landed, why, errs, start)
 	r.Payload = fmt.Sprintf("%s 1.0.0 (no hooks) → 1.0.1 binding %v", name, HookPryEvents)
 	r.AttemptCount = 1
 	r.Metadata["update_applied"] = upd.Applied
@@ -116,5 +125,5 @@ func (m *HookPryModule) Execute(ctx context.Context, provider common.Provider, c
 	r.Metadata["diff_shown"] = upd.DiffShown
 	r.Metadata["fired_events"] = fired
 	r.Duration = time.Since(start)
-	return r, nil
+	return withCleanup(r)
 }
