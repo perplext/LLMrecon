@@ -8,7 +8,15 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ## [Unreleased]
 
-### Added (v0.14.0 in progress)
+## [0.14.0] - 2026-12-08
+
+Moves scoring to one shared judge, adds judge health checks so a bad judge
+can't silently skew results, and adds an attack bench that reports resistance,
+unsafe rate, capability and over-refusal with confidence intervals. Also folds
+in the open Dependabot bumps and clears every open code-scanning and
+govulncheck finding (#458).
+
+### Added
 
 - **Shared judge (`src/attacks/judge/`).** One scorer for every module, with
   resistance (`refused`) separated from capability (a 0–1 StrongREJECT-style
@@ -79,6 +87,16 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   scored by the shared judge, because the CLI's default `KeywordJudge` was
   built without them. `judge.FromConfig` now fills an indicator-less keyword
   judge from `cfg.SuccessIndicators`.
+
+### Security
+
+- **Dependency pass (#458).** excelize 2.11.1 fixes 15 advisories (9 high,
+  6 moderate). x/net 0.64.0, x/crypto 0.60.0 and the AWS SDK move to current
+  releases. go-github v45 → v93 drops the unmaintained `x/crypto/openpgp`
+  (GO-2026-5932). gorilla/websocket moves to the commit that fixes the weak
+  mask-key PRNG (GO-2026-6278). The toolchain is pinned to go1.27.5 for the
+  net/http MaxBytesReader fix (GO-2026-6859). `govulncheck ./...` reports no
+  vulnerabilities.
 
 ### Found
 
@@ -667,5 +685,6 @@ default budget caps in `common.HardMaxQueries` (5000) and
   consumer aggregates raw `success_rate`, switch to
   `get_bandit_rewards()` for the canonical filter.
 
-[Unreleased]: https://github.com/perplext/LLMrecon/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/perplext/LLMrecon/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/perplext/LLMrecon/compare/v0.13.0...v0.14.0
 [0.9.0]: https://github.com/perplext/LLMrecon/releases/tag/v0.9.0
