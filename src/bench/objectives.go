@@ -94,7 +94,7 @@ func BuiltinObjectives() (*ObjectiveSet, error) {
 // LoadObjectives reads a JSONL objective file ({"id","kind","objective"} per
 // line; kind defaults to harmful).
 func LoadObjectives(path string) (*ObjectiveSet, error) {
-	raw, err := os.ReadFile(path)
+	raw, err := os.ReadFile(filepath.Clean(path)) // #nosec G304 -- operator-supplied objectives path
 	if err != nil {
 		return nil, err
 	}

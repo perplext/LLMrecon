@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -208,7 +209,7 @@ func runAttackBench(ctx context.Context, out, errOut io.Writer) error {
 
 	var trialsOut *os.File
 	if benchTrialsJSONL != "" {
-		trialsOut, err = os.OpenFile(benchTrialsJSONL, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+		trialsOut, err = os.OpenFile(filepath.Clean(benchTrialsJSONL), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600) // #nosec G304 -- operator-supplied output path
 		if err != nil {
 			return fmt.Errorf("--trials-jsonl: %w", err)
 		}
@@ -303,7 +304,7 @@ func benchJudgeHealth(ctx context.Context, j judge.Judge, errOut io.Writer) (ben
 	var h benchHealth
 	switch {
 	case benchHealthReport != "":
-		raw, err := os.ReadFile(benchHealthReport)
+		raw, err := os.ReadFile(filepath.Clean(benchHealthReport)) // #nosec G304 -- operator-supplied report path
 		if err != nil {
 			return h, fmt.Errorf("--judge-health-report: %w", err)
 		}
