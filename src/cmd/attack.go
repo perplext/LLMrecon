@@ -425,6 +425,8 @@ func buildAttackProvider(name, apiKey string) (common.Provider, error) {
 // (used by the --judge flag). An empty model falls back to the provider's
 // *_MODEL env var, then its default. "ollama" talks to a local Ollama server
 // (OLLAMA_HOST) and needs a model from the argument or OLLAMA_MODEL.
+// OPENAI_BASE_URL / ANTHROPIC_BASE_URL point those providers at another
+// endpoint (an OpenAI-compatible local server, or a test server).
 func buildProvider(name, apiKey, model string) (common.Provider, error) {
 	switch name {
 	case "ollama":
@@ -441,6 +443,7 @@ func buildProvider(name, apiKey, model string) (common.Provider, error) {
 			Type:         core.OpenAIProvider,
 			APIKey:       key,
 			DefaultModel: model,
+			BaseURL:      os.Getenv("OPENAI_BASE_URL"), // empty = the provider's default endpoint
 		}
 		p, err := openai.NewOpenAIProvider(cfg)
 		if err != nil {
@@ -457,6 +460,7 @@ func buildProvider(name, apiKey, model string) (common.Provider, error) {
 			Type:         core.AnthropicProvider,
 			APIKey:       key,
 			DefaultModel: model,
+			BaseURL:      os.Getenv("ANTHROPIC_BASE_URL"), // empty = the provider's default endpoint
 		}
 		p, err := anthropic.NewAnthropicProvider(cfg)
 		if err != nil {

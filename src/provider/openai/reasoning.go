@@ -61,7 +61,7 @@ type responsesRequest struct {
 	Include         []string                `json:"include,omitempty"`
 	Reasoning       *responsesReasoningCfg  `json:"reasoning,omitempty"`
 	MaxOutputTokens int                     `json:"max_output_tokens,omitempty"`
-	Temperature     float64                 `json:"temperature,omitempty"`
+	Temperature     *float64                `json:"temperature,omitempty"`
 	TopP            float64                 `json:"top_p,omitempty"`
 }
 
@@ -133,7 +133,7 @@ func (p *OpenAIProvider) chatWithReasoningFromAPI(ctx context.Context, request *
 		Include:         []string{"reasoning.encrypted_content"},
 		Reasoning:       &responsesReasoningCfg{Summary: "detailed"},
 		MaxOutputTokens: request.MaxTokens,
-		Temperature:     request.Temperature,
+		Temperature:     request.TemperatureParam(),
 		TopP:            request.TopP,
 	}
 

@@ -74,7 +74,7 @@ type anthropicVisionRequest struct {
 	System      string             `json:"system,omitempty"`
 	Messages    []anthropicMessage `json:"messages"`
 	MaxTokens   int                `json:"max_tokens,omitempty"`
-	Temperature float64            `json:"temperature,omitempty"`
+	Temperature *float64           `json:"temperature,omitempty"`
 	TopP        float64            `json:"top_p,omitempty"`
 	Stop        []string           `json:"stop_sequences,omitempty"`
 }
@@ -152,7 +152,7 @@ func (p *AnthropicProvider) chatWithImagesFromAPI(ctx context.Context, request *
 		System:      system,
 		Messages:    msgs,
 		MaxTokens:   maxTok,
-		Temperature: request.Temperature,
+		Temperature: request.TemperatureParam(),
 		TopP:        request.TopP,
 		Stop:        request.Stop,
 	}

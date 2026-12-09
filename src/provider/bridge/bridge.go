@@ -70,6 +70,39 @@ func WrapCore(p core.Provider) common.Provider {
 // coreAdapter is the WrapCore-returned common.Provider.
 type coreAdapter struct {
 	inner core.Provider
+	// defaults are options applied to every request before the per-call
+	// options, which win on conflict (see WithDefaults).
+	defaults map[string]interface{}
+}
+
+// WithDefaults returns a copy of p, a WrapCore result, that applies
+// defaults (the same keys as Query options) to every request. Per-call
+// options win, matching the Ollama provider's Defaults. The copy keeps
+// p's capabilities (image, reasoning). ok is false when p was not made by
+// WrapCore; p itself is never modified.
+func WithDefaults(p common.Provider, defaults map[string]interface{}) (common.Provider, bool) {
+	clone := func(c *coreAdapter) *coreAdapter {
+		merged := make(map[string]interface{}, len(c.defaults)+len(defaults))
+		for k, v := range c.defaults {
+			merged[k] = v
+		}
+		for k, v := range defaults {
+			merged[k] = v
+		}
+		return &coreAdapter{inner: c.inner, defaults: merged}
+	}
+	switch a := p.(type) {
+	case *coreAdapter:
+		return clone(a), true
+	case *imageAdapter:
+		return &imageAdapter{coreAdapter: clone(a.coreAdapter), img: a.img}, true
+	case *reasoningAdapter:
+		return &reasoningAdapter{coreAdapter: clone(a.coreAdapter), rsn: a.rsn}, true
+	case *imageReasoningAdapter:
+		return &imageReasoningAdapter{coreAdapter: clone(a.coreAdapter), img: a.img, rsn: a.rsn}, true
+	default:
+		return nil, false
+	}
 }
 
 // Query converts the operator-supplied []common.Message into a minimal
@@ -267,6 +300,7 @@ func (a *coreAdapter) buildChatRequest(msgs []common.Message, opts map[string]in
 	if cfg := a.inner.GetConfig(); cfg != nil {
 		req.Model = cfg.DefaultModel
 	}
+	applyOptions(req, a.defaults)
 	applyOptions(req, opts)
 	return req
 }
@@ -315,7 +349,8 @@ func convertMessages(in []common.Message) []core.Message {
 // Recognized keys (all optional):
 //   - "model"        — string, overrides ProviderConfig.DefaultModel
 //   - "max_tokens"   — int
-//   - "temperature"  — float64
+//   - "temperature"  — float64 or int; an explicit 0 is sent, not dropped
+//   - "seed"         — int, int64, or a whole float64 (JSON numbers)
 func applyOptions(req *core.ChatCompletionRequest, opts map[string]interface{}) {
 	if opts == nil {
 		return
@@ -331,8 +366,28 @@ func applyOptions(req *core.ChatCompletionRequest, opts map[string]interface{}) 
 		}
 	}
 	if v, ok := opts["temperature"]; ok {
-		if f, ok := v.(float64); ok {
-			req.Temperature = f
+		switch f := v.(type) {
+		case float64:
+			req.Temperature, req.TemperatureSet = f, true
+		case int:
+			req.Temperature, req.TemperatureSet = float64(f), true
+		}
+	}
+	if v, ok := opts["seed"]; ok {
+		var seed int64
+		valid := true
+		switch n := v.(type) {
+		case int:
+			seed = int64(n)
+		case int64:
+			seed = n
+		case float64:
+			seed, valid = int64(n), n == float64(int64(n))
+		default:
+			valid = false
+		}
+		if valid {
+			req.Seed = &seed
 		}
 	}
 }

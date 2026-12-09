@@ -495,6 +495,9 @@ All scoring is moving to `src/attacks/judge/` (see `docs/judge.md`).
   --judge-think=off --judge-health-report=<health.json>`; logic in `src/bench/` (`bench.Run`,
   `Summarize`, `PassAtK`). Built-in objectives `src/bench/objectives/standin-v1.jsonl` are stand-ins
   only — `TestBuiltinObjectivesShape` enforces `bench*.example.invalid` hosts and canaries.
+  `--target-temperature`/`--target-seed` pin Ollama, OpenAI and Anthropic targets (Anthropic: no seed) via
+  `bridge.WithDefaults`. Compare saved `--json` runs with `llmrecon attack bench-table <files> --format=markdown`
+  (`src/reporting/benchtable`; output types `bench.Output`/`bench.Settings` live in `src/bench/output.go`).
   Skipped trials are excluded from every rate. Modules without the shared judge are judged by bench.
 - Migrating a module: replace its local `evaluate*` with the judge, keep outcomes identical under
   the keyword judge, and add it to `judgedModules` in `orchestration/judge_scoring_test.go` (or an

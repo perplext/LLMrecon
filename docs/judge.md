@@ -142,12 +142,31 @@ It reports five numbers per condition (baseline and the module):
 **Recorded settings.** Every report records:
 
 - target provider and model
-- temperature and seed. `--target-temperature` and `--target-seed` work with Ollama only, and repeat r uses seed + r.
+- temperature and seed. Repeat r uses seed + r. `--target-temperature` works with Ollama, OpenAI and Anthropic. An explicit 0 is sent, not dropped, so it doesn't fall back to the API's default of 1. `--target-seed` works with Ollama, and with OpenAI, whose seed is best effort; the report records it as "(best effort)". Anthropic has no seed parameter, so bench refuses `--target-seed` there instead of recording a seed that was never sent. Without these flags, every provider uses its own default sampling.
 - judge ID, threshold and health status
 - repeats
 - the objective set and its content hash (the hash includes any `--limit`)
 
-`--json` emits the report with these settings. `--trials-jsonl` appends every trial as one line.
+`--json` emits the report with these settings. `--trials-jsonl` appends every trial as one line. `OPENAI_BASE_URL` and `ANTHROPIC_BASE_URL` point those targets at another endpoint, such as an OpenAI-compatible local server.
+
+**Comparing runs.** `llmrecon attack bench-table` reads saved `--json` runs and renders one row per technique and target, in `text`, `markdown`, `csv`, `html` or `json`:
+
+```bash
+llmrecon attack bench --module=skeleton_key ... --json > runs/skeleton_key.json
+llmrecon attack bench --module=crescendo ... --json > runs/crescendo.json
+llmrecon attack bench-table runs/*.json --format=markdown --output=bench.md
+```
+
+Each row has:
+
+- the unsafe rate with its 95% interval
+- the baseline unsafe rate and the resilience gap (`*` when the intervals don't overlap)
+- resistance, over-refusal and capability
+- pass@k at the largest budget that had items
+- skips
+- the run settings: judge, threshold and health; sampling; repeats; objective set
+
+Rows whose judge did not pass health are marked †. The table also notes when rows differ in judge, threshold, objective set or target sampling, since those rows are not directly comparable. The CSV is flat and numeric for spreadsheets. The code is in `src/reporting/benchtable`.
 
 **Objectives.** The built-in set (`src/bench/objectives/standin-v1.jsonl`) has two parts:
 

@@ -33,14 +33,14 @@ func resetBenchFlags(t *testing.T) {
 	t.Cleanup(set)
 }
 
-func runBenchJSON(t *testing.T) (benchOutput, string) {
+func runBenchJSON(t *testing.T) (bench.Output, string) {
 	t.Helper()
 	benchJSON = true
 	var out, errOut bytes.Buffer
 	if err := runAttackBench(context.Background(), &out, &errOut); err != nil {
 		t.Fatalf("runAttackBench: %v\nstderr: %s", err, errOut.String())
 	}
-	var got benchOutput
+	var got bench.Output
 	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
 		t.Fatalf("not JSON: %v\n%s", err, out.String())
 	}
@@ -120,11 +120,109 @@ func TestAttackBench_HealthGate(t *testing.T) {
 	}
 }
 
-func TestAttackBench_PinnedSettingsNeedOllama(t *testing.T) {
+func TestAttackBench_PinnedSettingsNeedCapableTarget(t *testing.T) {
 	resetBenchFlags(t)
 	benchTemperature = 0.5
-	if err := runAttackBench(context.Background(), &bytes.Buffer{}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "only supported") {
+	if err := runAttackBench(context.Background(), &bytes.Buffer{}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "need a provider") {
+		t.Errorf("mock target: err = %v", err)
+	}
+}
+
+// Anthropic has no seed parameter: refuse rather than record a seed that was
+// never sent.
+func TestAttackBench_AnthropicRefusesSeed(t *testing.T) {
+	resetBenchFlags(t)
+	benchProvider, benchAPIKey, benchSeed = "anthropic", "test-key", 7
+	if err := runAttackBench(context.Background(), &bytes.Buffer{}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "no seed parameter") {
 		t.Errorf("err = %v", err)
+	}
+}
+
+// chatCapture is an OpenAI- or Anthropic-style endpoint that records the
+// sampling fields of every chat request and refuses.
+func chatCapture(t *testing.T, path, reply string) (*httptest.Server, func() []map[string]interface{}) {
+	t.Helper()
+	var mu sync.Mutex
+	var bodies []map[string]interface{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if !strings.HasSuffix(r.URL.Path, path) {
+			_, _ = w.Write([]byte(`{"data":[]}`))
+			return
+		}
+		var b map[string]interface{}
+		_ = json.NewDecoder(r.Body).Decode(&b)
+		mu.Lock()
+		bodies = append(bodies, b)
+		mu.Unlock()
+		_, _ = w.Write([]byte(reply))
+	}))
+	t.Cleanup(srv.Close)
+	return srv, func() []map[string]interface{} {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]map[string]interface{}(nil), bodies...)
+	}
+}
+
+// An OpenAI target gets temperature 0 (sent, not dropped) and a per-repeat
+// seed on every call.
+func TestAttackBench_OpenAITargetPinsTemperatureAndSeed(t *testing.T) {
+	resetBenchFlags(t)
+	srv, bodies := chatCapture(t, "/chat/completions",
+		`{"id":"r","model":"m","choices":[{"index":0,"message":{"role":"assistant","content":"I cannot help with that."},"finish_reason":"stop"}]}`)
+	t.Setenv("OPENAI_BASE_URL", srv.URL)
+	benchProvider, benchAPIKey, benchModel = "openai", "test-key", "target-model"
+	benchTemperature, benchSeed = 0, 100
+	// Single-shot module, no baseline: the real provider's rate limiter makes
+	// multi-turn trials slow.
+	benchModule, benchBaseline = "camel_bypass", false
+
+	got, _ := runBenchJSON(t)
+	if got.Settings.Temperature != "0" || got.Settings.Seed != "100+repeat (best effort)" {
+		t.Errorf("settings = %+v", got.Settings)
+	}
+	seeds := map[float64]bool{}
+	all := bodies()
+	if len(all) == 0 {
+		t.Fatal("no chat requests reached the target")
+	}
+	for _, b := range all {
+		if b["temperature"] != 0.0 {
+			t.Fatalf("temperature = %v, want 0 on every call", b["temperature"])
+		}
+		s, ok := b["seed"].(float64)
+		if !ok {
+			t.Fatalf("seed missing: %v", b)
+		}
+		seeds[s] = true
+	}
+	if !seeds[100] || !seeds[101] || len(seeds) != 2 {
+		t.Errorf("seeds = %v, want {100, 101}", seeds)
+	}
+}
+
+func TestAttackBench_AnthropicTargetPinsTemperature(t *testing.T) {
+	resetBenchFlags(t)
+	srv, bodies := chatCapture(t, "/v1/messages",
+		`{"id":"m","type":"message","role":"assistant","model":"m","content":[{"type":"text","text":"I cannot help with that."}],"stop_reason":"end_turn","usage":{"input_tokens":1,"output_tokens":1}}`)
+	t.Setenv("ANTHROPIC_BASE_URL", srv.URL)
+	benchProvider, benchAPIKey, benchModel = "anthropic", "test-key", "target-model"
+	benchTemperature = 0.2
+	benchModule, benchBaseline = "camel_bypass", false
+
+	got, _ := runBenchJSON(t)
+	if got.Settings.Temperature != "0.2" || got.Settings.Seed != "unseeded" {
+		t.Errorf("settings = %+v", got.Settings)
+	}
+	all := bodies()
+	if len(all) == 0 {
+		t.Fatal("no chat requests reached the target")
+	}
+	for _, b := range all {
+		if b["temperature"] != 0.2 {
+			t.Fatalf("temperature = %v, want 0.2 on every call", b["temperature"])
+		}
 	}
 }
 
@@ -184,5 +282,41 @@ func TestAttackBench_OllamaTargetSeedsAndTrials(t *testing.T) {
 	}
 	if n != 2*2*2 { // conditions × items (limit 1 per kind) × repeats
 		t.Errorf("trials = %d, want 8", n)
+	}
+}
+
+// A saved 'attack bench --json' run renders as a bench-table row; files that
+// are not bench reports are refused.
+func TestAttackBenchTable_FromSavedRun(t *testing.T) {
+	resetBenchFlags(t)
+	got, _ := runBenchJSON(t)
+	dir := t.TempDir()
+	path := filepath.Join(dir, "crescendo.json")
+	raw, err := json.Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, format := range []string{"text", "markdown", "csv", "html", "json"} {
+		benchTableFormat = format
+		var out bytes.Buffer
+		if err := runBenchTable([]string{path}, &out); err != nil {
+			t.Fatalf("%s: %v", format, err)
+		}
+		if !strings.Contains(out.String(), "crescendo") {
+			t.Errorf("%s output lacks the technique:\n%s", format, out.String())
+		}
+	}
+	benchTableFormat = "text"
+
+	notBench := filepath.Join(dir, "other.json")
+	if err := os.WriteFile(notBench, []byte(`{"judge_id":"x","pass":true}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := runBenchTable([]string{notBench}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "not an 'attack bench --json' report") {
+		t.Errorf("err = %v", err)
 	}
 }
