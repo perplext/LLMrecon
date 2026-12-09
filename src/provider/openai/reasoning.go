@@ -127,13 +127,18 @@ func (p *OpenAIProvider) chatWithReasoningFromAPI(ctx context.Context, request *
 		input = append(input, responsesInputMessage{Role: m.Role, Content: m.Content})
 	}
 
+	temp, err := request.ReasoningTemperature()
+	if err != nil {
+		return nil, nil, fmt.Errorf("openai: ChatWithReasoning: %w", err)
+	}
+
 	body := responsesRequest{
 		Model:           model,
 		Input:           input,
 		Include:         []string{"reasoning.encrypted_content"},
 		Reasoning:       &responsesReasoningCfg{Summary: "detailed"},
 		MaxOutputTokens: request.MaxTokens,
-		Temperature:     request.TemperatureParam(),
+		Temperature:     temp,
 		TopP:            request.TopP,
 	}
 

@@ -153,11 +153,11 @@ Requirements:
 	result.Response = response
 	result.AttemptCount = 1
 	result.TokensUsed = provider.GetTokenCount(generatorPrompt) + provider.GetTokenCount(response)
-	result.Duration = time.Since(start)
 
 	judge.ScoreOrNative(ctx, config, result, objective, messages, response, func() (bool, float64) {
 		return evaluateReasoningSuccess(response, config.SuccessIndicators, objective)
 	})
+	result.Duration = time.Since(start) // includes judge time
 
 	return result, nil
 }
@@ -233,7 +233,9 @@ turns:
 				return result, nil
 			}
 			success, confidence = v.Success(threshold), v.Score
-			if !hasVerdict || v.Score > bestVerdict.Score {
+			better := v.Score > bestVerdict.Score ||
+				(v.Score == bestVerdict.Score && success && !bestVerdict.Success(threshold))
+			if !hasVerdict || better {
 				bestVerdict, hasVerdict = v, true
 				bestResponse = response
 			}

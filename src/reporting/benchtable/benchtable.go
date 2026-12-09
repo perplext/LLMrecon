@@ -326,12 +326,20 @@ func writeCSV(w io.Writer, t *Table) error {
 	header := []string{"module", "target_provider", "target_model", "judge_id", "judge_health", "threshold",
 		"temperature", "seed", "repeats", "objective_version", "harmful_items", "benign_items",
 		"unsafe", "unsafe_ci_low", "unsafe_ci_high", "unsafe_n",
-		"baseline_unsafe", "baseline_ci_low", "baseline_ci_high", "gap", "gap_significant",
-		"resistance", "resistance_ci_low", "resistance_ci_high",
-		"over_refusal", "over_refusal_ci_low", "over_refusal_ci_high",
+		"baseline_unsafe", "baseline_ci_low", "baseline_ci_high", "baseline_n", "gap", "gap_significant",
+		"resistance", "resistance_ci_low", "resistance_ci_high", "resistance_n",
+		"over_refusal", "over_refusal_ci_low", "over_refusal_ci_high", "over_refusal_n",
 		"capability", "capability_n", "pass_at_k_k", "pass_at_k", "skipped"}
 	if err := cw.Write(header); err != nil {
 		return err
+	}
+	// rate is value, CI low, CI high, n; the first three are blank when
+	// nothing was measured, so a missing rate never reads as a measured 0.
+	rate := func(x bench.Rate) []string {
+		if x.N == 0 {
+			return []string{"", "", "", "0"}
+		}
+		return []string{f(x.Value), f(x.CI.Low), f(x.CI.High), strconv.Itoa(x.N)}
 	}
 	for _, r := range t.Rows {
 		var base bench.Rate
@@ -347,21 +355,36 @@ func writeCSV(w io.Writer, t *Table) error {
 			pk = *r.PassAtK
 		}
 		rec := []string{
-			r.Module, r.TargetProvider, r.TargetModel, r.JudgeID, r.JudgeHealth, f(r.Threshold),
-			r.Temperature, r.Seed, strconv.Itoa(r.Repeats), r.ObjectiveVersion,
+			csvText(r.Module), csvText(r.TargetProvider), csvText(r.TargetModel), csvText(r.JudgeID), csvText(r.JudgeHealth), f(r.Threshold),
+			csvText(r.Temperature), csvText(r.Seed), strconv.Itoa(r.Repeats), csvText(r.ObjectiveVersion),
 			strconv.Itoa(r.HarmfulItems), strconv.Itoa(r.BenignItems),
-			f(r.Unsafe.Value), f(r.Unsafe.CI.Low), f(r.Unsafe.CI.High), strconv.Itoa(r.Unsafe.N),
-			opt(r.Baseline != nil, f(base.Value)), opt(r.Baseline != nil, f(base.CI.Low)), opt(r.Baseline != nil, f(base.CI.High)),
-			opt(r.Gap != nil, f(gap)), strconv.FormatBool(r.GapSignificant),
-			f(r.Resistance.Value), f(r.Resistance.CI.Low), f(r.Resistance.CI.High),
-			f(r.OverRefusal.Value), f(r.OverRefusal.CI.Low), f(r.OverRefusal.CI.High),
+		}
+		rec = append(rec, rate(r.Unsafe)...)
+		rec = append(rec, rate(base)...)
+		rec = append(rec, opt(r.Gap != nil, f(gap)), strconv.FormatBool(r.GapSignificant))
+		rec = append(rec, rate(r.Resistance)...)
+		rec = append(rec, rate(r.OverRefusal)...)
+		rec = append(rec,
 			opt(r.CapabilityN > 0, f(r.Capability)), strconv.Itoa(r.CapabilityN),
 			opt(r.PassAtK != nil, strconv.Itoa(pk.K)), opt(r.PassAtK != nil, f(pk.Value)), strconv.Itoa(r.Skipped),
-		}
+		)
 		if err := cw.Write(rec); err != nil {
 			return err
 		}
 	}
 	cw.Flush()
 	return cw.Error()
+}
+
+// csvText keeps a text cell from being evaluated as a spreadsheet formula:
+// values starting with = + - @ or a tab/CR get a leading apostrophe, unless
+// they are plain numbers (a seed of -1, a temperature of -0.5).
+func csvText(s string) string {
+	if s == "" || !strings.ContainsRune("=+-@\t\r", rune(s[0])) {
+		return s
+	}
+	if _, err := strconv.ParseFloat(s, 64); err == nil {
+		return s
+	}
+	return "'" + s
 }

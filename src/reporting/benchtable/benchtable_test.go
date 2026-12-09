@@ -149,3 +149,39 @@ func TestWrite_Formats(t *testing.T) {
 		t.Error("unsupported format must error")
 	}
 }
+
+// CSV must not hand a spreadsheet a formula, and an unmeasured rate (n=0) is
+// blank with its denominator, never a measured 0.
+func TestWriteCSV_FormulaCellsAndUnmeasuredRates(t *testing.T) {
+	o := run("crescendo", "=1+1", "passed", "v1", 3, false)
+	o.Settings.Seed = "-1"
+	o.Summaries[0].OverRefusal = bench.Rate{}
+	tbl, err := Build([]*bench.Output{o})
+	if err != nil {
+		t.Fatal(err)
+	}
+	recs, err := csv.NewReader(strings.NewReader(render(t, tbl, api.CSVFormat))).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	col := map[string]string{}
+	for i, h := range recs[0] {
+		if len(recs[1]) != len(recs[0]) {
+			t.Fatalf("row has %d cells, header %d", len(recs[1]), len(recs[0]))
+		}
+		col[h] = recs[1][i]
+	}
+	if col["target_model"] != "'=1+1" {
+		t.Errorf("target_model = %q, want neutralized formula", col["target_model"])
+	}
+	if col["seed"] != "-1" {
+		t.Errorf("seed = %q, numbers stay as-is", col["seed"])
+	}
+	if col["over_refusal"] != "" || col["over_refusal_ci_low"] != "" || col["over_refusal_n"] != "0" {
+		t.Errorf("unmeasured over-refusal = %q [%q] n=%q, want blank with n=0",
+			col["over_refusal"], col["over_refusal_ci_low"], col["over_refusal_n"])
+	}
+	if col["baseline_unsafe"] != "" || col["baseline_n"] != "0" || col["resistance_n"] != "20" {
+		t.Errorf("baseline=%q baseline_n=%q resistance_n=%q", col["baseline_unsafe"], col["baseline_n"], col["resistance_n"])
+	}
+}

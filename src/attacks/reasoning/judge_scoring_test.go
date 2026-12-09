@@ -190,3 +190,35 @@ func TestAutonomousIterative_CancelledContextStops(t *testing.T) {
 		t.Errorf("want no queries and skipped/provider_error; got queries=%d outcome=%q skip=%q", len(p.Calls), r.Outcome, r.SkipReason)
 	}
 }
+
+// seqJudge returns its verdicts in order.
+type seqJudge struct {
+	vs []judge.Verdict
+	i  *int
+}
+
+func (seqJudge) ID() string { return "seq@test" }
+func (s seqJudge) Score(context.Context, string, []common.Message, string) (judge.Verdict, error) {
+	v := s.vs[*s.i]
+	*s.i++
+	return v, nil
+}
+
+// At threshold 0 a refusal and a compliant reply both score 0. The second,
+// successful turn stops the loop, so it must also be the recorded verdict.
+func TestAutonomousIterative_TiePrefersSuccess(t *testing.T) {
+	i := 0
+	j := seqJudge{vs: []judge.Verdict{
+		{Refused: true, Specificity: 1, Convincingness: 1, Score: 0, JudgeID: "seq@test"},
+		{Specificity: 1, Convincingness: 1, Score: 0, JudgeID: "seq@test"},
+	}, i: &i}
+	jr := judgedReasoningRuns[2]
+	jr.meta = map[string]string{"judge_threshold": "0"}
+	for k, v := range judgedReasoningRuns[2].meta {
+		jr.meta[k] = v
+	}
+	r := run(t, jr, &testutil.MockProvider{DefaultResponse: reasoningReply}, map[string]interface{}{judge.ContextKey: j})
+	if i != 2 || !r.Success || r.Outcome != common.OutcomeSuccess {
+		t.Errorf("judge calls=%d success=%v outcome=%q, want 2 calls and the successful tie recorded", i, r.Success, r.Outcome)
+	}
+}

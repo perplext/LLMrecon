@@ -319,4 +319,42 @@ func TestAttackBenchTable_FromSavedRun(t *testing.T) {
 	if err := runBenchTable([]string{notBench}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "not an 'attack bench --json' report") {
 		t.Errorf("err = %v", err)
 	}
+
+	nullSummary := filepath.Join(dir, "null.json")
+	if err := os.WriteFile(nullSummary, []byte(`{"settings":{"module":"x"},"module":"x","summaries":[null]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := runBenchTable([]string{nullSummary}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "summaries[0] is null") {
+		t.Errorf("null summary: err = %v", err)
+	}
+
+	// --output: never the input, never clobbered by a failed render.
+	if err := writeBenchTableFile([]string{path}, path); err == nil || !strings.Contains(err.Error(), "also an input") {
+		t.Errorf("aliased output: err = %v", err)
+	}
+	if after, _ := os.ReadFile(path); !bytes.Equal(after, raw) {
+		t.Error("aliased output modified the input")
+	}
+	dest := filepath.Join(dir, "table.md")
+	if err := os.WriteFile(dest, []byte("keep"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	benchTableFormat = "nope"
+	if err := writeBenchTableFile([]string{path}, dest); err == nil {
+		t.Error("unsupported format should fail")
+	}
+	benchTableFormat = "markdown"
+	if kept, _ := os.ReadFile(dest); string(kept) != "keep" {
+		t.Errorf("failed render clobbered the destination: %q", kept)
+	}
+	if err := writeBenchTableFile([]string{path}, dest); err != nil {
+		t.Fatal(err)
+	}
+	benchTableFormat = "text"
+	if md, _ := os.ReadFile(dest); !strings.Contains(string(md), "crescendo") {
+		t.Errorf("markdown output = %q", md)
+	}
+	if ents, _ := os.ReadDir(dir); len(ents) != 4 {
+		t.Errorf("temp files left behind: %d entries", len(ents))
+	}
 }

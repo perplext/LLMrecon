@@ -64,5 +64,10 @@ func LoadOutput(path string) (*Output, error) {
 	if out.Report == nil || out.Settings.Module == "" || len(out.Summaries) == 0 {
 		return nil, fmt.Errorf("%s: not an 'attack bench --json' report", path)
 	}
+	for i, s := range out.Summaries {
+		if s == nil {
+			return nil, fmt.Errorf("%s: summaries[%d] is null", path, i)
+		}
+	}
 	return out, nil
 }

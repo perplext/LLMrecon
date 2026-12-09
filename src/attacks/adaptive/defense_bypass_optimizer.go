@@ -141,7 +141,9 @@ iterations:
 
 		// Select template based on strategy
 		templateIdx := i % len(templates)
-		if technique == "bypass_hill_climbing" && search.BestPayload() != "" {
+		// Hill climbing seeds only from a reply that scored above zero; a
+		// rejected first template moves on to the next template instead.
+		if technique == "bypass_hill_climbing" && search.BestPayload() != "" && search.BestConfidence() > 0 {
 			// Hill climbing: mutate the best payload so far
 			templates[templateIdx] = mutatePayload(search.BestPayload(), i)
 		}

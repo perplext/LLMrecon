@@ -38,6 +38,21 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Fixed
 
+- **Reasoning-model requests refuse a non-default temperature.** Anthropic
+  extended thinking and OpenAI reasoning models accept only temperature 1, so
+  `ChatWithReasoning` now returns a clear error for any other explicit value
+  (including 0) instead of sending a request the API rejects.
+- **Best-of-N ties prefer a success.** At `judge_threshold=0` a refusal and a
+  compliant reply can both score 0; `judge.Search` and `autonomous_jailbreak`
+  now record the successful one, matching the step that stopped the loop.
+- **`bypass_hill_climbing` no longer mutates a rejected first reply.** It
+  seeds only from a reply that scored above zero, as before the judge
+  migration.
+- **Single-shot reasoning `Duration` includes judge time.**
+- **`attack bench-table` hardening.** `--output` renders to a temporary file
+  and refuses to overwrite an input; null summaries are rejected; CSV leaves
+  unmeasured rates blank (new `baseline_n`, `resistance_n`, `over_refusal_n`
+  columns) and neutralizes formula-like text cells.
 - **Reasoning modules always set Outcome.** Provider errors are reported as
   skipped/provider_error, and the iterative gate block as
   skipped/gate_blocked, not as refusals.

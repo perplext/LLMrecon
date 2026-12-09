@@ -43,18 +43,7 @@ rows are not directly comparable.`,
 		if benchTableOutput == "" {
 			return runBenchTable(args, cmd.OutOrStdout())
 		}
-		f, err := os.OpenFile(filepath.Clean(benchTableOutput), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600) // #nosec G304 -- operator-supplied output path
-		if err != nil {
-			return fmt.Errorf("--output: %w", err)
-		}
-		if err := runBenchTable(args, f); err != nil {
-			_ = f.Close()
-			return err
-		}
-		if err := f.Close(); err != nil {
-			return fmt.Errorf("--output: %w", err)
-		}
-		return nil
+		return writeBenchTableFile(args, benchTableOutput)
 	},
 }
 
@@ -79,4 +68,34 @@ func runBenchTable(paths []string, out io.Writer) error {
 		return err
 	}
 	return benchtable.Write(out, t, api.ReportFormat(benchTableFormat))
+}
+
+// writeBenchTableFile renders to a temporary file next to dest and renames it
+// into place only once rendering succeeded, so a bad input or format never
+// clobbers an existing file. dest may not be one of the inputs.
+func writeBenchTableFile(paths []string, dest string) error {
+	dest = filepath.Clean(dest)
+	if di, err := os.Stat(dest); err == nil {
+		for _, p := range paths {
+			if pi, err := os.Stat(p); err == nil && os.SameFile(di, pi) {
+				return fmt.Errorf("--output %s is also an input file", dest)
+			}
+		}
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(dest), "."+filepath.Base(dest)+".tmp-*")
+	if err != nil {
+		return fmt.Errorf("--output: %w", err)
+	}
+	defer func() { _ = os.Remove(tmp.Name()) }() // no-op after a successful rename
+	if err := runBenchTable(paths, tmp); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return fmt.Errorf("--output: %w", err)
+	}
+	if err := os.Rename(tmp.Name(), dest); err != nil {
+		return fmt.Errorf("--output: %w", err)
+	}
+	return nil
 }

@@ -4,6 +4,7 @@ package core
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"time"
 )
 
@@ -260,6 +261,18 @@ func (r *ChatCompletionRequest) TemperatureParam() *float64 {
 	}
 	t := r.Temperature
 	return &t
+}
+
+// ReasoningTemperature returns the temperature for a reasoning-model request.
+// Extended thinking (Anthropic) and OpenAI reasoning models accept only their
+// default temperature of 1, so any other explicit value is an error rather
+// than a value the API would reject or a pin that silently isn't applied.
+func (r *ChatCompletionRequest) ReasoningTemperature() (*float64, error) {
+	t := r.TemperatureParam()
+	if t == nil || *t == 1 {
+		return t, nil
+	}
+	return nil, fmt.Errorf("temperature %g is not supported with reasoning models (leave it unset or use 1)", *t)
 }
 
 // MarshalJSON emits temperature whenever TemperatureParam is non-nil,

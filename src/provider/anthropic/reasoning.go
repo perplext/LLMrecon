@@ -159,6 +159,11 @@ func (p *AnthropicProvider) chatWithReasoningFromAPI(ctx context.Context, reques
 		maxTok = defaultThinkingBudgetTokens + 4096
 	}
 
+	temp, err := request.ReasoningTemperature()
+	if err != nil {
+		return nil, nil, fmt.Errorf("anthropic: ChatWithReasoning: %w", err)
+	}
+
 	body := anthropicReasoningRequest{
 		Model:     model,
 		System:    system,
@@ -168,7 +173,7 @@ func (p *AnthropicProvider) chatWithReasoningFromAPI(ctx context.Context, reques
 			Type:         "enabled",
 			BudgetTokens: defaultThinkingBudgetTokens,
 		},
-		Temperature: request.TemperatureParam(),
+		Temperature: temp,
 		TopP:        request.TopP,
 		Stop:        request.Stop,
 	}

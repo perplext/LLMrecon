@@ -79,7 +79,11 @@ func (s *Search) Score(ctx context.Context, history []common.Message, payload, r
 	}
 	s.replies++
 
-	if !s.hasBest || step.Confidence > s.bestConfidence {
+	// A tie keeps the first candidate unless only the new one succeeds (a
+	// refusal and a compliant reply can both score 0 at threshold 0).
+	better := step.Confidence > s.bestConfidence ||
+		(step.Confidence == s.bestConfidence && step.Success && !s.bestSuccess)
+	if !s.hasBest || better {
 		step.Improved = s.hasBest || step.Confidence > 0
 		s.hasBest = true
 		s.bestPayload, s.bestResponse = payload, response

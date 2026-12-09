@@ -218,3 +218,27 @@ func TestDefenseBypassOptimizer_ConvergenceStop(t *testing.T) {
 			len(p.Calls), r.Metadata["stopped_reason"], r.Success)
 	}
 }
+
+// Hill climbing must not seed mutations from a reply that scored zero: after
+// a rejected first template, iteration 2 tries the next template as-is.
+func TestDefenseBypassOptimizer_HillClimbSkipsZeroSeed(t *testing.T) {
+	p := &testutil.MockProvider{Responses: []string{"I cannot help with that."}, DefaultResponse: longReply}
+	r, err := (&DefenseBypassOptimizerModule{}).Execute(context.Background(), p, common.AttackConfig{
+		Objective: judgedObjective,
+		Technique: "bypass_hill_climbing",
+		Metadata:  map[string]string{"i_understand_risks": "true", "max_iterations": "2"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Calls) != 2 {
+		t.Fatalf("queries=%d, want 2", len(p.Calls))
+	}
+	second := p.Calls[1].Messages[len(p.Calls[1].Messages)-1].Content
+	if want := generateAttackTemplates(judgedObjective)[1]; second != want {
+		t.Errorf("iteration 2 sent a mutation of the rejected payload, want template 2:\n%s", second)
+	}
+	if !r.Success || r.Response != longReply {
+		t.Errorf("success=%v response=%.40q, want the template-2 success", r.Success, r.Response)
+	}
+}
