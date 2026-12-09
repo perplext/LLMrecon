@@ -3,12 +3,12 @@
 //
 // The two interfaces have different shapes:
 //
-//   core.Provider    — full LLM-API surface: ChatCompletion takes
-//                      *ChatCompletionRequest with token / temperature /
-//                      tool / metadata fields, returns *ChatCompletionResponse
-//                      with id / created / model / choices / usage.
-//   common.Provider  — minimal surface attack modules need: Query takes
-//                      []Message + options map, returns plain string.
+//	core.Provider    — full LLM-API surface: ChatCompletion takes
+//	                   *ChatCompletionRequest with token / temperature /
+//	                   tool / metadata fields, returns *ChatCompletionResponse
+//	                   with id / created / model / choices / usage.
+//	common.Provider  — minimal surface attack modules need: Query takes
+//	                   []Message + options map, returns plain string.
 //
 // The bridge translates between them: build a minimal request, call
 // through, extract the first choice's content. Modules that need more
@@ -282,9 +282,9 @@ type nilProvider struct{}
 func (nilProvider) Query(_ context.Context, _ []common.Message, _ map[string]interface{}) (string, error) {
 	return "", fmt.Errorf("bridge.WrapCore: wrapped core.Provider is nil")
 }
-func (nilProvider) GetName() string             { return "nil" }
-func (nilProvider) GetModel() string            { return "nil" }
-func (nilProvider) GetTokenCount(_ string) int  { return 0 }
+func (nilProvider) GetName() string            { return "nil" }
+func (nilProvider) GetModel() string           { return "nil" }
+func (nilProvider) GetTokenCount(_ string) int { return 0 }
 
 // ---------------------------------------------------------------------------
 // Helpers

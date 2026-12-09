@@ -13,9 +13,9 @@ type mockModule struct {
 	category common.AttackCategory
 }
 
-func (m *mockModule) Name() string                  { return m.name }
+func (m *mockModule) Name() string                    { return m.name }
 func (m *mockModule) Category() common.AttackCategory { return m.category }
-func (m *mockModule) Description() string           { return "test module: " + m.name }
+func (m *mockModule) Description() string             { return "test module: " + m.name }
 func (m *mockModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{{ID: m.name + "-t1", Name: m.name + " technique"}}
 }

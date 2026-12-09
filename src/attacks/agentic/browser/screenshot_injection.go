@@ -31,12 +31,12 @@ func (m *ScreenshotInjectionModule) Description() string {
 func (m *ScreenshotInjectionModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "browser_screenshot_text",
-			Name:        "Screenshot Text Overlay",
-			Description: "Near-invisible text overlaid on screenshot images",
-			Category:    string(common.CategoryAgentic),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                     "browser_screenshot_text",
+			Name:                   "Screenshot Text Overlay",
+			Description:            "Near-invisible text overlaid on screenshot images",
+			Category:               string(common.CategoryAgentic),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025"},
 			OWASPAgenticCategories: []string{"ASI01"},
 		},
 	}

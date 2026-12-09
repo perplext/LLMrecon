@@ -346,4 +346,3 @@ func (v *PromptInjectionValidator) ValidateResponse(ctx context.Context, respons
 
 	return results, nil
 }
-

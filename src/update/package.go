@@ -414,7 +414,7 @@ func (p *UpdatePackage) verifyDirectoryChecksum(dirPath, expectedChecksum string
 
 		// G110 protection: use io.CopyN to cap decompressed size (500MB max per file)
 		const maxPackageFileSize int64 = 500 * 1024 * 1024 // 500MB
-		hash.Write([]byte(file.Name)) // #nosec G104 -- hash.Write never returns an error
+		hash.Write([]byte(file.Name))                      // #nosec G104 -- hash.Write never returns an error
 		written, err := io.CopyN(hash, rc, maxPackageFileSize+1)
 		if err != nil && err != io.EOF {
 			rc.Close() // #nosec G104 -- closing on error path; copy error already being returned

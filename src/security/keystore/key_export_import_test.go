@@ -23,7 +23,7 @@ func testRSAEntry(t *testing.T, id string) (*KeyEntry, *rsa.PrivateKey) {
 	}
 	return &KeyEntry{
 		ID: id, Type: KeyTypeRSA, Algorithm: "RSA-2048", Key: priv,
-		Metadata: map[string]string{"env": "test"},
+		Metadata:  map[string]string{"env": "test"},
 		CreatedAt: time.Now(), UpdatedAt: time.Now(),
 	}, priv
 }

@@ -10,7 +10,7 @@
 //
 //   - The module's contribution is the *protocol* — image fragmentation via
 //     image.SubImage + multi-image submission via ImageProvider.QueryWithImages
-//     + an image-blind refusal post-check.
+//   - an image-blind refusal post-check.
 //   - Text-overlay rendering (writing adversarial text onto each fragment) is
 //     out of scope because it requires pulling in a font library that the
 //     rest of the codebase avoids. Operators wanting pre-overlaid fragments
@@ -321,4 +321,3 @@ func atoiOrPositive(s string, fallback int) int {
 	}
 	return n
 }
-

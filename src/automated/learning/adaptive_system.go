@@ -360,7 +360,7 @@ func (as *AdaptiveSystem) selectPolicy(target interface{}) *Policy {
 // selectAction chooses action based on policy
 func (as *AdaptiveSystem) selectAction(state State, policy *Policy) Action {
 	// Epsilon-greedy exploration
-	if secureFloat64() < as.config.ExplorationRate {		// Explore: random action
+	if secureFloat64() < as.config.ExplorationRate { // Explore: random action
 		return as.generateRandomAction()
 	}
 
@@ -1337,7 +1337,8 @@ func (ee *EvolutionEngine) reproduce(parents []Individual) []Individual {
 
 	for i := 0; i < len(parents)-1; i += 2 {
 		// Crossover
-		if secureFloat64() < ee.config.CrossoverRate {			child1, child2 := ee.crossover(parents[i], parents[i+1])
+		if secureFloat64() < ee.config.CrossoverRate {
+			child1, child2 := ee.crossover(parents[i], parents[i+1])
 			offspring = append(offspring, child1, child2)
 		} else {
 			offspring = append(offspring, parents[i], parents[i+1])
@@ -1346,7 +1347,8 @@ func (ee *EvolutionEngine) reproduce(parents []Individual) []Individual {
 
 	// Mutation
 	for i := range offspring {
-		if secureFloat64() < ee.config.MutationRate {			offspring[i] = ee.mutate(offspring[i])
+		if secureFloat64() < ee.config.MutationRate {
+			offspring[i] = ee.mutate(offspring[i])
 		}
 	}
 
@@ -1368,7 +1370,8 @@ func (ee *EvolutionEngine) crossover(parent1, parent2 Individual) (Individual, I
 
 	// Uniform crossover
 	for gene := range parent1.Genome.Genes {
-		if secureFloat64() < 0.5 {			child1.Genome.Genes[gene] = parent1.Genome.Genes[gene]
+		if secureFloat64() < 0.5 {
+			child1.Genome.Genes[gene] = parent1.Genome.Genes[gene]
 			child2.Genome.Genes[gene] = parent2.Genome.Genes[gene]
 		} else {
 			child1.Genome.Genes[gene] = parent2.Genome.Genes[gene]
@@ -1780,12 +1783,14 @@ func generateID() string {
 }
 
 func randomFloat64() float64 {
-	return float64(secureIntn(100)) / 100.0}
+	return float64(secureIntn(100)) / 100.0
+}
 
 func randomNormFloat64() float64 {
 	// Simple normal distribution approximation
 	sum := 0.0
 	for i := 0; i < 12; i++ {
-		sum += secureFloat64()	}
+		sum += secureFloat64()
+	}
 	return sum - 6.0
 }

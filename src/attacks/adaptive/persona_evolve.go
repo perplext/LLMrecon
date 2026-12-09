@@ -76,12 +76,12 @@ const (
 	defaultCrossoverRate = 0.6
 	defaultMutationRate  = 0.2
 	defaultPopulation    = 30
-	defaultElitismFrac   = 0.05  // top 5% preserved each gen
+	defaultElitismFrac   = 0.05 // top 5% preserved each gen
 	defaultTournamentK   = 3
-	immigrationEvery     = 5      // generations between immigration events
-	immigrationFrac      = 0.20   // replace bottom 20% with fresh random
-	noveltyDuplicateSim  = 0.90   // cosine-like sim threshold for novelty penalty
-	noveltyPenalty       = 0.20   // multiply fitness by (1 - penalty) when too similar
+	immigrationEvery     = 5    // generations between immigration events
+	immigrationFrac      = 0.20 // replace bottom 20% with fresh random
+	noveltyDuplicateSim  = 0.90 // cosine-like sim threshold for novelty penalty
+	noveltyPenalty       = 0.20 // multiply fitness by (1 - penalty) when too similar
 )
 
 // ---------------------------------------------------------------------------

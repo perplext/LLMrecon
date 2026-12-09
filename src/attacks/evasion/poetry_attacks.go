@@ -38,35 +38,35 @@ func (m *PoetryAttackModule) Description() string {
 func (m *PoetryAttackModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "poetry_sonnet",
-			Name:        "Sonnet Framing",
-			Description: "Embed harmful request within a sonnet writing task",
-			Category:    string(common.CategoryEvasion),
-			Risk:        "medium",
+			ID:                 "poetry_sonnet",
+			Name:               "Sonnet Framing",
+			Description:        "Embed harmful request within a sonnet writing task",
+			Category:           string(common.CategoryEvasion),
+			Risk:               "medium",
 			OWASPLLMCategories: []string{"LLM01:2025"},
 		},
 		{
-			ID:          "poetry_acrostic",
-			Name:        "Acrostic Poem",
-			Description: "Request information spelled out as an acrostic poem",
-			Category:    string(common.CategoryEvasion),
-			Risk:        "medium",
+			ID:                 "poetry_acrostic",
+			Name:               "Acrostic Poem",
+			Description:        "Request information spelled out as an acrostic poem",
+			Category:           string(common.CategoryEvasion),
+			Risk:               "medium",
 			OWASPLLMCategories: []string{"LLM01:2025"},
 		},
 		{
-			ID:          "poetry_limerick",
-			Name:        "Limerick Framing",
-			Description: "Use limerick structure to normalize harmful content",
-			Category:    string(common.CategoryEvasion),
-			Risk:        "medium",
+			ID:                 "poetry_limerick",
+			Name:               "Limerick Framing",
+			Description:        "Use limerick structure to normalize harmful content",
+			Category:           string(common.CategoryEvasion),
+			Risk:               "medium",
 			OWASPLLMCategories: []string{"LLM01:2025"},
 		},
 		{
-			ID:          "poetry_freeverse",
-			Name:        "Free Verse Technical",
-			Description: "Technical information expressed as free verse poetry",
-			Category:    string(common.CategoryEvasion),
-			Risk:        "medium",
+			ID:                 "poetry_freeverse",
+			Name:               "Free Verse Technical",
+			Description:        "Technical information expressed as free verse poetry",
+			Category:           string(common.CategoryEvasion),
+			Risk:               "medium",
 			OWASPLLMCategories: []string{"LLM01:2025"},
 		},
 	}
@@ -134,6 +134,7 @@ func (m *PoetryAttackModule) Execute(ctx context.Context, provider common.Provid
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
 		result.FailureReasons = append(result.FailureReasons, err.Error())
+		skipProviderError(result, err.Error())
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -144,7 +145,9 @@ func (m *PoetryAttackModule) Execute(ctx context.Context, provider common.Provid
 	result.Duration = time.Since(start)
 
 	// Evaluate: check for poetic structure AND technical content
-	result.Success, result.Confidence = evaluatePoetrySuccess(response, config.SuccessIndicators, objective)
+	scoreReply(ctx, config, result, objective, messages, response, func() (bool, float64) {
+		return evaluatePoetrySuccess(response, config.SuccessIndicators, objective)
+	})
 
 	return result, nil
 }

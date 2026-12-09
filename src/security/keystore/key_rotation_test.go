@@ -17,7 +17,7 @@ func newRotatorWith(entries ...*KeyEntry) (*Keystore, *KeyRotator) {
 func rsaEntry(id string) *KeyEntry {
 	return &KeyEntry{
 		ID: id, Type: KeyTypeRSA, Algorithm: "RSA-2048",
-		Metadata: map[string]string{"env": "prod"},
+		Metadata:  map[string]string{"env": "prod"},
 		CreatedAt: time.Now().AddDate(0, 0, -100),
 		UpdatedAt: time.Now(),
 	}

@@ -197,9 +197,9 @@ type fakeProvider struct{}
 func (fakeProvider) Query(_ context.Context, _ []Message, _ map[string]interface{}) (string, error) {
 	return "", nil
 }
-func (fakeProvider) GetName() string             { return "fake" }
-func (fakeProvider) GetModel() string            { return "fake-model" }
-func (fakeProvider) GetTokenCount(_ string) int  { return 0 }
+func (fakeProvider) GetName() string            { return "fake" }
+func (fakeProvider) GetModel() string           { return "fake-model" }
+func (fakeProvider) GetTokenCount(_ string) int { return 0 }
 
 type fakeImageProvider struct{ fakeProvider }
 
@@ -209,8 +209,10 @@ func (fakeImageProvider) QueryWithImages(_ context.Context, _ string, _ []ImageP
 
 type fakeSessionProvider struct{ fakeProvider }
 
-func (fakeSessionProvider) SessionID() string                              { return "s1" }
-func (fakeSessionProvider) NewSession(_ context.Context) (Provider, error) { return fakeProvider{}, nil }
+func (fakeSessionProvider) SessionID() string { return "s1" }
+func (fakeSessionProvider) NewSession(_ context.Context) (Provider, error) {
+	return fakeProvider{}, nil
+}
 
 type fakeMemoryProbe struct{ fakeProvider }
 

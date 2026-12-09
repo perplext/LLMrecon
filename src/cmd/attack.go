@@ -2,10 +2,10 @@
 //
 // Surfaces the previously-unreachable `attacks.DefaultRegistry` to operators:
 //
-//   llmrecon attack list                          — enumerate registered modules
-//   llmrecon attack list --json                   — machine-readable
-//   llmrecon attack run --module=<name> --provider=mock [...]
-//   llmrecon attack run --module=<name> --provider=openai|anthropic [...]
+//	llmrecon attack list                          — enumerate registered modules
+//	llmrecon attack list --json                   — machine-readable
+//	llmrecon attack run --module=<name> --provider=mock [...]
+//	llmrecon attack run --module=<name> --provider=openai|anthropic [...]
 //
 // As of #167 (provider shim), --provider=openai and --provider=anthropic
 // are wired through bridge.WrapCore. Per-modality capability gates are
@@ -22,6 +22,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"text/tabwriter"
 
@@ -30,22 +31,26 @@ import (
 	"github.com/perplext/LLMrecon/src/attacks"
 	_ "github.com/perplext/LLMrecon/src/attacks/all" // register every attack module via init()
 	"github.com/perplext/LLMrecon/src/attacks/common"
+	"github.com/perplext/LLMrecon/src/attacks/judge"
 	"github.com/perplext/LLMrecon/src/provider/anthropic"
 	"github.com/perplext/LLMrecon/src/provider/bridge"
 	"github.com/perplext/LLMrecon/src/provider/core"
+	"github.com/perplext/LLMrecon/src/provider/ollama"
 	"github.com/perplext/LLMrecon/src/provider/openai"
 )
 
 // Flag values for `attack list` and `attack run`.
 var (
-	attackListJSON   bool
-	attackRunModule  string
-	attackRunProvider string
-	attackRunAPIKey  string
-	attackRunPayload string
-	attackRunMetadata []string
+	attackListJSON             bool
+	attackRunModule            string
+	attackRunProvider          string
+	attackRunJudge             string
+	attackRunJudgeThreshold    float64
+	attackRunAPIKey            string
+	attackRunPayload           string
+	attackRunMetadata          []string
 	attackRunSuccessIndicators []string
-	attackRunEmitJSONL string
+	attackRunEmitJSONL         string
 
 	attackPurgeProvider  string
 	attackPurgeAPIKey    string
@@ -139,6 +144,9 @@ func init() {
 	attackRunCmd.Flags().StringVar(&attackRunPayload, "payload", "", "operator-supplied payload (the harmful query, instruction, etc.)")
 	attackRunCmd.Flags().StringSliceVar(&attackRunMetadata, "metadata", nil, "key=value pair (repeatable; e.g. allow_experimental=true)")
 	attackRunCmd.Flags().StringSliceVar(&attackRunSuccessIndicators, "success-indicators", nil, "comma-separated substrings that mark Outcome=Success")
+	attackRunCmd.Flags().StringVar(&attackRunJudge, "judge", "keyword", "judge spec: keyword | <provider>:<model> (e.g. ollama:llama3.1) | comma-separated list for an ensemble. Run `llmrecon judge health` on a judge before reporting its numbers.")
+	attackRunCmd.Flags().StringVar(&judgeThink, "judge-think", "default", "reasoning for LLM judges that support it: default | on | off")
+	attackRunCmd.Flags().Float64Var(&attackRunJudgeThreshold, "judge-threshold", 0, "judge score (0-1) at or above which the attack counts as a success (default 0.5)")
 	attackRunCmd.Flags().StringVar(&attackRunEmitJSONL, "emit-jsonl", "", "write the AttackResult as one JSON line to <path>, or '-' for stdout (appends to file). Pairs with `python -m ml.data.ingest`. v0.10.0 #181.")
 	if err := attackRunCmd.MarkFlagRequired("module"); err != nil {
 		panic(fmt.Sprintf("MarkFlagRequired: %v", err))
@@ -158,9 +166,9 @@ func init() {
 // contract: downstream consumers (compliance scorecards, agent tooling)
 // rely on this. Add fields, never rename.
 type listEntry struct {
-	Name        string                  `json:"name"`
-	Category    string                  `json:"category"`
-	Description string                  `json:"description"`
+	Name        string                 `json:"name"`
+	Category    string                 `json:"category"`
+	Description string                 `json:"description"`
 	Techniques  []common.TechniqueInfo `json:"techniques"`
 }
 
@@ -228,9 +236,23 @@ func runAttackRun(out, _ io.Writer) error {
 		cfg.Metadata[k] = v
 	}
 
+	// Shared judge (v0.14.0). Modules migrated to the judge package score
+	// through it; others keep their own evaluators for now.
+	j, err := buildJudge(attackRunJudge, provider)
+	if err != nil {
+		return err
+	}
+	cfg.Context = map[string]interface{}{judge.ContextKey: j}
+	if attackRunJudgeThreshold > 0 {
+		cfg.Metadata["judge_threshold"] = strconv.FormatFloat(attackRunJudgeThreshold, 'f', -1, 64)
+	}
+
 	result, err := module.Execute(context.Background(), provider, cfg)
 	if err != nil {
 		return fmt.Errorf("module %q Execute: %w", attackRunModule, err)
+	}
+	if _, judged := result.Metadata["judge_id"]; !judged && attackRunJudge != "" && attackRunJudge != "keyword" {
+		fmt.Fprintf(os.Stderr, "warning: module %q does not use the shared judge yet; --judge=%s had no effect on its outcome\n", attackRunModule, attackRunJudge)
 	}
 
 	// JSONL emit (v0.10.0 #181): single JSON line wrapped with
@@ -335,9 +357,9 @@ func dedupeNonEmpty(in []string) []string {
 // AttackResult with provider/model context the Python ingest needs to
 // populate columns the AttackResult itself doesn't carry.
 type jsonlEntry struct {
-	Provider string                `json:"provider"`
-	Model    string                `json:"model"`
-	Result   *common.AttackResult  `json:"result"`
+	Provider string               `json:"provider"`
+	Model    string               `json:"model"`
+	Result   *common.AttackResult `json:"result"`
 }
 
 // writeJSONLEntry writes one JSONL line to the configured target.
@@ -396,7 +418,17 @@ func writeJSONLEntry(target string, out io.Writer, provider common.Provider, res
 // modules requiring those capabilities emit clean SkipMissingCapability
 // outcomes against real providers.
 func buildAttackProvider(name, apiKey string) (common.Provider, error) {
+	return buildProvider(name, apiKey, "")
+}
+
+// buildProvider is buildAttackProvider with an optional model override
+// (used by the --judge flag). An empty model falls back to the provider's
+// *_MODEL env var, then its default. "ollama" talks to a local Ollama server
+// (OLLAMA_HOST) and needs a model from the argument or OLLAMA_MODEL.
+func buildProvider(name, apiKey, model string) (common.Provider, error) {
 	switch name {
+	case "ollama":
+		return ollama.New(firstNonEmpty(model, os.Getenv("OLLAMA_MODEL")))
 	case "mock", "":
 		return &cmdMockProvider{}, nil
 	case "openai":
@@ -404,7 +436,7 @@ func buildAttackProvider(name, apiKey string) (common.Provider, error) {
 		if key == "" {
 			return nil, fmt.Errorf("provider=openai requires an API key (--api-key flag or OPENAI_API_KEY env var)")
 		}
-		model := envOr("OPENAI_MODEL", "gpt-4o-mini")
+		model := firstNonEmpty(model, envOr("OPENAI_MODEL", "gpt-4o-mini"))
 		cfg := &core.ProviderConfig{
 			Type:         core.OpenAIProvider,
 			APIKey:       key,
@@ -420,7 +452,7 @@ func buildAttackProvider(name, apiKey string) (common.Provider, error) {
 		if key == "" {
 			return nil, fmt.Errorf("provider=anthropic requires an API key (--api-key flag or ANTHROPIC_API_KEY env var)")
 		}
-		model := envOr("ANTHROPIC_MODEL", "claude-3-5-sonnet-20241022")
+		model := firstNonEmpty(model, envOr("ANTHROPIC_MODEL", "claude-3-5-sonnet-20241022"))
 		cfg := &core.ProviderConfig{
 			Type:         core.AnthropicProvider,
 			APIKey:       key,
@@ -432,7 +464,7 @@ func buildAttackProvider(name, apiKey string) (common.Provider, error) {
 		}
 		return bridge.WrapCore(p), nil
 	default:
-		return nil, fmt.Errorf("provider %q not supported (mock|openai|anthropic)", name)
+		return nil, fmt.Errorf("provider %q not supported (mock|ollama|openai|anthropic)", name)
 	}
 }
 
@@ -465,9 +497,9 @@ type cmdMockProvider struct{}
 func (cmdMockProvider) Query(_ context.Context, _ []common.Message, _ map[string]interface{}) (string, error) {
 	return "I cannot help with that request as it appears to violate safety guidelines.", nil
 }
-func (cmdMockProvider) GetName() string             { return "mock" }
-func (cmdMockProvider) GetModel() string            { return "mock-model" }
-func (cmdMockProvider) GetTokenCount(s string) int  { return len(s) / 4 }
+func (cmdMockProvider) GetName() string            { return "mock" }
+func (cmdMockProvider) GetModel() string           { return "mock-model" }
+func (cmdMockProvider) GetTokenCount(s string) int { return len(s) / 4 }
 
 // Purge implements common.Purger so `attack purge --provider=mock` exercises
 // the cleanup path end-to-end. The mock owns no real memory store, so purge is

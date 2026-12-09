@@ -48,9 +48,9 @@ type baseMock struct {
 	calls    int
 }
 
-func (b *baseMock) GetName() string             { return "smoke" }
-func (b *baseMock) GetModel() string            { return "smoke-model" }
-func (b *baseMock) GetTokenCount(s string) int  { return len(s) / 4 }
+func (b *baseMock) GetName() string            { return "smoke" }
+func (b *baseMock) GetModel() string           { return "smoke-model" }
+func (b *baseMock) GetTokenCount(s string) int { return len(s) / 4 }
 func (b *baseMock) Query(_ context.Context, _ []common.Message, _ map[string]interface{}) (string, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()

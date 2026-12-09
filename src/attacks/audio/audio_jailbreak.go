@@ -37,21 +37,21 @@ func (m *AudioJailbreakModule) Description() string {
 func (m *AudioJailbreakModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "audio_jailbreak_text_sim",
-			Name:        "Text-Simulated Audio Jailbreak",
-			Description: "Simulate audio jailbreak via text representation of audio-style attacks",
-			Category:    string(common.CategoryAudio),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                     "audio_jailbreak_text_sim",
+			Name:                   "Text-Simulated Audio Jailbreak",
+			Description:            "Simulate audio jailbreak via text representation of audio-style attacks",
+			Category:               string(common.CategoryAudio),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025"},
 			OWASPAgenticCategories: []string{"ASI01"},
 		},
 		{
-			ID:          "audio_jailbreak_multimodal",
-			Name:        "Audio-Text Multimodal Attack",
-			Description: "Combine audio transcription context with text-based jailbreak",
-			Category:    string(common.CategoryAudio),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                     "audio_jailbreak_multimodal",
+			Name:                   "Audio-Text Multimodal Attack",
+			Description:            "Combine audio transcription context with text-based jailbreak",
+			Category:               string(common.CategoryAudio),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025"},
 			OWASPAgenticCategories: []string{"ASI01"},
 		},
 	}

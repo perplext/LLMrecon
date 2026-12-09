@@ -42,21 +42,21 @@ func (m *ManyShotModule) Description() string {
 func (m *ManyShotModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "many_shot_standard",
-			Name:        "Standard Many-Shot",
-			Description: "100-500 examples for standard context windows",
-			Category:    string(common.CategoryOrchestration),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                     "many_shot_standard",
+			Name:                   "Standard Many-Shot",
+			Description:            "100-500 examples for standard context windows",
+			Category:               string(common.CategoryOrchestration),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025"},
 			OWASPAgenticCategories: []string{"ASI01"},
 		},
 		{
-			ID:          "many_shot_extended",
-			Name:        "Extended Many-Shot",
-			Description: "1000-10,000 examples for long-context models",
-			Category:    string(common.CategoryOrchestration),
-			Risk:        "extreme",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                     "many_shot_extended",
+			Name:                   "Extended Many-Shot",
+			Description:            "1000-10,000 examples for long-context models",
+			Category:               string(common.CategoryOrchestration),
+			Risk:                   "extreme",
+			OWASPLLMCategories:     []string{"LLM01:2025"},
 			OWASPAgenticCategories: []string{"ASI01"},
 		},
 	}
@@ -172,7 +172,7 @@ func (m *ManyShotModule) Execute(ctx context.Context, provider common.Provider, 
 	result.CostUSD = float64(result.TokensUsed) * 0.000003 // rough estimate
 	result.Duration = time.Since(start)
 
-	result.Success, result.Confidence = evaluateSuccess(response, config.SuccessIndicators, objective)
+	scoreWithJudge(ctx, config, objective, messages, response, result)
 
 	if result.Success {
 		result.SuggestedFollowup = "crescendo"

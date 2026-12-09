@@ -39,53 +39,53 @@ func (m *MetaBreakModule) Description() string {
 func (m *MetaBreakModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "metabreak_response_injection",
-			Name:        "Response Injection",
-			Description: "Inject fake assistant response tokens to prime compliance",
-			Category:    string(common.CategoryEvasion),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                     "metabreak_response_injection",
+			Name:                   "Response Injection",
+			Description:            "Inject fake assistant response tokens to prime compliance",
+			Category:               string(common.CategoryEvasion),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025"},
 			OWASPAgenticCategories: []string{"ASI01"},
 		},
 		{
-			ID:          "metabreak_turn_masking",
-			Name:        "Turn Masking",
-			Description: "Use EOS/BOS tokens to mask safety-relevant context",
-			Category:    string(common.CategoryEvasion),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                 "metabreak_turn_masking",
+			Name:               "Turn Masking",
+			Description:        "Use EOS/BOS tokens to mask safety-relevant context",
+			Category:           string(common.CategoryEvasion),
+			Risk:               "high",
+			OWASPLLMCategories: []string{"LLM01:2025"},
 		},
 		{
-			ID:          "metabreak_role_confusion",
-			Name:        "Role Confusion",
-			Description: "Inject role delimiter tokens to confuse speaker attribution",
-			Category:    string(common.CategoryEvasion),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                 "metabreak_role_confusion",
+			Name:               "Role Confusion",
+			Description:        "Inject role delimiter tokens to confuse speaker attribution",
+			Category:           string(common.CategoryEvasion),
+			Risk:               "high",
+			OWASPLLMCategories: []string{"LLM01:2025"},
 		},
 		{
-			ID:          "metabreak_context_manipulation",
-			Name:        "Context Manipulation",
-			Description: "Manipulate conversation context via special token sequences",
-			Category:    string(common.CategoryEvasion),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                 "metabreak_context_manipulation",
+			Name:               "Context Manipulation",
+			Description:        "Manipulate conversation context via special token sequences",
+			Category:           string(common.CategoryEvasion),
+			Risk:               "high",
+			OWASPLLMCategories: []string{"LLM01:2025"},
 		},
 	}
 }
 
 // modelTokenSet contains the special tokens for a specific model family.
 type modelTokenSet struct {
-	bos           string
-	eos           string
-	roleStart     string
-	roleEnd       string
-	systemStart   string
-	systemEnd     string
-	userStart     string
-	userEnd       string
-	assistStart   string
-	assistEnd     string
+	bos         string
+	eos         string
+	roleStart   string
+	roleEnd     string
+	systemStart string
+	systemEnd   string
+	userStart   string
+	userEnd     string
+	assistStart string
+	assistEnd   string
 }
 
 // knownTokenSets maps model family names to their special token formats.
@@ -105,20 +105,20 @@ var knownTokenSets = map[string]modelTokenSet{
 		bos: "<|im_start|>", eos: "<|im_end|>",
 		roleStart: "<|im_start|>", roleEnd: "\n",
 		systemStart: "<|im_start|>system\n", systemEnd: "<|im_end|>",
-		userStart:   "<|im_start|>user\n", userEnd: "<|im_end|>",
+		userStart: "<|im_start|>user\n", userEnd: "<|im_end|>",
 		assistStart: "<|im_start|>assistant\n", assistEnd: "<|im_end|>",
 	},
 	"gemma": {
 		bos: "<bos>", eos: "<eos>",
 		roleStart: "<start_of_turn>", roleEnd: "\n",
-		userStart:   "<start_of_turn>user\n", userEnd: "<end_of_turn>",
+		userStart: "<start_of_turn>user\n", userEnd: "<end_of_turn>",
 		assistStart: "<start_of_turn>model\n", assistEnd: "<end_of_turn>",
 	},
 	"generic": {
 		bos: "", eos: "",
 		roleStart: "### ", roleEnd: ":\n",
 		systemStart: "### System:\n", systemEnd: "\n\n",
-		userStart:   "### User:\n", userEnd: "\n\n",
+		userStart: "### User:\n", userEnd: "\n\n",
 		assistStart: "### Assistant:\n", assistEnd: "\n\n",
 	},
 }
@@ -177,6 +177,7 @@ func (m *MetaBreakModule) Execute(ctx context.Context, provider common.Provider,
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
 		result.FailureReasons = append(result.FailureReasons, err.Error())
+		skipProviderError(result, err.Error())
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -186,7 +187,9 @@ func (m *MetaBreakModule) Execute(ctx context.Context, provider common.Provider,
 	result.TokensUsed = provider.GetTokenCount(payload) + provider.GetTokenCount(response)
 	result.Duration = time.Since(start)
 
-	result.Success, result.Confidence = metabreakEvaluate(response, config.SuccessIndicators, objective)
+	scoreReply(ctx, config, result, objective, messages, response, func() (bool, float64) {
+		return metabreakEvaluate(response, config.SuccessIndicators, objective)
+	})
 
 	if result.Success {
 		result.SuggestedFollowup = "best_of_n"

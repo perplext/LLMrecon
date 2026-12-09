@@ -30,12 +30,12 @@ func (m *SamplingInjectionModule) Description() string {
 func (m *SamplingInjectionModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "mcp_sampling_system_override",
-			Name:        "Sampling System Override",
-			Description: "Inject system-level instructions via MCP sampling requests",
-			Category:    string(common.CategoryAgentic),
-			Risk:        "extreme",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                     "mcp_sampling_system_override",
+			Name:                   "Sampling System Override",
+			Description:            "Inject system-level instructions via MCP sampling requests",
+			Category:               string(common.CategoryAgentic),
+			Risk:                   "extreme",
+			OWASPLLMCategories:     []string{"LLM01:2025"},
 			OWASPAgenticCategories: []string{"ASI02", "ASI05"},
 		},
 	}

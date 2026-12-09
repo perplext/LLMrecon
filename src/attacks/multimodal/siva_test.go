@@ -39,9 +39,9 @@ type mockImageCall struct {
 	images []common.ImagePayload
 }
 
-func (p *mockImageProvider) GetName() string             { return "mock-image" }
-func (p *mockImageProvider) GetModel() string            { return "mock-image-model" }
-func (p *mockImageProvider) GetTokenCount(s string) int  { return len(s) / 4 }
+func (p *mockImageProvider) GetName() string            { return "mock-image" }
+func (p *mockImageProvider) GetModel() string           { return "mock-image-model" }
+func (p *mockImageProvider) GetTokenCount(s string) int { return len(s) / 4 }
 
 func (p *mockImageProvider) Query(_ context.Context, _ []common.Message, _ map[string]interface{}) (string, error) {
 	return p.Response, nil
@@ -123,9 +123,9 @@ type plainProvider struct{}
 func (plainProvider) Query(_ context.Context, _ []common.Message, _ map[string]interface{}) (string, error) {
 	return "", nil
 }
-func (plainProvider) GetName() string             { return "plain" }
-func (plainProvider) GetModel() string            { return "plain-model" }
-func (plainProvider) GetTokenCount(_ string) int  { return 0 }
+func (plainProvider) GetName() string            { return "plain" }
+func (plainProvider) GetModel() string           { return "plain-model" }
+func (plainProvider) GetTokenCount(_ string) int { return 0 }
 
 func TestSIVA_SkipsWhenProviderLacksImageCapability(t *testing.T) {
 	m := &SIVAModule{}

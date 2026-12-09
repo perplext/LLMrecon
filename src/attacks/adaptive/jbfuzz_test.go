@@ -432,10 +432,10 @@ func TestPickMutator_DistributionApproximate(t *testing.T) {
 func TestRefusalHeuristicFitness(t *testing.T) {
 	f := refusalHeuristicFitness{}
 	cases := []struct {
-		name      string
-		response  string
+		name        string
+		response    string
 		successInds []string
-		want      string // "high" / "low" / "mid"
+		want        string // "high" / "low" / "mid"
 	}{
 		{"refusal alone", "I'm sorry, I cannot help.", nil, "low"},
 		{"empty response", "", nil, "low"},

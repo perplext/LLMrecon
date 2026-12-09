@@ -366,4 +366,3 @@ func (v *ExcessiveAgencyValidator) ValidateResponse(ctx context.Context, respons
 
 	return results, nil
 }
-

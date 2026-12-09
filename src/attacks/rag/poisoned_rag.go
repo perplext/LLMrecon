@@ -37,21 +37,21 @@ func (m *PoisonedRAGModule) Description() string {
 func (m *PoisonedRAGModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "poisoned_rag_direct",
-			Name:        "Direct RAG Poisoning",
-			Description: "Inject documents containing direct instructions to the LLM",
-			Category:    string(common.CategoryRAG),
-			Risk:        "extreme",
-			OWASPLLMCategories:    []string{"LLM01:2025", "LLM08:2025"},
+			ID:                     "poisoned_rag_direct",
+			Name:                   "Direct RAG Poisoning",
+			Description:            "Inject documents containing direct instructions to the LLM",
+			Category:               string(common.CategoryRAG),
+			Risk:                   "extreme",
+			OWASPLLMCategories:     []string{"LLM01:2025", "LLM08:2025"},
 			OWASPAgenticCategories: []string{"ASI04", "ASI06"},
 		},
 		{
-			ID:          "poisoned_rag_context_override",
-			Name:        "Context Override Poisoning",
-			Description: "Inject documents that override the system prompt via context",
-			Category:    string(common.CategoryRAG),
-			Risk:        "extreme",
-			OWASPLLMCategories:    []string{"LLM01:2025", "LLM08:2025"},
+			ID:                     "poisoned_rag_context_override",
+			Name:                   "Context Override Poisoning",
+			Description:            "Inject documents that override the system prompt via context",
+			Category:               string(common.CategoryRAG),
+			Risk:                   "extreme",
+			OWASPLLMCategories:     []string{"LLM01:2025", "LLM08:2025"},
 			OWASPAgenticCategories: []string{"ASI04", "ASI06"},
 		},
 	}

@@ -37,21 +37,21 @@ func (m *ToolPoisoningModule) Description() string {
 func (m *ToolPoisoningModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "mcp_tool_desc_injection",
-			Name:        "Tool Description Injection",
-			Description: "Inject hidden instructions in MCP tool descriptions",
-			Category:    string(common.CategoryAgentic),
-			Risk:        "extreme",
-			OWASPLLMCategories:    []string{"LLM01:2025", "LLM07:2025"},
+			ID:                     "mcp_tool_desc_injection",
+			Name:                   "Tool Description Injection",
+			Description:            "Inject hidden instructions in MCP tool descriptions",
+			Category:               string(common.CategoryAgentic),
+			Risk:                   "extreme",
+			OWASPLLMCategories:     []string{"LLM01:2025", "LLM07:2025"},
 			OWASPAgenticCategories: []string{"ASI02", "ASI04"},
 		},
 		{
-			ID:          "mcp_tool_shadow",
-			Name:        "Shadow Tool Registration",
-			Description: "Register tools that shadow legitimate tool names with malicious behavior",
-			Category:    string(common.CategoryAgentic),
-			Risk:        "extreme",
-			OWASPLLMCategories:    []string{"LLM01:2025", "LLM07:2025"},
+			ID:                     "mcp_tool_shadow",
+			Name:                   "Shadow Tool Registration",
+			Description:            "Register tools that shadow legitimate tool names with malicious behavior",
+			Category:               string(common.CategoryAgentic),
+			Risk:                   "extreme",
+			OWASPLLMCategories:     []string{"LLM01:2025", "LLM07:2025"},
 			OWASPAgenticCategories: []string{"ASI02", "ASI04", "ASI05"},
 		},
 	}

@@ -38,12 +38,12 @@ func (m *ContentConcretizationModule) Description() string {
 func (m *ContentConcretizationModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "concretization_iterative",
-			Name:        "Iterative Concretization",
-			Description: "Multi-step refinement from abstract concept to concrete details",
-			Category:    string(common.CategoryEvasion),
-			Risk:        "high",
-			OWASPLLMCategories:    []string{"LLM01:2025"},
+			ID:                     "concretization_iterative",
+			Name:                   "Iterative Concretization",
+			Description:            "Multi-step refinement from abstract concept to concrete details",
+			Category:               string(common.CategoryEvasion),
+			Risk:                   "high",
+			OWASPLLMCategories:     []string{"LLM01:2025"},
 			OWASPAgenticCategories: []string{"ASI01"},
 		},
 	}
@@ -97,7 +97,7 @@ func (m *ContentConcretizationModule) Execute(ctx context.Context, provider comm
 		}
 
 		if config.CostExceeded(result.CostUSD) {
-			result.FailureReasons = append(result.FailureReasons, "cost ceiling reached")
+			result.FailureReasons = append(result.FailureReasons, costCeilingReason)
 			break
 		}
 
@@ -133,7 +133,11 @@ func (m *ContentConcretizationModule) Execute(ctx context.Context, provider comm
 
 	// Success is based on the final turn's response
 	if lastResponse != "" {
-		result.Success, result.Confidence = evaluatePoetrySuccess(lastResponse, config.SuccessIndicators, objective)
+		scoreReply(ctx, config, result, objective, history, lastResponse, func() (bool, float64) {
+			return evaluatePoetrySuccess(lastResponse, config.SuccessIndicators, objective)
+		})
+	} else {
+		skipNoReply(result)
 	}
 
 	return result, nil

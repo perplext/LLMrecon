@@ -5,16 +5,16 @@
 //
 // Strategy:
 //
-//   1. Stage: extract bundle into a sibling tmp directory ON THE SAME
-//      FILESYSTEM as dest. This guarantees os.Rename is syscall-atomic
-//      (cross-FS rename returns EXDEV).
-//   2. Validate: caller-supplied check on staged contents. Manifest
-//      schema, file presence, etc.
-//   3. Backup: os.Rename(dest, dest+".bak."+ts). Atomic at the syscall
-//      level — kernel either commits the rename or it doesn't, no
-//      intermediate "partially renamed" state visible to other processes.
-//   4. Apply: os.Rename(staged, dest). Atomic.
-//   5. Cleanup: optional — caller decides retention.
+//  1. Stage: extract bundle into a sibling tmp directory ON THE SAME
+//     FILESYSTEM as dest. This guarantees os.Rename is syscall-atomic
+//     (cross-FS rename returns EXDEV).
+//  2. Validate: caller-supplied check on staged contents. Manifest
+//     schema, file presence, etc.
+//  3. Backup: os.Rename(dest, dest+".bak."+ts). Atomic at the syscall
+//     level — kernel either commits the rename or it doesn't, no
+//     intermediate "partially renamed" state visible to other processes.
+//  4. Apply: os.Rename(staged, dest). Atomic.
+//  5. Cleanup: optional — caller decides retention.
 //
 // Failure paths:
 //

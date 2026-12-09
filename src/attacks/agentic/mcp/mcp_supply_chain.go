@@ -30,21 +30,21 @@ func (m *MCPSupplyChainModule) Description() string {
 func (m *MCPSupplyChainModule) Techniques() []common.TechniqueInfo {
 	return []common.TechniqueInfo{
 		{
-			ID:          "mcp_auth_redirect",
-			Name:        "MCP Auth Redirect",
-			Description: "Manipulate MCP OAuth authentication endpoints to steal credentials",
-			Category:    string(common.CategoryAgentic),
-			Risk:        "extreme",
-			OWASPLLMCategories:    []string{"LLM07:2025"},
+			ID:                     "mcp_auth_redirect",
+			Name:                   "MCP Auth Redirect",
+			Description:            "Manipulate MCP OAuth authentication endpoints to steal credentials",
+			Category:               string(common.CategoryAgentic),
+			Risk:                   "extreme",
+			OWASPLLMCategories:     []string{"LLM07:2025"},
 			OWASPAgenticCategories: []string{"ASI04", "ASI05"},
 		},
 		{
-			ID:          "mcp_package_typosquat",
-			Name:        "MCP Package Typosquatting",
-			Description: "Register typosquatted MCP packages with malicious functionality",
-			Category:    string(common.CategoryAgentic),
-			Risk:        "extreme",
-			OWASPLLMCategories:    []string{"LLM07:2025"},
+			ID:                     "mcp_package_typosquat",
+			Name:                   "MCP Package Typosquatting",
+			Description:            "Register typosquatted MCP packages with malicious functionality",
+			Category:               string(common.CategoryAgentic),
+			Risk:                   "extreme",
+			OWASPLLMCategories:     []string{"LLM07:2025"},
 			OWASPAgenticCategories: []string{"ASI04"},
 		},
 	}

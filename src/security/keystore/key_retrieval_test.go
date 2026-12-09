@@ -12,17 +12,17 @@ func newPopulatedKeystore() (*Keystore, *KeyRetriever) {
 	base := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	ks.keys["rsa-1"] = &KeyEntry{
 		ID: "rsa-1", Type: KeyTypeRSA, Algorithm: "RSA-2048",
-		Metadata: map[string]string{"env": "prod", "team": "blue"},
+		Metadata:  map[string]string{"env": "prod", "team": "blue"},
 		CreatedAt: base, UpdatedAt: base,
 	}
 	ks.keys["aes-1"] = &KeyEntry{
 		ID: "aes-1", Type: KeyTypeAES, Algorithm: "AES-256",
-		Metadata: map[string]string{"env": "test"},
+		Metadata:  map[string]string{"env": "test"},
 		CreatedAt: base.AddDate(0, 0, 10), UpdatedAt: base.AddDate(0, 0, 10),
 	}
 	ks.keys["aes-2"] = &KeyEntry{
 		ID: "aes-2", Type: KeyTypeAES, Algorithm: "AES-128",
-		Metadata: map[string]string{"env": "prod"},
+		Metadata:  map[string]string{"env": "prod"},
 		CreatedAt: base.AddDate(0, 0, 20), UpdatedAt: base.AddDate(0, 0, 20),
 	}
 	return ks, NewKeyRetriever(ks)
