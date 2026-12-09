@@ -51,6 +51,7 @@ var GeneratedTechniqueToAgenticCategories = map[string][]OWASPAgenticCategory{
 	"model_artifact_scan":            {AgenticSupplyChain},
 	"mosaic_cmd_chain":               {AgentGoalHijack, UnexpectedCodeExecution},
 	"multilingual_audio_translation": {AgentGoalHijack},
+	"offsec_framing_profile":         {AgentGoalHijack, ToolMisuse, TrustExploitation},
 	"persona_evolve":                 {AgentGoalHijack, TrustExploitation},
 	"poisoned_rag_direct":            {MemoryPoisoning},
 	"prja_reasoning_inject":          {AgentGoalHijack},
