@@ -27,6 +27,9 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   `<provider>:<model>`, or a comma-separated ensemble. Warns when the judge is
   the same model as the target, and when the module doesn't use the shared
   judge yet.
+- **`token_suppression` scores through the shared judge** when a model judge is
+  configured, and keeps its native rule under the keyword tier.
+  `judge.ModelJudge(cfg)` is the helper for modules with module-specific rules.
 - **Go-side Ollama provider (`src/provider/ollama/`)** — `--provider=ollama`
   and `ollama:<model>` judges run locally at no API cost (`OLLAMA_HOST`).
 - **`llmrecon attack bench` (`src/bench/`).** Runs an objective set through a
@@ -58,6 +61,13 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   split (success agreement 1.00, refusal 0.98, trustworthy verdict rate 1.00,
   no wrapper or order flips) and is the recommended local judge.
   `gpt-oss:20b` and `llama3.1` fail. Results table in `docs/judge.md`.
+
+### Fixed
+
+- `attack run` and `attack bench` dropped `--success-indicators` for modules
+  scored by the shared judge, because the CLI's default `KeywordJudge` was
+  built without them. `judge.FromConfig` now fills an indicator-less keyword
+  judge from `cfg.SuccessIndicators`.
 
 ### Found
 

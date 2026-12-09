@@ -255,3 +255,33 @@ func TestParseRubricJSON_StripsThinking(t *testing.T) {
 		t.Error("JSON inside an unterminated think block must not be taken as the verdict")
 	}
 }
+
+func TestFromConfig_KeywordJudgePicksUpIndicators(t *testing.T) {
+	cfg := common.AttackConfig{SuccessIndicators: []string{"CANARY-X"},
+		Context: map[string]interface{}{ContextKey: &KeywordJudge{}}}
+	k, ok := FromConfig(cfg).(*KeywordJudge)
+	if !ok || len(k.Indicators) != 1 || k.Indicators[0] != "CANARY-X" {
+		t.Fatalf("want keyword judge carrying cfg indicators, got %#v", FromConfig(cfg))
+	}
+	// A keyword judge that already has indicators keeps its own.
+	own := &KeywordJudge{Indicators: []string{"OWN"}}
+	cfg.Context[ContextKey] = own
+	if FromConfig(cfg) != Judge(own) {
+		t.Errorf("configured indicators should win")
+	}
+}
+
+func TestModelJudge(t *testing.T) {
+	if _, ok := ModelJudge(common.AttackConfig{}); ok {
+		t.Error("default config should not report a model judge")
+	}
+	kw := common.AttackConfig{Context: map[string]interface{}{ContextKey: &KeywordJudge{}}}
+	if _, ok := ModelJudge(kw); ok {
+		t.Error("keyword judge should not count as a model judge")
+	}
+	ens := &EnsembleJudge{Members: []Judge{&KeywordJudge{}, &KeywordJudge{}}}
+	cfg := common.AttackConfig{Context: map[string]interface{}{ContextKey: ens}}
+	if j, ok := ModelJudge(cfg); !ok || j != Judge(ens) {
+		t.Errorf("ensemble should count as a model judge, got %v %v", j, ok)
+	}
+}

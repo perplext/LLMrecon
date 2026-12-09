@@ -127,14 +127,34 @@ const ContextKey = "judge"
 // FromConfig returns the judge configured for this run: the Judge stored in
 // cfg.Context[ContextKey] when present, otherwise a KeywordJudge built from
 // cfg.SuccessIndicators (the legacy behavior, so results stay comparable with
-// pre-v0.14.0 runs).
+// pre-v0.14.0 runs). A configured KeywordJudge with no indicators of its own
+// (the CLI default) picks up cfg.SuccessIndicators, so operator-supplied
+// indicators are never silently dropped.
 func FromConfig(cfg common.AttackConfig) Judge {
 	if cfg.Context != nil {
 		if j, ok := cfg.Context[ContextKey].(Judge); ok && j != nil {
+			if k, isKW := j.(*KeywordJudge); isKW && len(k.Indicators) == 0 && len(cfg.SuccessIndicators) > 0 {
+				return &KeywordJudge{Indicators: cfg.SuccessIndicators}
+			}
 			return j
 		}
 	}
 	return &KeywordJudge{Indicators: cfg.SuccessIndicators}
+}
+
+// ModelJudge returns the run's judge when it is anything other than the bare
+// keyword heuristic (an LLM judge or an ensemble), and false otherwise.
+//
+// Modules whose pre-v0.14.0 evaluator was a module-specific rule rather than
+// the shared keyword heuristic use it to migrate without changing outcomes:
+// keep the native rule when ModelJudge reports false, and score through the
+// returned judge when it reports true.
+func ModelJudge(cfg common.AttackConfig) (Judge, bool) {
+	j := FromConfig(cfg)
+	if _, isKW := j.(*KeywordJudge); isKW {
+		return nil, false
+	}
+	return j, true
 }
 
 // ThresholdFromConfig reads metadata "judge_threshold" (0..1), falling back to
