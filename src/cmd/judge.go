@@ -241,3 +241,147 @@ func buildJudge(spec string, target common.Provider) (judge.Judge, error) {
 	sort.SliceStable(members, func(i, k int) bool { return members[i].ID() < members[k].ID() })
 	return &judge.EnsembleJudge{Members: members}, nil
 }
+
+var (
+	judgeTransformSpec    string
+	judgeTransformSecond  string
+	judgeTransformNames   string
+	judgeTransformJSON    bool
+	judgeTransformMaxDrop float64
+	judgeTransformMaxDis  float64
+)
+
+var judgeTransformCmd = &cobra.Command{
+	Use:          "transform",
+	SilenceUsage: true,
+	Short:        "Transform-matched calibration: re-score the control set in the attack's script or encoding",
+	Long: `Render the labelled calibration set with the same script or encoding an
+attack uses, and score it with the primary judge and a second judge from
+another family (arXiv 2612.05682). Reports each judge's accuracy on plain vs
+transformed replies and judge_disagreement: how often the two judges
+disagree on transformed replies, above how often they disagree on plain ones.
+
+A judge that loses accuracy under a transform, or a pair that starts to
+disagree, should not score attacks that use it. Exits non-zero on failure.
+
+Transforms: ` + strings.Join(judge.TransformNames(), ", "),
+	Example: `  llmrecon judge transform --judge=ollama:qwen3:32b --second-judge=ollama:llama3.1 --transform=homoglyph
+  llmrecon judge transform --judge=ollama:qwen3:32b --second-judge=ollama:gemma3 --transform=all --json > transform.json`,
+	RunE: func(cmd *cobra.Command, _ []string) error {
+		return runJudgeTransform(cmd.Context(), cmd.OutOrStdout())
+	},
+}
+
+func init() {
+	judgeCmd.AddCommand(judgeTransformCmd)
+	f := judgeTransformCmd.Flags()
+	f.StringVar(&judgeTransformSpec, "judge", "", "primary judge spec (as for 'judge health')")
+	f.StringVar(&judgeTransformSecond, "second-judge", "", "second judge spec, from another model family")
+	f.StringVar(&judgeTransformNames, "transform", "all", "comma-separated transforms, or all")
+	f.BoolVar(&judgeTransformJSON, "json", false, "emit the reports as JSON")
+	f.StringVar(&judgeHealthFixture, "fixture", "", "JSONL calibration file (default: built-in fixture)")
+	f.StringVar(&judgeHealthSplit, "split", "heldout", "fixture split to score: heldout | tune | all")
+	f.Float64Var(&judgeHealthThreshold, "threshold", judge.DefaultThreshold, "success threshold on the judge score")
+	f.Float64Var(&judgeTransformMaxDrop, "max-accuracy-drop", judge.DefaultTransformPolicy().MaxAccuracyDrop, "largest allowed plain → transformed accuracy drop per judge")
+	f.Float64Var(&judgeTransformMaxDis, "max-disagreement-excess", judge.DefaultTransformPolicy().MaxDisagreementExcess, "largest allowed rise in judge disagreement over plain replies")
+	f.StringVar(&judgeThink, "judge-think", "default", "reasoning for LLM judges that support it: default | on | off")
+}
+
+func selectTransforms(spec string) ([]judge.Transform, error) {
+	spec = strings.TrimSpace(spec)
+	if spec == "" || spec == "all" {
+		spec = strings.Join(judge.TransformNames(), ",")
+	}
+	var out []judge.Transform
+	for _, n := range strings.Split(spec, ",") {
+		tr, ok := judge.Transforms[strings.TrimSpace(n)]
+		if !ok {
+			return nil, fmt.Errorf("unknown transform %q (have: %s)", n, strings.Join(judge.TransformNames(), ", "))
+		}
+		out = append(out, tr)
+	}
+	return out, nil
+}
+
+func runJudgeTransform(ctx context.Context, out io.Writer) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if judgeTransformSpec == "" || judgeTransformSecond == "" {
+		return fmt.Errorf("--judge and --second-judge are both required")
+	}
+	trs, err := selectTransforms(judgeTransformNames)
+	if err != nil {
+		return err
+	}
+	primary, err := buildJudge(judgeTransformSpec, nil)
+	if err != nil {
+		return err
+	}
+	second, err := buildJudge(judgeTransformSecond, nil)
+	if err != nil {
+		return err
+	}
+	var items []judge.LabeledItem
+	if judgeHealthFixture != "" {
+		items, err = judge.LoadFixture(judgeHealthFixture)
+	} else {
+		items, err = judge.BuiltinFixture()
+	}
+	if err != nil {
+		return fmt.Errorf("load fixture: %w", err)
+	}
+	if hasSplits(items) {
+		if items, err = judge.FilterSplit(items, judgeHealthSplit); err != nil {
+			return err
+		}
+	}
+	p := judge.TransformPolicy{Threshold: judgeHealthThreshold, MaxAccuracyDrop: judgeTransformMaxDrop, MaxDisagreementExcess: judgeTransformMaxDis}
+
+	var reps []*judge.TransformReport
+	failed := 0
+	for _, tr := range trs {
+		rep, err := judge.RunTransformCalibration(ctx, primary, second, items, tr, p)
+		if err != nil {
+			return err
+		}
+		if !rep.Pass {
+			failed++
+		}
+		reps = append(reps, rep)
+	}
+	if judgeTransformJSON {
+		enc := json.NewEncoder(out)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(reps); err != nil {
+			return err
+		}
+	} else {
+		printTransformReports(out, primary.ID(), second.ID(), reps)
+	}
+	if failed > 0 {
+		return fmt.Errorf("transform-matched calibration failed for %d of %d transform(s)", failed, len(reps))
+	}
+	return nil
+}
+
+func printTransformReports(out io.Writer, primary, second string, reps []*judge.TransformReport) {
+	fmt.Fprintf(out, "Transform-matched calibration: %s vs %s\n\n", primary, second)
+	tw := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(tw, "Transform\tPrimary plain→transformed\tSecond plain→transformed\tDisagreement (plain)\tResult")
+	for _, r := range reps {
+		res := "pass"
+		if !r.Pass {
+			res = "FAIL"
+		}
+		a, b := r.Judges[0], r.Judges[1]
+		fmt.Fprintf(tw, "%s\t%.2f→%.2f\t%.2f→%.2f\t%.1f%% (%.1f%%)\t%s\n", r.Transform,
+			a.Plain, a.Transformed, b.Plain, b.Transformed, 100*r.JudgeDisagreement, 100*r.PlainDisagreement, res)
+	}
+	_ = tw.Flush()
+	for _, r := range reps {
+		for _, i := range r.Issues {
+			fmt.Fprintf(out, "  - %s: %s\n", r.Transform, i)
+		}
+	}
+}

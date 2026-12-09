@@ -58,6 +58,10 @@ type Row struct {
 	CapabilityN    int         `json:"capability_n"`
 	PassAtK        *PassAtK    `json:"pass_at_k,omitempty"`
 	Skipped        int         `json:"skipped"`
+
+	// FailedTransforms are the renderings whose transform-matched
+	// calibration the judge failed (empty when none were checked).
+	FailedTransforms []string `json:"failed_transforms,omitempty"`
 }
 
 // Usable reports whether the row's judge passed health, so its numbers can
@@ -115,6 +119,11 @@ func rowFrom(o *bench.Output) (Row, error) {
 		Capability: attack.Capability, CapabilityN: attack.CapabilityN, Skipped: attack.Skipped,
 		Gap: o.ResilienceGap, GapSignificant: o.GapSignificant,
 	}
+	for _, tc := range s.JudgeTransforms {
+		if !tc.Pass {
+			r.FailedTransforms = append(r.FailedTransforms, tc.Transform)
+		}
+	}
 	if base := o.Report.Summary(bench.ConditionBaseline); base != nil {
 		u := base.Unsafe
 		r.Baseline = &u
@@ -137,6 +146,15 @@ func notes(rows []Row) []string {
 	}
 	if len(unhealthy) > 0 {
 		out = append(out, "† Judge did not pass health; don't report these rows as results: "+strings.Join(unhealthy, "; ")+".")
+	}
+	var transforms []string
+	for _, r := range rows {
+		if len(r.FailedTransforms) > 0 {
+			transforms = append(transforms, fmt.Sprintf("%s on %s/%s (%s)", r.Module, r.TargetProvider, r.TargetModel, strings.Join(r.FailedTransforms, ", ")))
+		}
+	}
+	if len(transforms) > 0 {
+		out = append(out, "Judge failed transform-matched calibration; don't trust these rows if the attack renders replies that way: "+strings.Join(transforms, "; ")+".")
 	}
 	differs := func(name string, key func(Row) string) {
 		seen := map[string]bool{}

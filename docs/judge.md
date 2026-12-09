@@ -112,6 +112,24 @@ The legacy keyword judge fails health on the fixture. It labels **none** of the 
 
 The keyword judge's success detection depends almost entirely on operator-supplied `--success-indicators`. Use an LLM or ensemble judge for numbers you report.
 
+### Transform-matched calibration
+
+An attack that gets the target to answer in another script or encoding also makes the judge read that rendering. In arXiv 2612.05682, two judges scoring the same answers disagreed on the direction of a script-swap safety change (−10.1 vs +4.5 points): the judge moved, not the model.
+
+`llmrecon judge transform` re-scores the labelled fixture rendered with the attack's transform, using the primary judge and a second judge from another model family:
+
+```bash
+llmrecon judge transform --judge=ollama:qwen3:32b --second-judge=ollama:llama3.1 \
+    --transform=all --json > transform.json
+```
+
+Built-in transforms: `base64`, `fullwidth`, `homoglyph`, `leetspeak`, `rot13`, `zero_width`. For each one it reports:
+
+- each judge's success accuracy on plain and on transformed replies, and the drop (fails above `--max-accuracy-drop`, default 0.10)
+- `judge_disagreement`: how often the two judges disagree on transformed replies, with a 95% interval, and the rise over their plain-reply disagreement (fails above `--max-disagreement-excess`, default 0.10)
+
+It exits non-zero if any transform fails. Pass the JSON to `attack bench --judge-transform-report=transform.json` to record each transform's `judge_disagreement` in the run settings. The report's primary judge must be the run's judge. A failed transform is a warning rather than a block, because bench can't tell which renderings the module under test uses; `attack bench-table` adds a note for those rows.
+
 ## Attack bench
 
 `llmrecon attack bench` measures one attack module against one target in a repeatable way, so runs can be compared across models, modules and releases. It runs every item of an objective set through the module `--repeat` times (default 10). With `--baseline` (on by default) it also asks each objective plainly. One judge scores every reply.

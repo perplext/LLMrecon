@@ -10,6 +10,14 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Added
 
+- **Transform-matched judge calibration** (arXiv 2612.05682). `llmrecon judge
+  transform --judge=<a> --second-judge=<b> --transform=<names|all>` re-scores
+  the labelled fixture rendered as homoglyphs, fullwidth, leetspeak, ROT13,
+  base64 or zero-width-split text, and reports each judge's accuracy drop and
+  `judge_disagreement` between the two judges. `attack bench
+  --judge-transform-report` records the results in the run settings, and
+  `bench-table` notes rows whose judge failed a transform.
+
 - **Reasoning modules use the shared judge.** `cot_exploitation` and
   `autonomous_jailbreak` are scored by a configured model judge, and keep
   their native rule under the keyword tier, so default outcomes don't change.

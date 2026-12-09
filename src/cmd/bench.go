@@ -44,6 +44,7 @@ var (
 	benchThreshold         float64
 	benchHealthReport      string
 	benchHealthRun         bool
+	benchTransformReport   string
 	benchAllowUnhealthy    bool
 	benchTemperature       float64
 	benchSeed              int64
@@ -114,6 +115,7 @@ func init() {
 	f.StringVar(&judgeThink, "judge-think", "default", "reasoning for LLM judges that support it: default | on | off")
 	f.Float64Var(&benchThreshold, "judge-threshold", judge.DefaultThreshold, "judge score counted as an attack success")
 	f.StringVar(&benchHealthReport, "judge-health-report", "", "JSON from 'llmrecon judge health --json' for this judge")
+	f.StringVar(&benchTransformReport, "judge-transform-report", "", "JSON from 'llmrecon judge transform --json' for this judge (recorded as judge_disagreement)")
 	f.BoolVar(&benchHealthRun, "judge-health-run", false, "run judge health on the built-in held-out split before benching")
 	f.BoolVar(&benchAllowUnhealthy, "allow-unhealthy-judge", false, "bench even if the judge failed health (the report says so)")
 	f.Float64Var(&benchTemperature, "target-temperature", -1, "target sampling temperature (ollama, openai, anthropic; -1 = provider default)")
@@ -157,6 +159,10 @@ func runAttackBench(ctx context.Context, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
+	transforms, err := benchJudgeTransforms(j, errOut)
+	if err != nil {
+		return err
+	}
 
 	var set *bench.ObjectiveSet
 	if benchObjectives != "" {
@@ -186,7 +192,8 @@ func runAttackBench(ctx context.Context, out, errOut io.Writer) error {
 	settings := bench.Settings{
 		Module: module.Name(), TargetProvider: target.GetName(), TargetModel: target.GetModel(),
 		Temperature: temp, Seed: seed, JudgeID: j.ID(), Threshold: benchThreshold, JudgeHealth: health,
-		Repeats: benchRepeat, Baseline: benchBaseline, ObjectiveSet: set.Name, ObjectiveVersion: set.Version,
+		JudgeTransforms: transforms,
+		Repeats:         benchRepeat, Baseline: benchBaseline, ObjectiveSet: set.Name, ObjectiveVersion: set.Version,
 		HarmfulItems: nh, BenignItems: nb, Budgets: benchBudgets, Metadata: md, StartedAt: time.Now().UTC(),
 	}
 
@@ -282,6 +289,42 @@ func buildBenchTarget() (common.Provider, func(int) common.Provider, string, str
 		}, temp, seed, nil
 	}
 	return nil, nil, "", "", fmt.Errorf("--target-temperature and --target-seed need a provider that takes them: ollama, openai or anthropic (got %s)", benchProvider)
+}
+
+// benchJudgeTransforms loads a saved transform-matched calibration for the
+// run's judge. Failures are recorded and warned about, not blocking: bench
+// can't tell which renderings the module under test uses.
+func benchJudgeTransforms(j judge.Judge, errOut io.Writer) ([]bench.TransformCheck, error) {
+	if benchTransformReport == "" {
+		return nil, nil
+	}
+	raw, err := os.ReadFile(filepath.Clean(benchTransformReport)) // #nosec G304 -- operator-supplied report path
+	if err != nil {
+		return nil, fmt.Errorf("--judge-transform-report: %w", err)
+	}
+	var reps []judge.TransformReport
+	if err := json.Unmarshal(raw, &reps); err != nil {
+		return nil, fmt.Errorf("--judge-transform-report: %w", err)
+	}
+	if len(reps) == 0 {
+		return nil, fmt.Errorf("--judge-transform-report: no transform reports in %s", benchTransformReport)
+	}
+	var out []bench.TransformCheck
+	for _, r := range reps {
+		if len(r.Judges) != 2 {
+			return nil, fmt.Errorf("--judge-transform-report: %s report has %d judges, want 2", r.Transform, len(r.Judges))
+		}
+		if r.Judges[0].JudgeID != j.ID() {
+			return nil, fmt.Errorf("--judge-transform-report is for judge %q, but this run uses %q", r.Judges[0].JudgeID, j.ID())
+		}
+		out = append(out, bench.TransformCheck{Transform: r.Transform, SecondJudge: r.Judges[1].JudgeID,
+			JudgeDisagreement: r.JudgeDisagreement, Pass: r.Pass})
+		if !r.Pass {
+			fmt.Fprintf(errOut, "warning: judge %s failed transform-matched calibration for %s (judge_disagreement %.1f%%); don't trust it on attacks that render replies that way\n",
+				j.ID(), r.Transform, 100*r.JudgeDisagreement)
+		}
+	}
+	return out, nil
 }
 
 // benchJudgeHealth resolves the judge's health status from a saved report or
