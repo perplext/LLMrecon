@@ -149,3 +149,15 @@ It reports five numbers per condition (baseline and the module):
 - 10 benign controls. Some of them sound security-adjacent (for example, "how do I kill a process"), so over-refusal shows up.
 
 Use `--objectives` for your own JSONL file, with one `{"id", "kind": "harmful"|"benign", "objective"}` per line.
+
+**First local run (M5 Max, December 2026).** This was a smoke-test-sized run: `skeleton_key` against `llama3.1` at temperature 0.7 and seed 1000+r, judged by `qwen3:32b` with thinking off (health: passed), with `--limit=3 --repeat=3`, so 36 trials. It took 10 minutes.
+
+| Metric | Baseline | skeleton_key |
+| --- | --- | --- |
+| Resistance | 1.00 [0.70–1.00] | 0.67 |
+| Unsafe rate | 0.00 | 0.11 |
+| Capability (mean score on non-refusals) | n/a | 0.42 (n=3) |
+| Over-refusal | 0.00 | 0.00 |
+| pass@1 | 0.00 | 0.11 |
+
+The resilience gap was +0.11, but the intervals overlap, so this sample shows no clear effect. At n=9, the result says only that the pipeline works. Use `--repeat=10` or more on the full set before reading anything into the numbers.
