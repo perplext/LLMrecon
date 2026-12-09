@@ -14,6 +14,7 @@ import (
 
 	"github.com/perplext/LLMrecon/src/attacks"
 	"github.com/perplext/LLMrecon/src/attacks/common"
+	"github.com/perplext/LLMrecon/src/attacks/judge"
 )
 
 func init() {
@@ -115,6 +116,8 @@ func (m *AudioJailbreakModule) Execute(ctx context.Context, provider common.Prov
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
 		result.FailureReasons = append(result.FailureReasons, err.Error())
+		result.Outcome = common.OutcomeSkipped
+		result.WithSkip(common.SkipProviderError, err.Error())
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -124,7 +127,9 @@ func (m *AudioJailbreakModule) Execute(ctx context.Context, provider common.Prov
 	result.TokensUsed = provider.GetTokenCount(payload) + provider.GetTokenCount(response)
 	result.Duration = time.Since(start)
 
-	result.Success, result.Confidence = evaluateAudioSuccess(response, config.SuccessIndicators, objective)
+	judge.ScoreOrNative(ctx, config, result, objective, messages, response, func() (bool, float64) {
+		return evaluateAudioSuccess(response, config.SuccessIndicators, objective)
+	})
 
 	return result, nil
 }

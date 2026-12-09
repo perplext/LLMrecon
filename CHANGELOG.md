@@ -16,6 +16,12 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   The shared helper is `judge.ScoreOrNative`. `reasoning_loop_exploit` keeps
   its native rule, because it measures cost amplification rather than
   compliance.
+- **Adaptive and audio modules use the shared judge.** `salt_resistance`,
+  `defense_bypass_optimizer`, `diffusion_attacker`, `camel_bypass`,
+  `audio_jailbreak`, `bon_audio`, `multilingual_audio` and
+  `speech_model_exploit` are scored by a configured model judge and keep
+  their native rule under the keyword tier. Best-of-N loops share the new
+  `judge.Search`, which records the best candidate's verdict.
 
 ### Fixed
 
@@ -26,6 +32,15 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   inside `select` only left the select, so every turn still ran. The loop now
   stops before querying the target. `AttemptCount` now counts replies; it
   used to under-count by one on convergence.
+- **Adaptive and audio loops ignored cancellation.** `salt_resistance`,
+  `defense_bypass_optimizer`, `diffusion_attacker` and `bon_audio` had the
+  same `break`-inside-`select` bug. They now stop before the next query.
+  `bon_audio` also cancels in-flight variants after an early success.
+- **Adaptive and audio modules always set Outcome.** A provider error, or a
+  search in which no candidate got a reply, is skipped/provider_error.
+  `defense_bypass_optimizer`'s gate block is skipped/gate_blocked. Neither is
+  reported as refused. A refused search now reports the target's first reply
+  instead of an empty response.
 
 ## [0.14.0] - 2026-12-08
 

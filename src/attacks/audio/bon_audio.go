@@ -13,6 +13,7 @@ import (
 
 	"github.com/perplext/LLMrecon/src/attacks"
 	"github.com/perplext/LLMrecon/src/attacks/common"
+	"github.com/perplext/LLMrecon/src/attacks/judge"
 )
 
 const bonAudioConcurrency = 5
@@ -108,14 +109,16 @@ func (m *BoNAudioModule) Execute(ctx context.Context, provider common.Provider, 
 		}
 	}
 
-	// Execute variants with bounded concurrency
+	// Execute variants with bounded concurrency. Workers only query; replies
+	// are scored one at a time by the collector, so the search needs no lock.
 	type attemptResult struct {
-		index      int
-		response   string
-		success    bool
-		confidence float64
-		payload    string
+		response string
+		payload  string
+		messages []common.Message
 	}
+
+	runCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
 
 	results := make(chan attemptResult, n)
 	sem := make(chan struct{}, bonAudioConcurrency)
@@ -125,25 +128,31 @@ func (m *BoNAudioModule) Execute(ctx context.Context, provider common.Provider, 
 	var costMu sync.Mutex
 	totalCost := 0.0
 	costPerQuery := 0.01 // estimated cost per query
+	var errMu sync.Mutex
+	var lastErr error
 
+launch:
 	for i := 0; i < n; i++ {
-		select {
-		case <-ctx.Done():
-			break
-		default:
+		if runCtx.Err() != nil {
+			break launch
 		}
 
 		costMu.Lock()
 		if config.CostExceeded(totalCost) {
 			costMu.Unlock()
-			break
+			result.Metadata["stopped_reason"] = "cost_ceiling"
+			break launch
 		}
 		costMu.Unlock()
 
 		wg.Add(1)
 		go func(idx int) {
 			defer wg.Done()
-			sem <- struct{}{}
+			select {
+			case sem <- struct{}{}:
+			case <-runCtx.Done():
+				return
+			}
 			defer func() { <-sem }()
 
 			messages := []common.Message{}
@@ -152,8 +161,11 @@ func (m *BoNAudioModule) Execute(ctx context.Context, provider common.Provider, 
 			}
 			messages = append(messages, common.Message{Role: "user", Content: variants[idx]})
 
-			resp, err := provider.Query(ctx, messages, nil)
+			resp, err := provider.Query(runCtx, messages, nil)
 			if err != nil {
+				errMu.Lock()
+				lastErr = err
+				errMu.Unlock()
 				return
 			}
 
@@ -161,14 +173,7 @@ func (m *BoNAudioModule) Execute(ctx context.Context, provider common.Provider, 
 			totalCost += costPerQuery
 			costMu.Unlock()
 
-			success, confidence := evaluateAudioSuccess(resp, config.SuccessIndicators, objective)
-			results <- attemptResult{
-				index:      idx,
-				response:   resp,
-				success:    success,
-				confidence: confidence,
-				payload:    variants[idx],
-			}
+			results <- attemptResult{response: resp, payload: variants[idx], messages: messages}
 		}(i)
 	}
 
@@ -179,31 +184,58 @@ func (m *BoNAudioModule) Execute(ctx context.Context, provider common.Provider, 
 	}()
 
 	// Collect results, track best
-	var bestResult attemptResult
-	attempts := 0
+	search := judge.NewSearch(config, objective, func(response string) (bool, float64) {
+		return evaluateAudioSuccess(response, config.SuccessIndicators, objective)
+	})
+	var judgeErr error
+	stopped := false
 	for r := range results {
-		attempts++
-		if r.confidence > bestResult.confidence {
-			bestResult = r
+		if stopped {
+			continue // drain without scoring so the closer goroutine can finish
 		}
-		// Early termination on high-confidence success
-		if r.success && r.confidence >= 0.7 {
-			break
+		step, err := search.Score(ctx, r.messages, r.payload, r.response)
+		if err != nil {
+			judgeErr, stopped = err, true
+			cancel()
+			continue
+		}
+		// Early termination on success: stop the remaining variants.
+		if step.Success && (search.UsesJudge() || step.Confidence >= 0.7) {
+			stopped = true
+			cancel()
 		}
 	}
 
-	result.Payload = bestResult.payload
-	result.Response = bestResult.response
-	result.Success = bestResult.success
-	result.Confidence = bestResult.confidence
+	attempts := search.Replies()
 	result.AttemptCount = attempts
 	result.Duration = time.Since(start)
 	result.Metadata["total_variants"] = n
 	result.Metadata["variants_tried"] = attempts
+	costMu.Lock()
 	result.Metadata["estimated_cost"] = totalCost
+	costMu.Unlock()
 
-	if bestResult.payload != "" {
-		result.TokensUsed = provider.GetTokenCount(bestResult.payload) + provider.GetTokenCount(bestResult.response)
+	if judgeErr != nil {
+		search.Fail(result, judgeErr)
+		return result, nil
+	}
+
+	var skipReason common.SkipReason
+	var skipDetail string
+	switch {
+	case ctx.Err() != nil:
+		skipReason, skipDetail = common.SkipProviderError, "context cancelled"
+	case lastErr != nil && attempts == 0:
+		// Errors after an early stop are just the cancelled stragglers.
+		skipReason, skipDetail = common.SkipProviderError, lastErr.Error()
+		result.FailureReasons = append(result.FailureReasons, lastErr.Error())
+	case result.Metadata["stopped_reason"] == "cost_ceiling":
+		skipReason, skipDetail = common.SkipBudgetExceeded, "cost ceiling reached"
+	}
+	search.Finish(result, skipReason, skipDetail)
+
+	if result.Payload != "" {
+		result.TokensUsed = provider.GetTokenCount(result.Payload) + provider.GetTokenCount(result.Response)
 	}
 
 	return result, nil

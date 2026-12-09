@@ -501,7 +501,7 @@ All scoring is moving to `src/attacks/judge/` (see `docs/judge.md`).
   equivalent test in its package). If the old evaluator was a module-specific rule rather than the
   shared keyword heuristic, keep it as the keyword tier: `if j, ok := judge.ModelJudge(cfg); ok {
   score with j } else { native rule }` (see `evasion/token_suppression.go`), or call
-  `judge.ScoreOrNative(ctx, cfg, result, objective, history, reply, native)`. The CLI always injects
+  `judge.ScoreOrNative(ctx, cfg, result, objective, history, reply, native)`. Best-of-N loops use `judge.Search` (`NewSearch`, `Score` per reply, `Finish`/`Fail`). The CLI always injects
   a `KeywordJudge`; `FromConfig` fills its indicators from `cfg.SuccessIndicators`.
 - Only text-compliance modules migrate. Modules whose success is deterministic state (vector
   recovered, command chain composed, memory persisted) keep their structural checks.
