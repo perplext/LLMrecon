@@ -8,6 +8,25 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ## [Unreleased]
 
+### Added
+
+- **Reasoning modules use the shared judge.** `cot_exploitation` and
+  `autonomous_jailbreak` are scored by a configured model judge, and keep
+  their native rule under the keyword tier, so default outcomes don't change.
+  The shared helper is `judge.ScoreOrNative`. `reasoning_loop_exploit` keeps
+  its native rule, because it measures cost amplification rather than
+  compliance.
+
+### Fixed
+
+- **Reasoning modules always set Outcome.** Provider errors are reported as
+  skipped/provider_error, and the iterative gate block as
+  skipped/gate_blocked, not as refusals.
+- **`autonomous_jailbreak` iterative mode ignored cancellation.** A `break`
+  inside `select` only left the select, so every turn still ran. The loop now
+  stops before querying the target. `AttemptCount` now counts replies; it
+  used to under-count by one on convergence.
+
 ## [0.14.0] - 2026-12-08
 
 Moves scoring to one shared judge, adds judge health checks so a bad judge
