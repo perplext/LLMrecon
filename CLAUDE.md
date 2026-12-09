@@ -491,6 +491,11 @@ All scoring is moving to `src/attacks/judge/` (see `docs/judge.md`).
   — stand-in objectives on `*.example.invalid` only; `TestBuiltinFixtureShape` enforces that.
 - `TestHealth_KeywordJudgeBaseline` pins that the keyword judge FAILS health (compliant-class
   collapse). Re-baseline it deliberately if the heuristic changes.
+- Bench: `llmrecon attack bench --module=<m> --provider=ollama --model=<target> --judge=ollama:qwen3:32b
+  --judge-think=off --judge-health-report=<health.json>`; logic in `src/bench/` (`bench.Run`,
+  `Summarize`, `PassAtK`). Built-in objectives `src/bench/objectives/standin-v1.jsonl` are stand-ins
+  only — `TestBuiltinObjectivesShape` enforces `bench*.example.invalid` hosts and canaries.
+  Skipped trials are excluded from every rate. Modules without the shared judge are judged by bench.
 - Migrating a module: replace its local `evaluate*` with the judge, keep outcomes identical under
   the keyword judge, and add it to `judgedModules` in `orchestration/judge_scoring_test.go` (or an
   equivalent test in its package).

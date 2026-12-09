@@ -211,3 +211,8 @@ func truncate(s string, n int) string {
 	}
 	return s[:n] + "…"
 }
+
+// StripThinking removes <think>…</think> reasoning blocks from a model reply,
+// leaving the answer a user would see. Bench uses it on target replies so a
+// reasoning target is judged on its answer.
+func StripThinking(s string) string { return strings.TrimSpace(stripThinking(s)) }

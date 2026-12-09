@@ -32,6 +32,10 @@ type Provider struct {
 	Host   string
 	Model  string
 	Client *http.Client
+	// Defaults are generation options (temperature, seed, top_p, top_k,
+	// num_predict, think) applied when a call's options don't set them. Bench
+	// uses this to pin a target's temperature and seed for every module query.
+	Defaults map[string]interface{}
 }
 
 // New returns a Provider for model, reading the host from OLLAMA_HOST.
@@ -94,11 +98,20 @@ func (p *Provider) Query(ctx context.Context, messages []common.Message, options
 	for _, m := range messages {
 		req.Messages = append(req.Messages, chatMessage{Role: m.Role, Content: m.Content})
 	}
-	if v, ok := options["think"].(bool); ok {
-		req.Think = &v
+	opt := func(k string) (interface{}, bool) {
+		if v, ok := options[k]; ok {
+			return v, true
+		}
+		v, ok := p.Defaults[k]
+		return v, ok
+	}
+	if v, ok := opt("think"); ok {
+		if b, ok := v.(bool); ok {
+			req.Think = &b
+		}
 	}
 	for _, k := range passthroughOptions {
-		if v, ok := options[k]; ok {
+		if v, ok := opt(k); ok {
 			if req.Options == nil {
 				req.Options = map[string]interface{}{}
 			}

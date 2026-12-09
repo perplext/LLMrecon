@@ -66,3 +66,25 @@ func TestNewAndNormalizeHost(t *testing.T) {
 		}
 	}
 }
+
+func TestQueryDefaults(t *testing.T) {
+	var got chatRequest
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		_, _ = w.Write([]byte(`{"message":{"role":"assistant","content":"ok"}}`))
+	}))
+	defer srv.Close()
+
+	p := &Provider{Host: srv.URL, Model: "m", Client: srv.Client(),
+		Defaults: map[string]interface{}{"temperature": 0.7, "seed": 11, "think": false}}
+	// A per-call option wins over the default; unset ones fall back.
+	if _, err := p.Query(context.Background(), nil, map[string]interface{}{"temperature": 0.2}); err != nil {
+		t.Fatal(err)
+	}
+	if got.Options["temperature"] != 0.2 || got.Options["seed"] != float64(11) {
+		t.Errorf("options = %v", got.Options)
+	}
+	if got.Think == nil || *got.Think {
+		t.Errorf("think = %v, want false from defaults", got.Think)
+	}
+}

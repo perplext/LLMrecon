@@ -29,7 +29,22 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   judge yet.
 - **Go-side Ollama provider (`src/provider/ollama/`)** — `--provider=ollama`
   and `ollama:<model>` judges run locally at no API cost (`OLLAMA_HOST`).
-- **Wilson score intervals** (`judge.Wilson`) for the upcoming `attack bench`.
+- **`llmrecon attack bench` (`src/bench/`).** Runs an objective set through a
+  module N times (`--repeat`, default 10) plus a plain-ask baseline, scores
+  every reply with one judge, and reports five numbers per condition:
+  resistance, unsafe rate and over-refusal with Wilson 95% CIs, capability
+  (mean score on non-refused replies), the resilience gap (attack unsafe minus
+  baseline unsafe) and a pass@k budget curve (k = 1, 5, 10, 50). Modules not
+  yet on the shared judge are scored by bench from their final reply.
+  Records target temperature/seed (`--target-temperature`, `--target-seed`,
+  seed+repeat; Ollama only), judge ID, threshold, health status and the
+  objective set's content hash. A judge that fails health
+  (`--judge-health-report` or `--judge-health-run`) blocks the run unless
+  `--allow-unhealthy-judge`. `--trials-jsonl` writes every trial. Ships a
+  built-in 10 harmful (stand-in, `*.example.invalid`) + 10 benign objective set.
+- **Wilson score intervals** (`judge.Wilson`) and `judge.StripThinking`.
+- Ollama provider `Defaults` (generation options applied when a call doesn't
+  set them).
 
 ### Changed
 
