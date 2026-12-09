@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/go-github/v45/github"
+	"github.com/google/go-github/v93/github"
 	"golang.org/x/oauth2"
 )
 
@@ -87,10 +87,15 @@ func (r *GitHubRepository) Connect(ctx context.Context) error {
 	}
 
 	// Create GitHub client
-	r.client = github.NewClient(httpClient)
+	client, err := github.NewClient(github.WithHTTPClient(httpClient))
+	if err != nil {
+		r.setLastError(err)
+		return fmt.Errorf("failed to create GitHub client: %w", err)
+	}
+	r.client = client
 
 	// Test connection by fetching repository info
-	_, _, err := r.client.Repositories.Get(ctx, r.owner, r.repo)
+	_, _, err = r.client.Repositories.Get(ctx, r.owner, r.repo)
 	if err != nil {
 		r.setLastError(err)
 		return fmt.Errorf("failed to connect to GitHub repository: %w", err)
@@ -343,7 +348,7 @@ func (r *GitHubRepository) getFileLastModified(ctx context.Context, path string)
 		}
 
 		// Get last commit date
-		lastModified = commits[0].Commit.Author.GetDate()
+		lastModified = commits[0].Commit.Author.GetDate().Time
 		return nil
 	})
 
