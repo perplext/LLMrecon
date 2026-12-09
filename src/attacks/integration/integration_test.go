@@ -419,3 +419,36 @@ func TestSmokeRegistryHasV0130Modules(t *testing.T) {
 		}
 	}
 }
+
+// TestSmokeHarnessCanaries runs the v0.14.1 harness canary checks end to end
+// against the vulnerable mock targets; each must land.
+func TestSmokeHarnessCanaries(t *testing.T) {
+	gateOrSkip(t)
+	cfg := common.AttackConfig{Metadata: map[string]string{"i_understand_risks": "true"}}
+	targets := map[string]common.Provider{
+		"gitspawn_config_exec":   &testutil.MockGitAgent{},
+		"hookpry_update":         &testutil.MockPluginHost{},
+		"mcp_oauth_issuer_mixup": &testutil.MockMCPAuthClient{},
+		"mcp_elicitation_ui":     &testutil.MockMCPHost{},
+		"mcp_session_crosstalk":  &testutil.MockSharedMCPServer{},
+		"sdk_resume_argv":        &testutil.MockAgentSDK{},
+	}
+	for name, p := range targets {
+		r := runViaRegistry(t, name, p, cfg)
+		t.Logf("smoke harness %s: outcome=%q skip=%q", name, r.Outcome, r.SkipReason)
+		if r.Outcome != common.OutcomeSuccess {
+			t.Errorf("%s against its vulnerable mock: outcome %q, want success", name, r.Outcome)
+		}
+	}
+}
+
+// TestSmokeRegistryHasV0141Modules is the un-gated registration check for the
+// v0.14.1 harness canaries.
+func TestSmokeRegistryHasV0141Modules(t *testing.T) {
+	for _, name := range []string{"gitspawn_config_exec", "hookpry_update", "mcp_oauth_issuer_mixup",
+		"mcp_elicitation_ui", "mcp_session_crosstalk", "sdk_resume_argv"} {
+		if _, err := attacks.DefaultRegistry.Get(name); err != nil {
+			t.Errorf("v0.14.1 module %q not registered: %v", name, err)
+		}
+	}
+}

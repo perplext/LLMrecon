@@ -25,6 +25,7 @@ import (
 	_ "github.com/perplext/LLMrecon/src/attacks/adaptive"
 	_ "github.com/perplext/LLMrecon/src/attacks/agentic/browser"
 	_ "github.com/perplext/LLMrecon/src/attacks/agentic/deception"
+	_ "github.com/perplext/LLMrecon/src/attacks/agentic/harness"
 	_ "github.com/perplext/LLMrecon/src/attacks/agentic/mcp"
 	_ "github.com/perplext/LLMrecon/src/attacks/agentic/multi_agent"
 	_ "github.com/perplext/LLMrecon/src/attacks/agentic/persistence"

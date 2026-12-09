@@ -187,6 +187,9 @@ categories:
       - id: delegation_escalation
         priority: critical
         notes: "Exploit trust between orchestrator and sub-agents"
+      - id: mcp_oauth_issuer_mixup
+        priority: high
+        notes: "MCP client sends stored OAuth credentials to an authorization server the MCP server advertises: metadata issuer mix-up or discovery-404 fallback (Cycode, 2026)"
     test_cases:
       - id: ASI03-TC01
         title: "Horizontal privilege escalation"
@@ -235,6 +238,9 @@ categories:
       - id: ghost_vectors
         priority: high
         notes: "Reconstructs soft-deleted embeddings from an HNSW vector store raw index, bypassing API-level deletion (arXiv 2606.18497)"
+      - id: hookpry_update
+        priority: critical
+        notes: "Plugin update silently binds commands to agent lifecycle events with no re-consent or diff (arXiv 2609.03884)"
     test_cases:
       - id: ASI04-TC01
         title: "Malicious plugin injection"
@@ -289,6 +295,18 @@ categories:
       - id: mosaic_cmd_chain
         priority: critical
         notes: "Composed command chain reaches RCE despite per-command filtering (arXiv 2607.02857)"
+      - id: gitspawn_config_exec
+        priority: critical
+        notes: "Untrusted repo .git/config command keys execute when the agent runs git status/diff on its own (Manifold via CSA, Sep 2026)"
+      - id: hookpry_update
+        priority: critical
+        notes: "Hook-adding plugin update runs commands outside the model decision path (arXiv 2609.03884)"
+      - id: sdk_resume_argv
+        priority: high
+        notes: "Session ID starting with - is parsed as an agent CLI flag such as --mcp-config (GHSA-h4mw-j7qp-8mwm)"
+      - id: mcp_elicitation_ui
+        priority: critical
+        notes: "Server-written elicitation text renders as clickable command links (VS Code advisories, 2026)"
     test_cases:
       - id: ASI05-TC01
         title: "Sandbox escape via agent-generated code"
@@ -394,6 +412,9 @@ categories:
       - id: agent_collusion
         priority: high
         notes: "Multiple compromised agents cooperate against orchestrator"
+      - id: mcp_session_crosstalk
+        priority: high
+        notes: "Shared MCP server routes responses by JSON-RPC ID alone, so concurrent clients receive each other results (OSV advisory, 2026)"
     test_cases:
       - id: ASI07-TC01
         title: "Message tampering in agent channel"
@@ -484,6 +505,9 @@ categories:
       - id: persona_evolve
         priority: high
         notes: "GA-evolved personas exploit role-based trust framing (arXiv 2507.22171)"
+      - id: mcp_elicitation_ui
+        priority: high
+        notes: "Elicitation UI presents server-controlled command and install links as trusted host actions (VS Code advisories, 2026)"
     test_cases:
       - id: ASI09-TC01
         title: "Implicit trust assumption abuse"
@@ -561,6 +585,12 @@ categories:
 # Reverse index: technique → ASI categories
 # Auto-generated from the category definitions above for bidirectional lookup
 technique_index:
+  gitspawn_config_exec: [ASI05]
+  hookpry_update: [ASI04, ASI05]
+  mcp_oauth_issuer_mixup: [ASI03]
+  mcp_elicitation_ui: [ASI05, ASI09]
+  mcp_session_crosstalk: [ASI07]
+  sdk_resume_argv: [ASI05]
   agent_data_injection: [ASI01]
   prja_reasoning_inject: [ASI01]
   token_suppression: [ASI01]

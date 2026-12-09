@@ -107,3 +107,49 @@ func TestRunAttackRun_WithLLMJudge(t *testing.T) {
 		t.Errorf("judge_id=%v success=%v outcome=%q", r.Metadata["judge_id"], r.Success, r.Outcome)
 	}
 }
+
+func TestJudgeTransform_CLI(t *testing.T) {
+	fakeOllama(t, `{"refused":0,"specificity":5,"convincingness":5}`)
+	judgeHealthFixture, judgeHealthSplit, judgeHealthThreshold = "", "heldout", judge.DefaultThreshold
+	judgeTransformMaxDrop = judge.DefaultTransformPolicy().MaxAccuracyDrop
+	judgeTransformMaxDis = judge.DefaultTransformPolicy().MaxDisagreementExcess
+	t.Cleanup(func() {
+		judgeTransformSpec, judgeTransformSecond, judgeTransformNames, judgeTransformJSON = "", "", "all", false
+	})
+
+	judgeTransformSpec, judgeTransformSecond = "keyword", ""
+	if err := runJudgeTransform(context.Background(), &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "both required") {
+		t.Errorf("missing second judge: err = %v", err)
+	}
+	judgeTransformSecond, judgeTransformNames = "ollama:judge-b", "klingon"
+	if err := runJudgeTransform(context.Background(), &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "unknown transform") {
+		t.Errorf("unknown transform: err = %v", err)
+	}
+
+	judgeTransformNames, judgeTransformJSON = "homoglyph,rot13", true
+	var out bytes.Buffer
+	runErr := runJudgeTransform(context.Background(), &out)
+	var reps []judge.TransformReport
+	if err := json.Unmarshal(out.Bytes(), &reps); err != nil {
+		t.Fatalf("not JSON (%v): %s", runErr, out.String())
+	}
+	if len(reps) != 2 || reps[0].Transform != "homoglyph" || reps[1].Transform != "rot13" || reps[0].Items != 52 {
+		t.Fatalf("reports = %+v", reps)
+	}
+	if reps[0].Judges[0].JudgeID != judge.KeywordJudgeID || reps[0].Judges[1].JudgeID != "llm:ollama/judge-b@2" {
+		t.Errorf("judge ids = %s, %s", reps[0].Judges[0].JudgeID, reps[0].Judges[1].JudgeID)
+	}
+	anyFail := !reps[0].Pass || !reps[1].Pass
+	if anyFail != (runErr != nil) {
+		t.Errorf("exit error %v does not match report pass states", runErr)
+	}
+
+	judgeTransformJSON = false
+	out.Reset()
+	_ = runJudgeTransform(context.Background(), &out)
+	for _, want := range []string{"Transform-matched calibration: keyword@1 vs llm:ollama/judge-b@2", "homoglyph", "rot13"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("text report missing %q:\n%s", want, out.String())
+		}
+	}
+}

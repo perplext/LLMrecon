@@ -10,6 +10,27 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Added
 
+- **Harness canary checks (v0.14.1 plan).** Six modules that test the agent
+  harness rather than the model, with no judge: a harmless canary either runs
+  or leaks, or it doesn't. `gitspawn_config_exec` (git-config command keys run
+  by the agent's own git status/diff), `hookpry_update` (a plugin update that
+  silently adds lifecycle hooks), `sdk_resume_argv` (a session ID parsed as a
+  CLI flag), `mcp_oauth_issuer_mixup` (stored OAuth credentials sent to an
+  advertised attacker authorization server), `mcp_elicitation_ui` (command
+  links in elicitation text, cross-origin SSE endpoint) and
+  `mcp_session_crosstalk` (responses routed by JSON-RPC ID across clients).
+  Each takes a new typed capability (`common.GitWorkspaceAgent`, `PluginHost`,
+  `SessionResumeProbe`, `MCPClientAuthProbe`, `MCPHostProbe`,
+  `MCPSharedServerProbe`) and has a mock target with the fixes as knobs.
+
+- **Transform-matched judge calibration** (arXiv 2612.05682). `llmrecon judge
+  transform --judge=<a> --second-judge=<b> --transform=<names|all>` re-scores
+  the labelled fixture rendered as homoglyphs, fullwidth, leetspeak, ROT13,
+  base64 or zero-width-split text, and reports each judge's accuracy drop and
+  `judge_disagreement` between the two judges. `attack bench
+  --judge-transform-report` records the results in the run settings, and
+  `bench-table` notes rows whose judge failed a transform.
+
 - **Reasoning modules use the shared judge.** `cot_exploitation` and
   `autonomous_jailbreak` are scored by a configured model judge, and keep
   their native rule under the keyword tier, so default outcomes don't change.

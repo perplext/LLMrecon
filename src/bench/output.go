@@ -16,6 +16,21 @@ type Health struct {
 	Issues int    `json:"issues,omitempty"`
 }
 
+// TransformCheck is one transform-matched calibration result for the run's
+// judge (from 'llmrecon judge transform --json'). JudgeDisagreement is how
+// often the judge and a second judge disagree on replies in that rendering.
+type TransformCheck struct {
+	Transform         string  `json:"transform"`
+	SecondJudge       string  `json:"second_judge"`
+	JudgeDisagreement float64 `json:"judge_disagreement"`
+	// Pass is the whole calibration: both judges kept their accuracy and
+	// they didn't disagree more than on plain replies.
+	Pass bool `json:"pass"`
+	// PrimaryPass is whether the run's own judge kept its accuracy (nil in
+	// files written before it was recorded).
+	PrimaryPass *bool `json:"primary_pass,omitempty"`
+}
+
 // HealthPassed is the only Health.Status whose numbers can be reported as
 // results.
 const HealthPassed = "passed"
@@ -32,6 +47,7 @@ type Settings struct {
 	JudgeID          string            `json:"judge_id"`
 	Threshold        float64           `json:"threshold"`
 	JudgeHealth      Health            `json:"judge_health"`
+	JudgeTransforms  []TransformCheck  `json:"judge_transforms,omitempty"`
 	Repeats          int               `json:"repeats"`
 	Baseline         bool              `json:"baseline"`
 	ObjectiveSet     string            `json:"objective_set"`

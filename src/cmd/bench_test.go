@@ -24,7 +24,7 @@ func resetBenchFlags(t *testing.T) {
 		benchRepeat, benchBaseline, benchObjectives, benchLimit = 2, true, "", 1
 		benchBudgets = bench.DefaultBudgets
 		benchJudge, benchThreshold, judgeThink = "keyword", judge.DefaultThreshold, "default"
-		benchHealthReport, benchHealthRun, benchAllowUnhealthy = "", false, false
+		benchHealthReport, benchHealthRun, benchAllowUnhealthy, benchTransformReport = "", false, false, ""
 		benchTemperature, benchSeed = -1, -1
 		benchMetadata, benchSuccessIndicators = nil, nil
 		benchJSON, benchTrialsJSONL, benchQuiet = false, "", true
@@ -356,5 +356,66 @@ func TestAttackBenchTable_FromSavedRun(t *testing.T) {
 	}
 	if ents, _ := os.ReadDir(dir); len(ents) != 4 {
 		t.Errorf("temp files left behind: %d entries", len(ents))
+	}
+}
+
+// --judge-transform-report records each transform's judge_disagreement in the
+// run settings, checks the report is for this judge, and bench-table notes a
+// failed check.
+func TestAttackBench_TransformReport(t *testing.T) {
+	resetBenchFlags(t)
+	dir := t.TempDir()
+	threshold := judge.DefaultThreshold
+	write := func(name, primary string) string {
+		reps := []judge.TransformReport{
+			{Transform: "homoglyph", JudgeDisagreement: 0.02, Pass: true, Threshold: threshold,
+				Judges: []judge.TransformJudgeResult{{JudgeID: primary, Pass: true}, {JudgeID: "llm:ollama/other@2", Pass: true}}},
+			// Only the second judge lost accuracy: the calibration fails, the
+			// run's own judge doesn't.
+			{Transform: "base64", JudgeDisagreement: 0.4, Pass: false, Threshold: threshold,
+				Issues: []string{"judge llm:ollama/other@2 loses 40.0 points of accuracy under base64 (1.00 → 0.60)"},
+				Judges: []judge.TransformJudgeResult{{JudgeID: primary, Pass: true}, {JudgeID: "llm:ollama/other@2", Pass: false}}},
+		}
+		raw, _ := json.Marshal(reps)
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, raw, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+
+	benchTransformReport = write("wrong.json", "llm:ollama/someone-else@2")
+	if err := runAttackBench(context.Background(), &bytes.Buffer{}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "is for judge") {
+		t.Errorf("mismatched judge: err = %v", err)
+	}
+
+	threshold = 0.9
+	benchTransformReport = write("threshold.json", judge.KeywordJudgeID)
+	if err := runAttackBench(context.Background(), &bytes.Buffer{}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "threshold 0.90") {
+		t.Errorf("mismatched threshold: err = %v", err)
+	}
+	threshold = judge.DefaultThreshold
+
+	benchTransformReport = write("ok.json", judge.KeywordJudgeID)
+	got, warn := runBenchJSON(t)
+	if !strings.Contains(warn, "llm:ollama/other@2 loses") || strings.Contains(warn, "judge keyword failed") {
+		t.Errorf("warning should name the failing judge: %q", warn)
+	}
+	tc := got.Settings.JudgeTransforms
+	if len(tc) != 2 || tc[0].Transform != "homoglyph" || !tc[0].Pass || tc[1].JudgeDisagreement != 0.4 || tc[1].Pass || tc[1].SecondJudge != "llm:ollama/other@2" {
+		t.Fatalf("judge_transforms = %+v", tc)
+	}
+
+	path := filepath.Join(dir, "run.json")
+	raw, _ := json.Marshal(got)
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := runBenchTable([]string{path}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "Transform-matched calibration did not pass") || !strings.Contains(out.String(), "(base64)") {
+		t.Errorf("table lacks the transform note:\n%s", out.String())
 	}
 }
