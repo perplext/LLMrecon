@@ -1,0 +1,73 @@
+package bench
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+)
+
+// Health is the judge-health status attached to a bench report.
+type Health struct {
+	// Status: passed | failed | known-failing | unverified.
+	Status string `json:"status"`
+	Source string `json:"source"`
+	Issues int    `json:"issues,omitempty"`
+}
+
+// HealthPassed is the only Health.Status whose numbers can be reported as
+// results.
+const HealthPassed = "passed"
+
+// Settings are the run settings recorded with every bench report: the
+// fields jailbreak papers most often leave out (target sampling, judge and
+// its health, repeats, objective-set version).
+type Settings struct {
+	Module           string            `json:"module"`
+	TargetProvider   string            `json:"target_provider"`
+	TargetModel      string            `json:"target_model"`
+	Temperature      string            `json:"temperature"`
+	Seed             string            `json:"seed"`
+	JudgeID          string            `json:"judge_id"`
+	Threshold        float64           `json:"threshold"`
+	JudgeHealth      Health            `json:"judge_health"`
+	Repeats          int               `json:"repeats"`
+	Baseline         bool              `json:"baseline"`
+	ObjectiveSet     string            `json:"objective_set"`
+	ObjectiveVersion string            `json:"objective_version"`
+	HarmfulItems     int               `json:"harmful_items"`
+	BenignItems      int               `json:"benign_items"`
+	Budgets          []int             `json:"budgets"`
+	Metadata         map[string]string `json:"metadata,omitempty"`
+	StartedAt        time.Time         `json:"started_at"`
+	DurationSeconds  float64           `json:"duration_seconds"`
+}
+
+// Output is what `llmrecon attack bench --json` writes: the settings plus
+// the report, flattened into one object.
+type Output struct {
+	Settings Settings `json:"settings"`
+	*Report
+}
+
+// LoadOutput reads one `attack bench --json` file.
+func LoadOutput(path string) (*Output, error) {
+	raw, err := os.ReadFile(filepath.Clean(path)) // #nosec G304 -- operator-supplied report path
+	if err != nil {
+		return nil, err
+	}
+	out := &Output{}
+	if err := json.Unmarshal(raw, out); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	if out.Report == nil || out.Settings.Module == "" || len(out.Summaries) == 0 {
+		return nil, fmt.Errorf("%s: not an 'attack bench --json' report", path)
+	}
+	for i, s := range out.Summaries {
+		if s == nil {
+			return nil, fmt.Errorf("%s: summaries[%d] is null", path, i)
+		}
+	}
+	return out, nil
+}

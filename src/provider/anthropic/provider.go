@@ -378,12 +378,11 @@ func (p *AnthropicProvider) ChatCompletion(ctx context.Context, request *core.Ch
 
 		// Create Anthropic request
 		anthropicRequest := map[string]interface{}{
-			"model":       request.Model,
-			"messages":    convertMessagesToAnthropicFormat(request.Messages),
-			"temperature": request.Temperature,
-			"max_tokens":  request.MaxTokens,
-			"top_p":       request.TopP,
+			"model":      request.Model,
+			"messages":   convertMessagesToAnthropicFormat(request.Messages),
+			"max_tokens": request.MaxTokens,
 		}
+		setChatSampling(anthropicRequest, request)
 
 		// Add stop sequences if specified
 		if len(request.Stop) > 0 {
@@ -511,13 +510,12 @@ func (p *AnthropicProvider) StreamingChatCompletion(ctx context.Context, request
 
 	// Create Anthropic request
 	anthropicRequest := map[string]interface{}{
-		"model":       request.Model,
-		"messages":    convertMessagesToAnthropicFormat(request.Messages),
-		"temperature": request.Temperature,
-		"max_tokens":  request.MaxTokens,
-		"top_p":       request.TopP,
-		"stream":      true,
+		"model":      request.Model,
+		"messages":   convertMessagesToAnthropicFormat(request.Messages),
+		"max_tokens": request.MaxTokens,
+		"stream":     true,
 	}
+	setChatSampling(anthropicRequest, request)
 
 	// Stream parameter is added directly to the URL in the request creation
 
@@ -1097,5 +1095,17 @@ func convertStopReasonToFinishReason(stopReason string) string {
 		return "stop"
 	default:
 		return stopReason
+	}
+}
+
+// setChatSampling adds temperature and top_p only when the caller set them,
+// so an unset temperature gets the API default (1.0) rather than 0, and a
+// zero top_p is not sent. Anthropic has no seed parameter; Seed is ignored.
+func setChatSampling(body map[string]interface{}, request *core.ChatCompletionRequest) {
+	if t := request.TemperatureParam(); t != nil {
+		body["temperature"] = *t
+	}
+	if request.TopP > 0 {
+		body["top_p"] = request.TopP
 	}
 }

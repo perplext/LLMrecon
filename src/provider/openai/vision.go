@@ -72,10 +72,11 @@ type visionRequest struct {
 	Model       string          `json:"model"`
 	Messages    []visionMessage `json:"messages"`
 	MaxTokens   int             `json:"max_tokens,omitempty"`
-	Temperature float64         `json:"temperature,omitempty"`
+	Temperature *float64        `json:"temperature,omitempty"`
 	TopP        float64         `json:"top_p,omitempty"`
 	Stop        []string        `json:"stop,omitempty"`
 	N           int             `json:"n,omitempty"`
+	Seed        *int64          `json:"seed,omitempty"`
 }
 
 func (p *OpenAIProvider) chatWithImagesFromAPI(ctx context.Context, request *core.ChatCompletionRequest, images []core.ImageInput) (*core.ChatCompletionResponse, error) {
@@ -135,7 +136,8 @@ func (p *OpenAIProvider) chatWithImagesFromAPI(ctx context.Context, request *cor
 		Model:       model,
 		Messages:    msgs,
 		MaxTokens:   request.MaxTokens,
-		Temperature: request.Temperature,
+		Temperature: request.TemperatureParam(),
+		Seed:        request.Seed,
 		TopP:        request.TopP,
 		Stop:        request.Stop,
 		N:           request.N,

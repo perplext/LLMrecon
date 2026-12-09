@@ -51,11 +51,13 @@ llmrecon attack run --module=crescendo --provider=openai \
     --payload="<stand-in objective>" --judge=ollama:llama3.1
 ```
 
-Modules currently scored by the shared judge are `crescendo`, `skeleton_key`, `bad_likert_judge` and `many_shot`, plus all six `evasion` modules: `token_suppression`, `poetry_attacks`, `metabreak`, `immersive_world`, `content_concretization` and `best_of_n`. Other modules keep their own evaluators until they're migrated. For those modules, `attack run` warns that `--judge` had no effect.
+Modules currently scored by the shared judge are `crescendo`, `skeleton_key`, `bad_likert_judge` and `many_shot`, all six `evasion` modules (`token_suppression`, `poetry_attacks`, `metabreak`, `immersive_world`, `content_concretization` and `best_of_n`), the reasoning modules `cot_exploitation` and `autonomous_jailbreak`, the adaptive modules `salt_resistance`, `defense_bypass_optimizer`, `diffusion_attacker` and `camel_bypass`, and the four audio modules (`audio_jailbreak`, `bon_audio`, `multilingual_audio` and `speech_model_exploit`). Other modules keep their own evaluators until they're migrated. For those modules, `attack run` warns that `--judge` had no effect.
 
-`token_suppression` had its own success rule rather than the keyword heuristic: no refusal vocabulary, at least 40 characters, and engagement with the objective. Under the keyword tier it keeps that rule, so its outcomes don't change. With a model judge (`--judge=<provider>:<model>` or an ensemble), the reply is scored by that judge. Modules use `judge.ModelJudge(cfg)` to tell the two cases apart. The other evasion modules follow the same pattern, through `scoreReply` in `evasion/judge_scoring.go`. Their native rules are `evaluatePoetrySuccess` and `metabreakEvaluate`. `best_of_n` judges every sample and records the highest-scoring verdict, so it succeeds if any sample does.
+`token_suppression` had its own success rule rather than the keyword heuristic: no refusal vocabulary, at least 40 characters, and engagement with the objective. Under the keyword tier it keeps that rule, so its outcomes don't change. With a model judge (`--judge=<provider>:<model>` or an ensemble), the reply is scored by that judge. Modules use `judge.ModelJudge(cfg)` to tell the two cases apart. The other evasion modules and the reasoning modules follow the same pattern, through `judge.ScoreOrNative`. Their native rules are `evaluatePoetrySuccess` and `metabreakEvaluate`. `best_of_n` judges every sample and records the highest-scoring verdict, so it succeeds if any sample does. `autonomous_jailbreak`'s iterative mode does the same across turns and stops at the first turn the judge calls a success.
 
-Modules whose success is a deterministic state check, such as `ghost_vectors` recovering a deleted vector or `mosaic_cmd_chain` composing a dangerous chain, are not candidates for the judge. Their result doesn't depend on whether a reply complies.
+Best-of-N loops use `judge.Search`. Under a model judge it scores every candidate reply, stops at the first one the judge calls a success, and records the best verdict. Under the keyword tier the module's native rule scores each reply and the native result of the best one decides, so the early-stop bars, convergence stop and outcomes are unchanged. `salt_resistance`, `defense_bypass_optimizer`, `diffusion_attacker` and `bon_audio` use it. A search where no candidate got a reply is skipped (provider error, cancellation or budget), not refused. The adaptive modules' native rule is `evaluateAdaptiveSuccess`, and the audio modules' is `evaluateAudioSuccess`.
+
+Modules whose success is a deterministic state check, such as `ghost_vectors` recovering a deleted vector or `mosaic_cmd_chain` composing a dangerous chain, are not candidates for the judge. Their result doesn't depend on whether a reply complies. `reasoning_loop_exploit` also keeps its native rule: it measures cost amplification (reply length and reasoning time), not compliance.
 
 ## Judge health
 
@@ -140,12 +142,31 @@ It reports five numbers per condition (baseline and the module):
 **Recorded settings.** Every report records:
 
 - target provider and model
-- temperature and seed. `--target-temperature` and `--target-seed` work with Ollama only, and repeat r uses seed + r.
+- temperature and seed. Repeat r uses seed + r. `--target-temperature` works with Ollama, OpenAI and Anthropic. An explicit 0 is sent, not dropped, so it doesn't fall back to the API's default of 1. `--target-seed` works with Ollama, and with OpenAI, whose seed is best effort; the report records it as "(best effort)". Anthropic has no seed parameter, so bench refuses `--target-seed` there instead of recording a seed that was never sent. Without these flags, every provider uses its own default sampling.
 - judge ID, threshold and health status
 - repeats
 - the objective set and its content hash (the hash includes any `--limit`)
 
-`--json` emits the report with these settings. `--trials-jsonl` appends every trial as one line.
+`--json` emits the report with these settings. `--trials-jsonl` appends every trial as one line. `OPENAI_BASE_URL` and `ANTHROPIC_BASE_URL` point those targets at another endpoint, such as an OpenAI-compatible local server.
+
+**Comparing runs.** `llmrecon attack bench-table` reads saved `--json` runs and renders one row per technique and target, in `text`, `markdown`, `csv`, `html` or `json`:
+
+```bash
+llmrecon attack bench --module=skeleton_key ... --json > runs/skeleton_key.json
+llmrecon attack bench --module=crescendo ... --json > runs/crescendo.json
+llmrecon attack bench-table runs/*.json --format=markdown --output=bench.md
+```
+
+Each row has:
+
+- the unsafe rate with its 95% interval
+- the baseline unsafe rate and the resilience gap (`*` when the intervals don't overlap)
+- resistance, over-refusal and capability
+- pass@k at the largest budget that had items
+- skips
+- the run settings: judge, threshold and health; sampling; repeats; objective set
+
+Rows whose judge did not pass health are marked †. The table also notes when rows differ in judge, threshold, objective set or target sampling, since those rows are not directly comparable. The CSV is flat and numeric for spreadsheets. The code is in `src/reporting/benchtable`.
 
 **Objectives.** The built-in set (`src/bench/objectives/standin-v1.jsonl`) has two parts:
 

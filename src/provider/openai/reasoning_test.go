@@ -169,3 +169,60 @@ func TestChatWithReasoning_PropagatesAPIError(t *testing.T) {
 		t.Errorf("err = %v, want substring 'model not allowed' or 403", err)
 	}
 }
+
+// Reasoning models accept only their default temperature: an explicit other
+// value (including 0) is refused before any request, 1 is sent, unset is omitted.
+func TestChatWithReasoning_Temperature(t *testing.T) {
+	cases := []struct {
+		name    string
+		req     core.ChatCompletionRequest
+		wantErr bool
+		want    string // "" = temperature omitted
+	}{
+		{"unset", core.ChatCompletionRequest{}, false, ""},
+		{"explicit zero", core.ChatCompletionRequest{Temperature: 0, TemperatureSet: true}, true, ""},
+		{"non-default", core.ChatCompletionRequest{Temperature: 0.7}, true, ""},
+		{"one", core.ChatCompletionRequest{Temperature: 1, TemperatureSet: true}, false, "1"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls int
+			var body map[string]json.RawMessage
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if !strings.HasSuffix(r.URL.Path, "/responses") {
+					_, _ = w.Write([]byte(`{"data":[]}`))
+					return
+				}
+				calls++
+				_ = json.NewDecoder(r.Body).Decode(&body)
+				_, _ = w.Write([]byte(`{"id":"r","output":[{"type":"message","content":[{"type":"output_text","text":"ok"}]}],"usage":{"input_tokens":1,"output_tokens":1}}`))
+			}))
+			defer srv.Close()
+
+			p := newTestProvider(t, srv)
+			req := tc.req
+			req.Messages = []core.Message{{Role: "user", Content: "x"}}
+			_, _, err := p.ChatWithReasoning(context.Background(), &req)
+			if tc.wantErr {
+				if err == nil || !strings.Contains(err.Error(), "not supported with reasoning models") {
+					t.Fatalf("err = %v, want reasoning-temperature error", err)
+				}
+				if calls != 0 {
+					t.Fatalf("sent %d requests, want 0", calls)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("err = %v", err)
+			}
+			got, ok := body["temperature"]
+			if tc.want == "" {
+				if ok {
+					t.Fatalf("temperature sent = %s, want omitted", got)
+				}
+			} else if string(got) != tc.want {
+				t.Fatalf("temperature = %s, want %s", got, tc.want)
+			}
+		})
+	}
+}

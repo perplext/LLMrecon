@@ -286,3 +286,15 @@ func TestChatWithImages_AuthorizationHeader(t *testing.T) {
 
 // silence unused-import lint when building without these.
 var _ = bytes.NewBuffer
+
+// A config without BaseURL gets the public endpoint. The CLI builds such a
+// config, and an empty BaseURL used to send requests to a bare path.
+func TestNewOpenAIProvider_DefaultsBaseURL(t *testing.T) {
+	p, err := NewOpenAIProvider(&core.ProviderConfig{Type: core.OpenAIProvider, APIKey: "k", DefaultModel: "gpt-4o"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := p.GetConfig().BaseURL; got != "https://api.openai.com/v1" {
+		t.Errorf("BaseURL = %q", got)
+	}
+}

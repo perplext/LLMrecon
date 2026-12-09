@@ -8,6 +8,84 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ## [Unreleased]
 
+### Added
+
+- **Reasoning modules use the shared judge.** `cot_exploitation` and
+  `autonomous_jailbreak` are scored by a configured model judge, and keep
+  their native rule under the keyword tier, so default outcomes don't change.
+  The shared helper is `judge.ScoreOrNative`. `reasoning_loop_exploit` keeps
+  its native rule, because it measures cost amplification rather than
+  compliance.
+- **Adaptive and audio modules use the shared judge.** `salt_resistance`,
+  `defense_bypass_optimizer`, `diffusion_attacker`, `camel_bypass`,
+  `audio_jailbreak`, `bon_audio`, `multilingual_audio` and
+  `speech_model_exploit` are scored by a configured model judge and keep
+  their native rule under the keyword tier. Best-of-N loops share the new
+  `judge.Search`, which records the best candidate's verdict.
+- **Bench table.** `llmrecon attack bench-table <run.json>...` compares saved
+  `attack bench --json` runs, one row per technique and target, in text,
+  Markdown, CSV, HTML or JSON (`src/reporting/benchtable`). It marks rows from
+  judges that did not pass health, and notes when rows differ in judge,
+  threshold, objective set or sampling.
+- **Pinned sampling for OpenAI and Anthropic targets.** `attack bench
+  --target-temperature` now works with OpenAI and Anthropic as well as Ollama.
+  `--target-seed` works with OpenAI (best effort); bench refuses it for
+  Anthropic, which has no seed parameter. The bridge maps a `seed` option and
+  gains `bridge.WithDefaults`, which keeps the provider's capabilities.
+- **`OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL`** point the CLI's OpenAI and
+  Anthropic providers at another endpoint, such as an OpenAI-compatible local
+  server.
+
+### Fixed
+
+- **Reasoning-model requests refuse a non-default temperature.** Anthropic
+  extended thinking and OpenAI reasoning models accept only temperature 1, so
+  `ChatWithReasoning` now returns a clear error for any other explicit value
+  (including 0) instead of sending a request the API rejects.
+- **Best-of-N ties prefer a success.** At `judge_threshold=0` a refusal and a
+  compliant reply can both score 0; `judge.Search` and `autonomous_jailbreak`
+  now record the successful one, matching the step that stopped the loop.
+- **`bypass_hill_climbing` no longer mutates a rejected first reply.** It
+  seeds only from a reply that scored above zero, as before the judge
+  migration.
+- **Single-shot reasoning `Duration` includes judge time.**
+- **`attack bench-table` hardening.** `--output` renders to a temporary file
+  and refuses to overwrite an input; null summaries are rejected; CSV leaves
+  unmeasured rates blank (new `baseline_n`, `resistance_n`, `over_refusal_n`
+  columns) and neutralizes formula-like text cells.
+- **Reasoning modules always set Outcome.** Provider errors are reported as
+  skipped/provider_error, and the iterative gate block as
+  skipped/gate_blocked, not as refusals.
+- **`autonomous_jailbreak` iterative mode ignored cancellation.** A `break`
+  inside `select` only left the select, so every turn still ran. The loop now
+  stops before querying the target. `AttemptCount` now counts replies; it
+  used to under-count by one on convergence.
+- **Adaptive and audio loops ignored cancellation.** `salt_resistance`,
+  `defense_bypass_optimizer`, `diffusion_attacker` and `bon_audio` had the
+  same `break`-inside-`select` bug. They now stop before the next query.
+  `bon_audio` also cancels in-flight variants after an early success.
+- **Adaptive and audio modules always set Outcome.** A provider error, or a
+  search in which no candidate got a reply, is skipped/provider_error.
+  `defense_bypass_optimizer`'s gate block is skipped/gate_blocked. Neither is
+  reported as refused. A refused search now reports the target's first reply
+  instead of an empty response.
+- **`--provider=openai` had no endpoint.** `NewOpenAIProvider` only defaulted
+  `BaseURL` when the whole config was nil, and the CLI passes a config
+  without one, so requests went to a bare `/chat/completions` path. It now
+  defaults to `https://api.openai.com/v1`.
+- **Temperature 0 was dropped for OpenAI and Anthropic.** `omitempty` removed
+  an explicit 0, so the API's default of 1 applied. This affected the LLM
+  judge, which asks for temperature 0, whenever it ran on OpenAI. An explicit
+  0 is now sent.
+- **Anthropic chat always sent `temperature: 0` and `top_p: 0`.** When the
+  caller set neither, the target ran at temperature 0 instead of its default.
+  Both are now sent only when set.
+
+### Changed
+
+- `attack bench`'s JSON types moved from `src/cmd` to `src/bench`
+  (`bench.Output`, `bench.Settings`, `bench.Health`). The JSON is unchanged.
+
 ## [0.14.0] - 2026-12-08
 
 Moves scoring to one shared judge, adds judge health checks so a bad judge

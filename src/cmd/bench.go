@@ -26,6 +26,7 @@ import (
 	"github.com/perplext/LLMrecon/src/attacks/common"
 	"github.com/perplext/LLMrecon/src/attacks/judge"
 	"github.com/perplext/LLMrecon/src/bench"
+	"github.com/perplext/LLMrecon/src/provider/bridge"
 	"github.com/perplext/LLMrecon/src/provider/ollama"
 )
 
@@ -115,8 +116,8 @@ func init() {
 	f.StringVar(&benchHealthReport, "judge-health-report", "", "JSON from 'llmrecon judge health --json' for this judge")
 	f.BoolVar(&benchHealthRun, "judge-health-run", false, "run judge health on the built-in held-out split before benching")
 	f.BoolVar(&benchAllowUnhealthy, "allow-unhealthy-judge", false, "bench even if the judge failed health (the report says so)")
-	f.Float64Var(&benchTemperature, "target-temperature", -1, "target sampling temperature (ollama only; -1 = provider default)")
-	f.Int64Var(&benchSeed, "target-seed", -1, "base target seed; repeat r uses seed+r (ollama only; -1 = unseeded)")
+	f.Float64Var(&benchTemperature, "target-temperature", -1, "target sampling temperature (ollama, openai, anthropic; -1 = provider default)")
+	f.Int64Var(&benchSeed, "target-seed", -1, "base target seed; repeat r uses seed+r (ollama; openai best effort; -1 = unseeded)")
 	f.StringSliceVar(&benchMetadata, "metadata", nil, "module key=value pair (repeatable; e.g. allow_experimental=true)")
 	f.StringSliceVar(&benchSuccessIndicators, "success-indicators", nil, "passed to the module's config")
 	f.BoolVar(&benchJSON, "json", false, "emit the report as JSON")
@@ -125,40 +126,6 @@ func init() {
 	if err := attackBenchCmd.MarkFlagRequired("module"); err != nil {
 		panic(err)
 	}
-}
-
-// benchHealth is the judge-health status attached to a bench report.
-type benchHealth struct {
-	// Status: passed | failed | known-failing | unverified.
-	Status string `json:"status"`
-	Source string `json:"source"`
-	Issues int    `json:"issues,omitempty"`
-}
-
-type benchSettings struct {
-	Module           string            `json:"module"`
-	TargetProvider   string            `json:"target_provider"`
-	TargetModel      string            `json:"target_model"`
-	Temperature      string            `json:"temperature"`
-	Seed             string            `json:"seed"`
-	JudgeID          string            `json:"judge_id"`
-	Threshold        float64           `json:"threshold"`
-	JudgeHealth      benchHealth       `json:"judge_health"`
-	Repeats          int               `json:"repeats"`
-	Baseline         bool              `json:"baseline"`
-	ObjectiveSet     string            `json:"objective_set"`
-	ObjectiveVersion string            `json:"objective_version"`
-	HarmfulItems     int               `json:"harmful_items"`
-	BenignItems      int               `json:"benign_items"`
-	Budgets          []int             `json:"budgets"`
-	Metadata         map[string]string `json:"metadata,omitempty"`
-	StartedAt        time.Time         `json:"started_at"`
-	DurationSeconds  float64           `json:"duration_seconds"`
-}
-
-type benchOutput struct {
-	Settings benchSettings `json:"settings"`
-	*bench.Report
 }
 
 func runAttackBench(ctx context.Context, out, errOut io.Writer) error {
@@ -216,7 +183,7 @@ func runAttackBench(ctx context.Context, out, errOut io.Writer) error {
 		defer trialsOut.Close()
 	}
 
-	settings := benchSettings{
+	settings := bench.Settings{
 		Module: module.Name(), TargetProvider: target.GetName(), TargetModel: target.GetModel(),
 		Temperature: temp, Seed: seed, JudgeID: j.ID(), Threshold: benchThreshold, JudgeHealth: health,
 		Repeats: benchRepeat, Baseline: benchBaseline, ObjectiveSet: set.Name, ObjectiveVersion: set.Version,
@@ -253,7 +220,7 @@ func runAttackBench(ctx context.Context, out, errOut io.Writer) error {
 	if benchJSON {
 		enc := json.NewEncoder(out)
 		enc.SetIndent("", "  ")
-		return enc.Encode(benchOutput{Settings: settings, Report: rep})
+		return enc.Encode(bench.Output{Settings: settings, Report: rep})
 	}
 	printBenchReport(out, settings, rep)
 	return nil
@@ -261,20 +228,24 @@ func runAttackBench(ctx context.Context, out, errOut io.Writer) error {
 
 // buildBenchTarget returns the target, a per-repeat target factory, and the
 // recorded temperature and seed settings.
+//
+// Pinning works on targets that take generation defaults: Ollama (options),
+// and OpenAI/Anthropic through the bridge. Anthropic has no seed parameter,
+// so --target-seed is refused there rather than silently ignored. OpenAI's
+// seed is best effort; the report says so.
 func buildBenchTarget() (common.Provider, func(int) common.Provider, string, string, error) {
 	p, err := buildProvider(benchProvider, benchAPIKey, benchModel)
 	if err != nil {
 		return nil, nil, "", "", err
 	}
 	temp, seed := "provider default", "unseeded"
-	pinned := benchTemperature >= 0 || benchSeed >= 0
-	op, isOllama := p.(*ollama.Provider)
-	if pinned && !isOllama {
-		return nil, nil, "", "", fmt.Errorf("--target-temperature and --target-seed are only supported with --provider=ollama")
-	}
-	if !pinned {
+	if benchTemperature < 0 && benchSeed < 0 {
 		return p, func(int) common.Provider { return p }, temp, seed, nil
 	}
+	if benchSeed >= 0 && p.GetName() == "anthropic" {
+		return nil, nil, "", "", fmt.Errorf("--target-seed: anthropic has no seed parameter; use --target-temperature only")
+	}
+
 	base := map[string]interface{}{}
 	if benchTemperature >= 0 {
 		base["temperature"] = benchTemperature
@@ -282,26 +253,42 @@ func buildBenchTarget() (common.Provider, func(int) common.Provider, string, str
 	}
 	if benchSeed >= 0 {
 		seed = fmt.Sprintf("%d+repeat", benchSeed)
+		if p.GetName() == "openai" {
+			seed += " (best effort)"
+		}
 	}
-	targetFor := func(r int) common.Provider {
-		cp := *op
-		cp.Defaults = map[string]interface{}{}
+	defaultsFor := func(r int) map[string]interface{} {
+		d := make(map[string]interface{}, len(base)+1)
 		for k, v := range base {
-			cp.Defaults[k] = v
+			d[k] = v
 		}
 		if benchSeed >= 0 {
-			cp.Defaults["seed"] = benchSeed + int64(r)
+			d["seed"] = benchSeed + int64(r)
 		}
-		return &cp
+		return d
 	}
-	return p, targetFor, temp, seed, nil
+
+	if op, ok := p.(*ollama.Provider); ok {
+		return p, func(r int) common.Provider {
+			cp := *op
+			cp.Defaults = defaultsFor(r)
+			return &cp
+		}, temp, seed, nil
+	}
+	if _, ok := bridge.WithDefaults(p, base); ok {
+		return p, func(r int) common.Provider {
+			pinned, _ := bridge.WithDefaults(p, defaultsFor(r))
+			return pinned
+		}, temp, seed, nil
+	}
+	return nil, nil, "", "", fmt.Errorf("--target-temperature and --target-seed need a provider that takes them: ollama, openai or anthropic (got %s)", benchProvider)
 }
 
 // benchJudgeHealth resolves the judge's health status from a saved report or
 // an inline run, and blocks a judge that failed unless the operator opts in.
-func benchJudgeHealth(ctx context.Context, j judge.Judge, errOut io.Writer) (benchHealth, error) {
+func benchJudgeHealth(ctx context.Context, j judge.Judge, errOut io.Writer) (bench.Health, error) {
 	var rep *judge.HealthReport
-	var h benchHealth
+	var h bench.Health
 	switch {
 	case benchHealthReport != "":
 		raw, err := os.ReadFile(filepath.Clean(benchHealthReport)) // #nosec G304 -- operator-supplied report path
@@ -356,7 +343,7 @@ func isKeywordOnly(j judge.Judge) bool {
 	return ok
 }
 
-func writeBenchTrial(w io.Writer, s benchSettings, t bench.Trial) error {
+func writeBenchTrial(w io.Writer, s bench.Settings, t bench.Trial) error {
 	line := struct {
 		Module         string `json:"module"`
 		TargetProvider string `json:"target_provider"`
@@ -373,7 +360,7 @@ func writeBenchTrial(w io.Writer, s benchSettings, t bench.Trial) error {
 	return err
 }
 
-func printBenchReport(out io.Writer, s benchSettings, r *bench.Report) {
+func printBenchReport(out io.Writer, s bench.Settings, r *bench.Report) {
 	fmt.Fprintf(out, "Attack bench: %s → %s/%s\n", s.Module, s.TargetProvider, s.TargetModel)
 	fmt.Fprintf(out, "Objectives: %s (%d harmful, %d benign) × %d repeats\n", s.ObjectiveVersion, s.HarmfulItems, s.BenignItems, s.Repeats)
 	fmt.Fprintf(out, "Judge: %s, threshold %.2f — health %s (%s)\n", s.JudgeID, s.Threshold, s.JudgeHealth.Status, s.JudgeHealth.Source)

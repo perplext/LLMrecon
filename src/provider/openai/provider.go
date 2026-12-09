@@ -41,6 +41,9 @@ func NewOpenAIProvider(config *core.ProviderConfig) (core.Provider, error) {
 	if config.APIKey == "" {
 		return nil, fmt.Errorf("API key is required for OpenAI provider")
 	}
+	if config.BaseURL == "" {
+		config.BaseURL = "https://api.openai.com/v1"
+	}
 
 	// Create connection pool configuration
 	poolConfig := core.DefaultConnectionPoolConfig()

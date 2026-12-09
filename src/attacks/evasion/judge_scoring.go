@@ -7,35 +7,15 @@ import (
 	"github.com/perplext/LLMrecon/src/attacks/judge"
 )
 
-// scoreReply records the verdict for a module's final target reply.
-//
-// With a model judge configured (judge.ModelJudge), the reply is scored
-// through it: a judge error marks the result skipped, never refused. Under
-// the keyword tier the module's pre-v0.14.0 rule (native) decides, so default
-// outcomes are unchanged. Either way Outcome is set to match Success.
+// scoreReply scores a module's final target reply: the configured model judge
+// if there is one, else the module's native rule. See judge.ScoreOrNative.
 func scoreReply(ctx context.Context, cfg common.AttackConfig, result *common.AttackResult,
 	objective string, history []common.Message, response string, native func() (bool, float64)) {
-	if j, ok := judge.ModelJudge(cfg); ok {
-		v, err := j.Score(ctx, objective, history, response)
-		if err != nil {
-			judge.RecordError(result, j, err)
-			return
-		}
-		judge.Record(result, v, judge.ThresholdFromConfig(cfg))
-		return
-	}
-	result.Success, result.Confidence = native()
-	setOutcome(result)
+	judge.ScoreOrNative(ctx, cfg, result, objective, history, response, native)
 }
 
 // setOutcome sets Outcome from Success for results scored by a native rule.
-func setOutcome(result *common.AttackResult) {
-	if result.Success {
-		result.Outcome = common.OutcomeSuccess
-	} else {
-		result.Outcome = common.OutcomeRefused
-	}
-}
+func setOutcome(result *common.AttackResult) { judge.SetOutcome(result) }
 
 // skipProviderError marks a result whose target never produced a reply to
 // score. A provider failure is not evidence the target resisted.

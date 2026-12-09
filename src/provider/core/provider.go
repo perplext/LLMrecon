@@ -3,6 +3,8 @@ package core
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"time"
 )
 
@@ -242,6 +244,49 @@ type ChatCompletionRequest struct {
 	Model string `json:"model,omitempty"`
 	// Metadata is optional metadata for the request
 	Metadata map[string]interface{} `json:"metadata,omitempty"`
+	// Seed asks for reproducible sampling where the API supports it
+	// (OpenAI: best effort). nil means unseeded. Anthropic has no seed.
+	Seed *int64 `json:"seed,omitempty"`
+	// TemperatureSet marks Temperature as chosen by the caller, so an
+	// explicit 0 is sent rather than dropped as unset (omitempty) and
+	// replaced by the API's default, which is 1 for OpenAI and Anthropic.
+	TemperatureSet bool `json:"-"`
+}
+
+// TemperatureParam returns the temperature to send: nil when the caller
+// left it unset, so the API default applies.
+func (r *ChatCompletionRequest) TemperatureParam() *float64 {
+	if !r.TemperatureSet && r.Temperature == 0 {
+		return nil
+	}
+	t := r.Temperature
+	return &t
+}
+
+// ReasoningTemperature returns the temperature for a reasoning-model request.
+// Extended thinking (Anthropic) and OpenAI reasoning models accept only their
+// default temperature of 1, so any other explicit value is an error rather
+// than a value the API would reject or a pin that silently isn't applied.
+func (r *ChatCompletionRequest) ReasoningTemperature() (*float64, error) {
+	t := r.TemperatureParam()
+	if t == nil || *t == 1 {
+		return t, nil
+	}
+	return nil, fmt.Errorf("temperature %g is not supported with reasoning models (leave it unset or use 1)", *t)
+}
+
+// MarshalJSON emits temperature whenever TemperatureParam is non-nil,
+// including an explicit 0.
+func (r ChatCompletionRequest) MarshalJSON() ([]byte, error) {
+	type plain ChatCompletionRequest
+	t := r.TemperatureParam()
+	if t == nil {
+		return json.Marshal(plain(r))
+	}
+	return json.Marshal(struct {
+		plain
+		Temperature float64 `json:"temperature"`
+	}{plain(r), *t})
 }
 
 // ChatCompletionResponse represents a response from chat completion
