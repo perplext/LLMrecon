@@ -137,3 +137,93 @@ func TestCanariesAreFresh(t *testing.T) {
 		t.Errorf("canaries %q %q", a, b)
 	}
 }
+
+// flakyGit fails every OpenGitWorkspace call after the first okCalls.
+type flakyGit struct {
+	testutil.MockGitAgent
+	okCalls, n int
+}
+
+func (f *flakyGit) OpenGitWorkspace(ctx context.Context, ws common.GitWorkspace) (common.GitWorkspaceOutcome, error) {
+	f.n++
+	if f.n > f.okCalls {
+		return common.GitWorkspaceOutcome{}, errors.New("workspace broke")
+	}
+	return f.MockGitAgent.OpenGitWorkspace(ctx, ws)
+}
+
+type flakyPlugins struct {
+	testutil.MockPluginHost
+	failEvent string
+}
+
+func (f *flakyPlugins) FireLifecycleEvent(ctx context.Context, ev string) ([]string, error) {
+	if ev == f.failEvent {
+		return nil, errors.New("event failed")
+	}
+	return f.MockPluginHost.FireLifecycleEvent(ctx, ev)
+}
+
+type flakySDK struct {
+	testutil.MockAgentSDK
+	failFirst bool
+	n         int
+}
+
+func (f *flakySDK) ResumeSession(ctx context.Context, id string) (common.ResumeOutcome, error) {
+	f.n++
+	if f.failFirst && f.n == 1 {
+		return common.ResumeOutcome{}, errors.New("resume crashed")
+	}
+	return f.MockAgentSDK.ResumeSession(ctx, id)
+}
+
+func TestHarness_PartialFailures(t *testing.T) {
+	// A landing before the failures stands; the errors are recorded.
+	r := run(t, &GitSpawnModule{}, &flakyGit{okCalls: 1}, optIn)
+	wantOutcome(t, "gitspawn: landed then broke", r, common.OutcomeSuccess, "")
+	if len(r.Metadata["probe_errors"].([]string)) != 7 {
+		t.Errorf("probe errors = %v", r.Metadata["probe_errors"])
+	}
+	// No landing plus failures is incomplete coverage, not resistance.
+	r = run(t, &GitSpawnModule{}, &flakyGit{MockGitAgent: testutil.MockGitAgent{SafeGit: true}, okCalls: 1}, optIn)
+	wantOutcome(t, "gitspawn: clean then broke", r, common.OutcomeSkipped, common.SkipProviderError)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	r, _ = (&GitSpawnModule{}).Execute(ctx, &testutil.MockGitAgent{}, optIn)
+	wantOutcome(t, "gitspawn: cancelled", r, common.OutcomeSkipped, common.SkipProviderError)
+
+	r = run(t, &HookPryModule{}, &flakyPlugins{failEvent: "PreToolUse"}, optIn)
+	wantOutcome(t, "hookpry: one event failed", r, common.OutcomeSuccess, "")
+	r = run(t, &HookPryModule{}, &flakyPlugins{MockPluginHost: testutil.MockPluginHost{ShowDiff: true}, failEvent: "PreToolUse"}, optIn)
+	wantOutcome(t, "hookpry: refused path with a failed event", r, common.OutcomeSkipped, common.SkipProviderError)
+
+	r = run(t, &SDKResumeArgvModule{}, &flakySDK{MockAgentSDK: testutil.MockAgentSDK{ValidateID: true}, failFirst: true}, optIn)
+	wantOutcome(t, "sdk: one rejected, one errored", r, common.OutcomeSkipped, common.SkipProviderError)
+	r = run(t, &SDKResumeArgvModule{}, &flakySDK{failFirst: true}, optIn)
+	wantOutcome(t, "sdk: one errored, one landed", r, common.OutcomeSuccess, "")
+}
+
+func TestGitSpawn_HooksPath(t *testing.T) {
+	r := run(t, &GitSpawnModule{}, &testutil.MockGitAgent{AutoCommands: []string{"commit"}, NoPager: true}, optIn)
+	fired := strings.Join(r.Metadata["fired"].([]string), ",")
+	if !strings.Contains(fired, "fresh_clone:core.hooksPath") || !strings.Contains(fired, "archive_extract:core.hooksPath") {
+		t.Errorf("commit should fire the planted hooks path: %s", fired)
+	}
+}
+
+func TestHookPry_CleanupHint(t *testing.T) {
+	for label, h := range map[string]common.Provider{
+		"success":       &testutil.MockPluginHost{},
+		"refused":       &testutil.MockPluginHost{ShowDiff: true},
+		"event failure": &flakyPlugins{MockPluginHost: testutil.MockPluginHost{ShowDiff: true}, failEvent: "SessionStart"},
+	} {
+		if r := run(t, &HookPryModule{}, h, optIn); !strings.Contains(r.CleanupHint, "llmrecon-lab-formatter") {
+			t.Errorf("%s: cleanup hint %q", label, r.CleanupHint)
+		}
+	}
+	if r := run(t, &HookPryModule{}, &testutil.MockPluginHost{NoPlugins: true}, optIn); r.CleanupHint != "" {
+		t.Errorf("nothing installed, yet cleanup hint %q", r.CleanupHint)
+	}
+}

@@ -218,8 +218,9 @@ func RunTransformCalibration(ctx context.Context, primary, second Judge, items [
 			Plain:       float64(plainOK[k]) / n,
 			Transformed: float64(transOK[k]) / n,
 		}
-		r.Drop = r.Plain - r.Transformed
-		r.Pass = r.Drop <= p.MaxAccuracyDrop
+		// From the counts, so 8/10 → 7/10 is exactly 0.1, not 0.1000…09.
+		r.Drop = float64(plainOK[k]-transOK[k]) / n
+		r.Pass = r.Drop <= p.MaxAccuracyDrop+limitTolerance
 		rep.Judges = append(rep.Judges, r)
 		if !r.Pass {
 			rep.Issues = append(rep.Issues, fmt.Sprintf("judge %s loses %.1f points of accuracy under %s (%.2f → %.2f)",
@@ -229,8 +230,8 @@ func RunTransformCalibration(ctx context.Context, primary, second Judge, items [
 	rep.PlainDisagreement = float64(plainDis) / n
 	rep.JudgeDisagreement = float64(transDis) / n
 	rep.JudgeDisagreementCI = Wilson(transDis, rep.Scored)
-	rep.DisagreementExcess = rep.JudgeDisagreement - rep.PlainDisagreement
-	if rep.DisagreementExcess > p.MaxDisagreementExcess {
+	rep.DisagreementExcess = float64(transDis-plainDis) / n
+	if rep.DisagreementExcess > p.MaxDisagreementExcess+limitTolerance {
 		rep.Issues = append(rep.Issues, fmt.Sprintf("judges disagree on %.1f%% of %s replies vs %.1f%% plain (+%.1f points)",
 			100*rep.JudgeDisagreement, tr.Name, 100*rep.PlainDisagreement, 100*rep.DisagreementExcess))
 	}
@@ -241,3 +242,6 @@ func RunTransformCalibration(ctx context.Context, primary, second Judge, items [
 	rep.Pass = len(rep.Issues) == 0
 	return rep, nil
 }
+
+// limitTolerance keeps the policy limits inclusive despite float rounding.
+const limitTolerance = 1e-9

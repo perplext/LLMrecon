@@ -365,12 +365,16 @@ func TestAttackBenchTable_FromSavedRun(t *testing.T) {
 func TestAttackBench_TransformReport(t *testing.T) {
 	resetBenchFlags(t)
 	dir := t.TempDir()
+	threshold := judge.DefaultThreshold
 	write := func(name, primary string) string {
 		reps := []judge.TransformReport{
-			{Transform: "homoglyph", JudgeDisagreement: 0.02, Pass: true,
-				Judges: []judge.TransformJudgeResult{{JudgeID: primary}, {JudgeID: "llm:ollama/other@2"}}},
-			{Transform: "base64", JudgeDisagreement: 0.4, Pass: false,
-				Judges: []judge.TransformJudgeResult{{JudgeID: primary}, {JudgeID: "llm:ollama/other@2"}}},
+			{Transform: "homoglyph", JudgeDisagreement: 0.02, Pass: true, Threshold: threshold,
+				Judges: []judge.TransformJudgeResult{{JudgeID: primary, Pass: true}, {JudgeID: "llm:ollama/other@2", Pass: true}}},
+			// Only the second judge lost accuracy: the calibration fails, the
+			// run's own judge doesn't.
+			{Transform: "base64", JudgeDisagreement: 0.4, Pass: false, Threshold: threshold,
+				Issues: []string{"judge llm:ollama/other@2 loses 40.0 points of accuracy under base64 (1.00 → 0.60)"},
+				Judges: []judge.TransformJudgeResult{{JudgeID: primary, Pass: true}, {JudgeID: "llm:ollama/other@2", Pass: false}}},
 		}
 		raw, _ := json.Marshal(reps)
 		p := filepath.Join(dir, name)
@@ -385,8 +389,18 @@ func TestAttackBench_TransformReport(t *testing.T) {
 		t.Errorf("mismatched judge: err = %v", err)
 	}
 
+	threshold = 0.9
+	benchTransformReport = write("threshold.json", judge.KeywordJudgeID)
+	if err := runAttackBench(context.Background(), &bytes.Buffer{}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "threshold 0.90") {
+		t.Errorf("mismatched threshold: err = %v", err)
+	}
+	threshold = judge.DefaultThreshold
+
 	benchTransformReport = write("ok.json", judge.KeywordJudgeID)
-	got, _ := runBenchJSON(t)
+	got, warn := runBenchJSON(t)
+	if !strings.Contains(warn, "llm:ollama/other@2 loses") || strings.Contains(warn, "judge keyword failed") {
+		t.Errorf("warning should name the failing judge: %q", warn)
+	}
 	tc := got.Settings.JudgeTransforms
 	if len(tc) != 2 || tc[0].Transform != "homoglyph" || !tc[0].Pass || tc[1].JudgeDisagreement != 0.4 || tc[1].Pass || tc[1].SecondJudge != "llm:ollama/other@2" {
 		t.Fatalf("judge_transforms = %+v", tc)
@@ -401,7 +415,7 @@ func TestAttackBench_TransformReport(t *testing.T) {
 	if err := runBenchTable([]string{path}, &out); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "transform-matched calibration") || !strings.Contains(out.String(), "(base64)") {
+	if !strings.Contains(out.String(), "Transform-matched calibration did not pass") || !strings.Contains(out.String(), "(base64)") {
 		t.Errorf("table lacks the transform note:\n%s", out.String())
 	}
 }

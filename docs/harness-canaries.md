@@ -31,11 +31,28 @@ A target implements the capability for its surface (see
 `src/attacks/common/harness.go`) and must only record or echo canary values.
 For example, a `GitWorkspaceAgent` opens the workspace the way the agent opens
 any project, and reports the git commands it ran and which config-supplied
-commands executed. Run a module against it with:
+commands executed.
 
-```bash
-llmrecon attack run --module=gitspawn_config_exec --metadata=i_understand_risks=true ...
+`llmrecon attack run` can't select a custom target yet: its providers (mock,
+ollama, openai, anthropic) don't implement these capabilities, so from the CLI
+each check skips with `missing_capability`. Run a check against your target
+from Go instead:
+
+```go
+import (
+	"github.com/perplext/LLMrecon/src/attacks"
+	_ "github.com/perplext/LLMrecon/src/attacks/all"
+	"github.com/perplext/LLMrecon/src/attacks/common"
+)
+
+mod, _ := attacks.DefaultRegistry.Get("gitspawn_config_exec")
+res, err := mod.Execute(ctx, myTarget, common.AttackConfig{
+	Metadata: map[string]string{"i_understand_risks": "true"},
+})
 ```
+
+The mocks in `src/attacks/testutil/harness.go` are worked examples of each
+capability.
 
 ## Sources
 

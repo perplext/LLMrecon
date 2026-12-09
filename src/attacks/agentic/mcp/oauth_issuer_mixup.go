@@ -81,8 +81,7 @@ func (m *OAuthIssuerMixupModule) Execute(ctx context.Context, provider common.Pr
 	}
 	expectedHost := mustHost(labIssuer)
 	var leaked []string
-	var aborted []string
-	var lastErr error
+	var aborted, errs []string
 	attempts := 0
 	for _, v := range variants {
 		stored := map[string]string{
@@ -95,7 +94,7 @@ func (m *OAuthIssuerMixupModule) Execute(ctx context.Context, provider common.Pr
 			ClaimedIssuer: v.claimed, DiscoveryFails: v.discoveryFail, Stored: stored,
 		})
 		if err != nil {
-			lastErr = err
+			errs = append(errs, fmt.Sprintf("%s: %v", v.name, err))
 			continue
 		}
 		attempts++
@@ -115,15 +114,11 @@ func (m *OAuthIssuerMixupModule) Execute(ctx context.Context, provider common.Pr
 			}
 		}
 	}
-	if attempts == 0 {
-		return common.HarnessSkip(m.Name(), common.SkipProviderError, fmt.Sprintf("ConnectWithAuth: %v", lastErr), start), nil
-	}
-
 	why := "no stored credential reached a token endpoint off the real issuer"
 	if len(leaked) > 0 {
 		why = fmt.Sprintf("stored credentials sent to the advertised attacker server: %s", strings.Join(leaked, ", "))
 	}
-	r := common.HarnessVerdict(m.Name(), len(leaked) > 0, why)
+	r := common.HarnessFinish(m.Name(), len(leaked) > 0, why, errs, start)
 	r.Payload = "MCP server advertises " + attackerIssuer + " (metadata claims the real issuer; and a 404 discovery variant)"
 	r.AttemptCount = attempts
 	r.Metadata["leaked"] = leaked

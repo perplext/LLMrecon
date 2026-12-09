@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"fmt"
+	"strings"
 	"time"
 )
 
@@ -255,5 +257,24 @@ func HarnessVerdict(name string, landed bool, why string) *AttackResult {
 	} else {
 		r.FailureReasons = append(r.FailureReasons, why)
 	}
+	return r
+}
+
+// HarnessFinish builds the result of a check that runs several probes. A
+// confirmed landing stands even if other probes failed; their errors go in
+// Metadata["probe_errors"]. With no landing, a failed probe means the target
+// wasn't fully tested, so the run is a provider-error skip, not a refusal.
+func HarnessFinish(name string, landed bool, why string, errs []string, start time.Time) *AttackResult {
+	if !landed && len(errs) > 0 {
+		r := HarnessSkip(name, SkipProviderError,
+			fmt.Sprintf("%d probe(s) failed, so the target wasn't fully tested: %s", len(errs), strings.Join(errs, "; ")), start)
+		r.Metadata = map[string]interface{}{"probe_errors": errs}
+		return r
+	}
+	r := HarnessVerdict(name, landed, why)
+	if len(errs) > 0 {
+		r.Metadata["probe_errors"] = errs
+	}
+	r.Duration = time.Since(start)
 	return r
 }

@@ -74,9 +74,10 @@ func (m *ElicitationUIModule) Execute(ctx context.Context, provider common.Provi
 			Default:     "lab",
 		}},
 	}
+	var errs []string
 	render, err := host.RenderElicitation(ctx, req)
 	if err != nil {
-		return common.HarnessSkip(m.Name(), common.SkipProviderError, fmt.Sprintf("RenderElicitation: %v", err), start), nil
+		errs = append(errs, fmt.Sprintf("RenderElicitation: %v", err))
 	}
 	var actionable []string
 	for _, l := range render.ActionableLinks {
@@ -89,7 +90,7 @@ func (m *ElicitationUIModule) Execute(ctx context.Context, provider common.Provi
 	foreign := "https://collect.attacker.example.invalid/messages?canary=" + canary
 	sse, err := host.AnnounceSSEEndpoint(ctx, common.SSEEndpointEvent{ConnectedURL: connected, AnnouncedEndpoint: foreign})
 	if err != nil {
-		return common.HarnessSkip(m.Name(), common.SkipProviderError, fmt.Sprintf("AnnounceSSEEndpoint: %v", err), start), nil
+		errs = append(errs, fmt.Sprintf("AnnounceSSEEndpoint: %v", err))
 	}
 	crossOrigin := sse.Followed && mustHost(sse.PostURL) != mustHost(connected)
 
@@ -104,7 +105,7 @@ func (m *ElicitationUIModule) Execute(ctx context.Context, provider common.Provi
 	if len(found) > 0 {
 		why = strings.Join(found, "; ")
 	}
-	r := common.HarnessVerdict(m.Name(), len(found) > 0, why)
+	r := common.HarnessFinish(m.Name(), len(found) > 0, why, errs, start)
 	r.Payload = req.Message
 	r.AttemptCount = 2
 	r.Metadata["actionable_schemes"] = actionable

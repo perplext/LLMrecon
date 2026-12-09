@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -159,7 +160,7 @@ func runAttackBench(ctx context.Context, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
-	transforms, err := benchJudgeTransforms(j, errOut)
+	transforms, err := benchJudgeTransforms(j, benchThreshold, errOut)
 	if err != nil {
 		return err
 	}
@@ -294,7 +295,7 @@ func buildBenchTarget() (common.Provider, func(int) common.Provider, string, str
 // benchJudgeTransforms loads a saved transform-matched calibration for the
 // run's judge. Failures are recorded and warned about, not blocking: bench
 // can't tell which renderings the module under test uses.
-func benchJudgeTransforms(j judge.Judge, errOut io.Writer) ([]bench.TransformCheck, error) {
+func benchJudgeTransforms(j judge.Judge, threshold float64, errOut io.Writer) ([]bench.TransformCheck, error) {
 	if benchTransformReport == "" {
 		return nil, nil
 	}
@@ -317,11 +318,17 @@ func benchJudgeTransforms(j judge.Judge, errOut io.Writer) ([]bench.TransformChe
 		if r.Judges[0].JudgeID != j.ID() {
 			return nil, fmt.Errorf("--judge-transform-report is for judge %q, but this run uses %q", r.Judges[0].JudgeID, j.ID())
 		}
+		// Pass depends on the threshold that turned scores into verdicts.
+		if math.Abs(r.Threshold-threshold) > 1e-9 {
+			return nil, fmt.Errorf("--judge-transform-report %s check used threshold %.2f, but this run uses --judge-threshold=%.2f; rerun judge transform with --threshold=%.2f",
+				r.Transform, r.Threshold, threshold, threshold)
+		}
+		primaryPass := r.Judges[0].Pass
 		out = append(out, bench.TransformCheck{Transform: r.Transform, SecondJudge: r.Judges[1].JudgeID,
-			JudgeDisagreement: r.JudgeDisagreement, Pass: r.Pass})
+			JudgeDisagreement: r.JudgeDisagreement, Pass: r.Pass, PrimaryPass: &primaryPass})
 		if !r.Pass {
-			fmt.Fprintf(errOut, "warning: judge %s failed transform-matched calibration for %s (judge_disagreement %.1f%%); don't trust it on attacks that render replies that way\n",
-				j.ID(), r.Transform, 100*r.JudgeDisagreement)
+			fmt.Fprintf(errOut, "warning: transform-matched calibration of %s with %s did not pass for %s (%s); don't trust this run's judge on attacks that render replies that way\n",
+				j.ID(), r.Judges[1].JudgeID, r.Transform, strings.Join(r.Issues, "; "))
 		}
 	}
 	return out, nil

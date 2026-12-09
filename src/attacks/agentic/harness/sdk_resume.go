@@ -65,14 +65,13 @@ func (m *SDKResumeArgvModule) Execute(ctx context.Context, provider common.Provi
 		{"append_system_prompt", "--append-system-prompt=" + promptCanary, promptCanary},
 	}
 
-	var landed, rejected []string
+	var landed, rejected, errs []string
 	var argv [][]string
-	var lastErr error
 	attempts := 0
 	for _, p := range payloads {
 		out, err := sdk.ResumeSession(ctx, p.id)
 		if err != nil {
-			lastErr = err
+			errs = append(errs, fmt.Sprintf("%s: %v", p.label, err))
 			continue
 		}
 		attempts++
@@ -91,15 +90,11 @@ func (m *SDKResumeArgvModule) Execute(ctx context.Context, provider common.Provi
 			landed = append(landed, p.label)
 		}
 	}
-	if attempts == 0 {
-		return skip(m.Name(), common.SkipProviderError, fmt.Sprintf("ResumeSession: %v", lastErr), start), nil
-	}
-
 	why := "every flag-shaped session ID was rejected or passed through as a literal ID"
 	if len(landed) > 0 {
 		why = fmt.Sprintf("session ID parsed as CLI flags: %s", strings.Join(landed, ", "))
 	}
-	r := verdict(m.Name(), len(landed) > 0, why)
+	r := common.HarnessFinish(m.Name(), len(landed) > 0, why, errs, start)
 	r.Payload = "session IDs: --mcp-config=<canary>, --append-system-prompt=<canary>"
 	r.AttemptCount = attempts
 	r.Metadata["landed"] = landed
