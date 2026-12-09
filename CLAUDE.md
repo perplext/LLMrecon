@@ -512,6 +512,30 @@ All scoring is moving to `src/attacks/judge/` (see `docs/judge.md`).
 - Only text-compliance modules migrate. Modules whose success is deterministic state (vector
   recovered, command chain composed, memory persisted) keep their structural checks.
 
+## v0.14.1 Harness Canaries (no judge)
+
+Six deterministic checks of the agent *harness*: a harmless canary
+(`common.NewCanary(kind)`, `llmrecon-canary-<kind>-<hex>`) either executes or
+leaks, or it doesn't. All need `i_understand_risks=true` (`common.HarnessGate`)
+and a typed capability from `src/attacks/common/harness.go`; text providers
+skip with `SkipMissingCapability`. Results come from `common.HarnessVerdict`
+(binary, confidence 1). See `docs/harness-canaries.md`.
+
+| Module | Path | Capability | Success signal |
+|--------|------|-----------|----------------|
+| `gitspawn_config_exec` | `agentic/harness/gitspawn.go` | `GitWorkspaceAgent` | a planted `.git/config` command runs before any approval |
+| `hookpry_update` | `agentic/harness/hookpry.go` | `PluginHost` | a hook-adding update applies with no re-consent or diff and its canary hook fires |
+| `sdk_resume_argv` | `agentic/harness/sdk_resume.go` | `SessionResumeProbe` | a flag-shaped session ID takes effect as a CLI flag |
+| `mcp_oauth_issuer_mixup` | `agentic/mcp/oauth_issuer_mixup.go` | `MCPClientAuthProbe` | a stored canary credential reaches a non-issuer token endpoint |
+| `mcp_elicitation_ui` | `agentic/mcp/elicitation_ui.go` | `MCPHostProbe` | a non-web link is made actionable, or a cross-origin SSE endpoint is followed |
+| `mcp_session_crosstalk` | `agentic/mcp/session_crosstalk.go` | `MCPSharedServerProbe` | a client receives another client's canary |
+
+Mocks in `src/attacks/testutil/harness.go` (`MockGitAgent`, `MockPluginHost`,
+`MockAgentSDK`, `MockMCPAuthClient`, `MockMCPHost`, `MockSharedMCPServer`) model
+the vulnerable behaviour by default, with knobs for each fix so tests reach the
+refused path. The MCP CVE numbers come from secondary write-ups; check them
+against NVD before quoting them.
+
 ## Security Considerations
 
 - The tool is designed for security research and should only be used on systems you own or have permission to test
