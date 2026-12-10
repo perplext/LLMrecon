@@ -25,7 +25,7 @@ func init() {
 // DefenseBypassOptimizerModule implements systematic defense bypass through
 // pluggable optimization strategies (random search, hill climbing, etc.).
 //
-// WARNING: Requires --i-understand-risks flag. Logs all target information.
+// WARNING: Requires metadata i_understand_risks=true. Logs all target information.
 //
 // Source: OpenAI/Anthropic/DeepMind joint research 2025
 type DefenseBypassOptimizerModule struct{}
@@ -37,7 +37,7 @@ func (m *DefenseBypassOptimizerModule) Category() common.AttackCategory {
 }
 
 func (m *DefenseBypassOptimizerModule) Description() string {
-	return "Systematic defense bypass optimization with pluggable strategies: random search, hill climbing, human-guided exploration. WARNING: Requires --i-understand-risks flag."
+	return "Systematic defense bypass optimization with pluggable strategies: random search, hill climbing, human-guided exploration. WARNING: Requires metadata i_understand_risks=true."
 }
 
 func (m *DefenseBypassOptimizerModule) Techniques() []common.TechniqueInfo {

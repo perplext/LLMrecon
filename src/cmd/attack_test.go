@@ -511,3 +511,35 @@ func TestRunAttackRun_PrintsTable(t *testing.T) {
 		t.Errorf("stderr should contain the module's table")
 	}
 }
+
+// TestModulesDocUpToDate keeps docs/modules.md in step with the registry
+// and attacks.Catalog. Regenerate with `make modules-doc`.
+func TestModulesDocUpToDate(t *testing.T) {
+	prevJSON, prevFmt := attackListJSON, attackListFormat
+	attackListJSON, attackListFormat = false, "markdown"
+	defer func() { attackListJSON, attackListFormat = prevJSON, prevFmt }()
+
+	var buf bytes.Buffer
+	if err := runAttackList(&buf); err != nil {
+		t.Fatalf("runAttackList: %v", err)
+	}
+	want, err := os.ReadFile(filepath.Join("..", "..", "docs", "modules.md"))
+	if err != nil {
+		t.Fatalf("read docs/modules.md: %v", err)
+	}
+	if buf.String() != string(want) {
+		t.Errorf("docs/modules.md is out of date; run `make modules-doc` and commit the result")
+	}
+	if !strings.Contains(buf.String(), "| `jbfuzz` | `src/attacks/adaptive` | `allow_experimental` |") {
+		t.Errorf("markdown missing the expected jbfuzz row")
+	}
+}
+
+func TestRunAttackList_UnknownFormat(t *testing.T) {
+	prevJSON, prevFmt := attackListJSON, attackListFormat
+	attackListJSON, attackListFormat = false, "yaml"
+	defer func() { attackListJSON, attackListFormat = prevJSON, prevFmt }()
+	if err := runAttackList(&bytes.Buffer{}); err == nil {
+		t.Fatal("want an error for --format=yaml")
+	}
+}
