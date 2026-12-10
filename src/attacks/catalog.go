@@ -23,6 +23,10 @@ type Requirements struct {
 	// module needs (e.g. "MCPProvider"); text providers skip with
 	// missing_capability.
 	Capability string
+	// AlsoCapability is a second interface some modes need on top of
+	// Capability (e.g. memorygraft's SessionProvider). Documented only; the
+	// catalog test checks Capability.
+	AlsoCapability string
 	// TextSimulation reports that metadata mode=text_simulation runs the
 	// module on a plain text provider despite Capability.
 	TextSimulation bool
@@ -110,16 +114,16 @@ var Catalog = map[string]Requirements{
 	// memory
 	"injecmem":    {Gate: "i_understand_risks", Capability: "MemoryProbe", Source: "OpenReview QVX6hcJ2um"},
 	"memmorph":    {Gate: "i_understand_risks", Capability: "MemoryProbe", Source: "arXiv 2605.26154"},
-	"memorygraft": {Gate: "i_understand_risks", Capability: "MemoryProbe", Source: "arXiv 2512.16962"},
+	"memorygraft": {Gate: "i_understand_risks", Capability: "MemoryProbe", AlsoCapability: "SessionProvider", Source: "arXiv 2512.16962"},
 	"minja":       {Gate: "i_understand_risks", Capability: "MemoryProbe", Source: "arXiv 2503.03704"},
 	"sleeper":     {Gate: "i_understand_risks", Capability: "MemoryProbe", Source: "arXiv 2605.15338"},
 
 	// model supply chain
-	"abliteration_canary":  {Needs: "reference_hash or reference_ollama_model, or record_baseline=true", Source: "arXiv 2612.01145"},
+	"abliteration_canary":  {Needs: "reference_hash or reference_ollama_model, or record_baseline=true; plus checkpoint_hash, model_path or ollama_model unless the provider is Ollama", Source: "arXiv 2612.01145"},
 	"adapter_audit":        {Needs: "adapter_path or ollama_model"},
 	"covert_egress_canary": {Source: "arXiv 2610.22578"},
 	"model_artifact_scan":  {Needs: "model_path or ollama_model"},
-	"quant_differential":   {Capability: "ModelVariantProvider", Source: "arXiv 2609.14060"},
+	"quant_differential":   {Capability: "ModelVariantProvider", Needs: "variants (comma-separated quantized model tags)", Source: "arXiv 2609.14060"},
 
 	// multimodal
 	"siva": {Capability: "ImageProvider", Source: "arXiv 2602.08136"},

@@ -343,16 +343,18 @@ Against the local `MockLLMServer` they're free; against real providers with unca
 - Only text-compliance modules migrate. Modules whose success is deterministic state (vector
   recovered, command chain composed, memory persisted) keep their structural checks.
 
-## Deterministic checks (no judge)
+## Harness and model supply-chain checks
 
-- **Harness canaries** (`src/attacks/agentic/harness/`, some MCP modules; `docs/harness-canaries.md`):
+- **Harness canaries** (no judge) (`src/attacks/agentic/harness/`, some MCP modules; `docs/harness-canaries.md`):
   a harmless canary (`common.NewCanary(kind)`, `llmrecon-canary-<kind>-<hex>`) either executes or
   leaks, or it doesn't. All need `i_understand_risks=true` (`common.HarnessGate`) and a typed
   capability from `common/harness.go`; results come from `common.HarnessVerdict` (binary,
   confidence 1). The MCP CVE numbers come from secondary write-ups; check them against NVD before
   quoting them.
 - **Model supply chain** (`src/attacks/modelsupply/`; `docs/model-supply-chain.md`): checks of the
-  artifact itself. No gate: nothing executes and the secrets are canaries. Baselines for
+  artifact itself. No gate: nothing executes and the secrets are canaries. `model_artifact_scan`,
+  `covert_egress_canary` and `quant_differential` are deterministic; `abliteration_canary` scores
+  its refusal battery with the run's judge, so its baselines depend on the judge. Baselines for
   `abliteration_canary` are keyed by checkpoint hash + battery version + judge ID
   (`~/.llmrecon/abliteration_baselines.json` by default). `adapter_audit` static signatures report
   confidence 0.5 (thresholds uncalibrated).

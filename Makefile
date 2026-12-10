@@ -53,7 +53,7 @@ verify-drift: ## Check derived artifacts match their sources of truth (codegen, 
 
 .PHONY: modules-doc
 modules-doc: ## Regenerate docs/modules.md from the attack registry
-	$(GOCMD) run ./src/main.go attack list --format=markdown > docs/modules.md
+	$(GOCMD) run ./src/main.go attack list --format=markdown > docs/modules.md.tmp && mv docs/modules.md.tmp docs/modules.md || { rm -f docs/modules.md.tmp; exit 1; }
 
 .PHONY: build
 build: ## Build the binary

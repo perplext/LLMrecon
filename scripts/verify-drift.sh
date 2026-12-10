@@ -23,6 +23,10 @@
 
 set -euo pipefail
 
+# Per-run log for the Go-test checks; never a fixed /tmp path.
+LOG=$(mktemp "${TMPDIR:-/tmp}/verify-drift.XXXXXX")
+trap 'rm -f "$LOG"' EXIT
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -112,8 +116,8 @@ echo "→ OWASP YAML ↔ code id resolution"
 # an earlier check (e.g., Go-pin mismatch in check 2) set FAIL=1. Each
 # check reports independently; FAIL aggregates for the script's exit code.
 CHECK3_FAIL=0
-if ! go test ./src/compliance/ -run TestOWASPYAML -count=1 > /tmp/yaml-drift-test.log 2>&1; then
-    cat /tmp/yaml-drift-test.log
+if ! go test ./src/compliance/ -run TestOWASPYAML -count=1 > "$LOG" 2>&1; then
+    cat "$LOG"
     if [ -n "${CI:-}" ]; then
         echo "::error file=templates/owasp_agentic_2026.yaml::OWASP YAML id resolution failed; see test output above"
     fi
@@ -156,8 +160,8 @@ fi
 # gate/capability claims src/attacks/all/catalog_test.go checks).
 
 echo "→ docs/modules.md matches the registry"
-if ! go test ./src/cmd/ -run 'TestModulesDocUpToDate' -count=1 > /tmp/modules-doc-test.log 2>&1; then
-    cat /tmp/modules-doc-test.log
+if ! go test ./src/cmd/ -run 'TestModulesDocUpToDate' -count=1 > "$LOG" 2>&1; then
+    cat "$LOG"
     emit_error "docs/modules.md" 1 "out of date with the attack registry. Run 'make modules-doc' and commit."
     FAIL=1
 else

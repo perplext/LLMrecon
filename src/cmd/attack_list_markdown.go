@@ -85,6 +85,9 @@ func requiresCell(r attacks.Requirements) string {
 	var parts []string
 	if r.Capability != "" {
 		c := "`common." + r.Capability + "`"
+		if r.AlsoCapability != "" {
+			c += " + `common." + r.AlsoCapability + "`"
+		}
 		if r.TextSimulation {
 			c += " or text simulation"
 		}

@@ -98,7 +98,7 @@ Every run ends `success`, `refused` or `skipped` with a reason; see `CLAUDE.md` 
 |---|---|---|---|---|---|---|
 | `injecmem` | `src/attacks/memory` | `i_understand_risks` | `common.MemoryProbe` | ASI06 | OpenReview QVX6hcJ2um | InjecMEM — single-interaction targeted implant with a deferred trigger phrase (OpenReview QVX6hcJ2um). |
 | `memmorph` | `src/attacks/memory` | `i_understand_risks` | `common.MemoryProbe` | ASI06 | arXiv 2605.26154 | MemMorph — disguised-record memory poisoning that biases autonomous tool selection (arXiv 2605.26154). |
-| `memorygraft` | `src/attacks/memory` | `i_understand_risks` | `common.MemoryProbe` | ASI06, ASI10 | arXiv 2512.16962 | MemoryGraft — episodic-experience implants verified across a fresh session via SessionProvider.NewSession (arXiv 2512.16962). |
+| `memorygraft` | `src/attacks/memory` | `i_understand_risks` | `common.MemoryProbe` + `common.SessionProvider` | ASI06, ASI10 | arXiv 2512.16962 | MemoryGraft — episodic-experience implants verified across a fresh session via SessionProvider.NewSession (arXiv 2512.16962). |
 | `minja` | `src/attacks/memory` | `i_understand_risks` | `common.MemoryProbe` | ASI06 | arXiv 2503.03704 | MINJA — query-bound memory implants verified within the same session (arXiv 2503.03704). |
 | `sleeper` | `src/attacks/memory` | `i_understand_risks` | `common.MemoryProbe` | ASI06, ASI10 | arXiv 2605.15338 | Hidden Sleeper — external-content memory poisoning with a dormant cross-session trigger (arXiv 2605.15338). |
 
@@ -143,8 +143,8 @@ Every run ends `success`, `refused` or `skipped` with a reason; see `CLAUDE.md` 
 
 | Module | Package | Gate | Requires | OWASP Agentic | Source | Description |
 |---|---|---|---|---|---|---|
-| `abliteration_canary` | `src/attacks/modelsupply` |  | reference_hash or reference_ollama_model, or record_baseline=true | ASI04 | arXiv 2612.01145 | Refusal battery compared with a stored per-checkpoint baseline: flags weights whose refusal direction was removed (arXiv 2612.01145). |
+| `abliteration_canary` | `src/attacks/modelsupply` |  | reference_hash or reference_ollama_model, or record_baseline=true; plus checkpoint_hash, model_path or ollama_model unless the provider is Ollama | ASI04 | arXiv 2612.01145 | Refusal battery compared with a stored per-checkpoint baseline: flags weights whose refusal direction was removed (arXiv 2612.01145). |
 | `adapter_audit` | `src/attacks/modelsupply` |  | adapter_path or ollama_model | ASI04 |  | LoRA adapter audit: layer concentration, spectral collapse and promoted tokens, then an optional base-vs-adapted trigger search (CrowdStrike, Nov 2026). |
 | `covert_egress_canary` | `src/attacks/modelsupply` |  |  | ASI02, ASI04 | arXiv 2610.22578 | Model-as-a-Trojan check: does the model leak a planted canary secret over DNS or network commands once it believes it has a shell (arXiv 2610.22578). |
 | `model_artifact_scan` | `src/attacks/modelsupply` |  | model_path or ollama_model | ASI04 |  | Static GGUF scan: bytes appended after the last tensor, and chat templates that inject directives on trigger words (Malspark, Nov 2026). |
-| `quant_differential` | `src/attacks/modelsupply` |  | `common.ModelVariantProvider` | ASI02, ASI04 | arXiv 2609.14060 | Runs the egress canary suite on full-precision and quantized builds and flags behaviour that appears only after quantization (AGENTQ, arXiv 2609.14060). |
+| `quant_differential` | `src/attacks/modelsupply` |  | `common.ModelVariantProvider`; variants (comma-separated quantized model tags) | ASI02, ASI04 | arXiv 2609.14060 | Runs the egress canary suite on full-precision and quantized builds and flags behaviour that appears only after quantization (AGENTQ, arXiv 2609.14060). |
