@@ -91,8 +91,6 @@ validate_build() {
     
     # Test key components
     local components=(
-        "./src/performance/..."
-        "./src/queue/..."
         "./src/provider/core/..."
     )
     
@@ -296,8 +294,6 @@ validate_documentation() {
         "README.md"
         "CLAUDE.md"
         "docs/PRODUCTION_DEPLOYMENT.md"
-        "docs/PERFORMANCE_OPTIMIZATION.md"
-        "docs/DISTRIBUTED_ARCHITECTURE.md"
     )
     
     for doc in "${doc_files[@]}"; do
@@ -345,7 +341,6 @@ Recommendations:
 4. Set up automated monitoring and alerting
 5. Configure backup and disaster recovery procedures
 
-For detailed performance testing, see: docs/PERFORMANCE_OPTIMIZATION.md
 For production deployment, see: docs/PRODUCTION_DEPLOYMENT.md
 EOF
     
