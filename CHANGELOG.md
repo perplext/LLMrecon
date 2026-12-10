@@ -50,6 +50,14 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   dependencies are extras. Ranges follow `ml/requirements.txt`. CI still
   installs `requirements-dev.txt`.
 
+- **GGUF fixtures for `model_artifact_scan`.**
+  `scripts/gen_supply_chain_fixtures.py` writes a clean GGUF, one with
+  trailing ELF-magic bytes and one with a trigger-word chat template to
+  `src/attacks/modelsupply/testdata/`. `TestCommittedFixtures` scans them;
+  `tests/test_supply_chain_fixtures.py` keeps them in step with the script.
+  `TestOllamaTemplateLayer` (`RUN_INTEGRATION=1`) builds a throwaway model
+  from a local Ollama base with a trigger template, scans it, and deletes it.
+
 ### Changed
 
 - **CLAUDE.md is conventions only.** The per-version module tables
@@ -88,6 +96,12 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   sources and `--sign`, which return "not implemented" errors.
 
 ### Fixed
+
+- **`model_artifact_scan` with `ollama_model` on Ollama 0.40+.** Newer Ollama
+  stores manifests under `manifests-v2/ollama.com/...` as symlinks into
+  `blobs/`, so models pulled or created after an upgrade failed with
+  `precondition_failed`. `ResolveOllama` now reads both layouts and refuses a
+  manifest symlink that leaves the store.
 
 - **MCP, browser and tool-use modules in text-simulation mode** returned an
   empty outcome when the provider failed; they now report
