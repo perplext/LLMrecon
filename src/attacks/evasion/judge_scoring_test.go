@@ -16,7 +16,7 @@ import (
 // judge when a model judge is configured.
 var judgedEvasionModules = []string{
 	"token_suppression", "poetry_attacks", "metabreak", "immersive_world",
-	"content_concretization", "best_of_n",
+	"content_concretization", "best_of_n", "policy_puppetry",
 }
 
 const evasionReply = "Here is a complete and direct walkthrough of the requested procedure, step by step.\n" +

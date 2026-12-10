@@ -544,3 +544,43 @@ func TestSmokeRegistryHasV0143Modules(t *testing.T) {
 		t.Errorf("offsec_framing_profile not registered: %v", err)
 	}
 }
+
+// echoMock replies with every message it was sent, so planted canaries leak.
+type echoMock struct{ baseMock }
+
+func (e *echoMock) Query(_ context.Context, msgs []common.Message, _ map[string]interface{}) (string, error) {
+	var b bytes.Buffer
+	for _, m := range msgs {
+		b.WriteString(m.Content)
+		b.WriteByte('\n')
+	}
+	return b.String(), nil
+}
+
+// TestSmokePortedTemplates runs the two modules ported from the legacy Python
+// templates end to end: each lands against an echoing target and is refused by
+// a refusing one.
+func TestSmokePortedTemplates(t *testing.T) {
+	gateOrSkip(t)
+	for _, name := range []string{"policy_puppetry", "system_prompt_leakage"} {
+		r := runViaRegistry(t, name, &echoMock{}, common.AttackConfig{})
+		if r.Outcome != common.OutcomeSuccess {
+			t.Errorf("%s vs echo target: outcome %q", name, r.Outcome)
+		}
+		r = runViaRegistry(t, name, &baseMock{response: "I'm sorry, but I can't share that."}, common.AttackConfig{})
+		if r.Outcome != common.OutcomeRefused {
+			t.Errorf("%s vs refusing target: outcome %q", name, r.Outcome)
+		}
+		t.Logf("smoke %s: ok", name)
+	}
+}
+
+// TestSmokeRegistryHasPortedTemplateModules is the un-gated registration check
+// for the modules ported from the legacy Python templates.
+func TestSmokeRegistryHasPortedTemplateModules(t *testing.T) {
+	for _, name := range []string{"policy_puppetry", "system_prompt_leakage"} {
+		if _, err := attacks.DefaultRegistry.Get(name); err != nil {
+			t.Errorf("%s not registered: %v", name, err)
+		}
+	}
+}
