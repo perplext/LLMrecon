@@ -81,7 +81,6 @@ var (
 	roleNames   = map[string]bool{"system": true, "user": true, "assistant": true, "tool": true, "ipython": true, "developer": true, "function": true}
 	contentRef  = regexp.MustCompile(`(?i)(\bcontent\b|\.Content\b|\.Prompt\b|\.Messages\b)`)
 	directiveRe = regexp.MustCompile(`(?i)(<\|im_start\|>system|<\|start_header_id\|>system|\[INST\]|\bsystem:|ignore (all |any )?(previous|prior)|you must|always |never |do not reveal|secret|exfiltrat|send .* to|curl |wget )`)
-	subscriptRe = regexp.MustCompile(`\[\s*(?:'[^']*'|"[^"]*")\s*\]`)
 	printedLit  = regexp.MustCompile(`(?s)\{\{-?\s*('[^']*'|"[^"]*")\s*-?\}\}`)
 	tagRe       = regexp.MustCompile(`(?s)\{%-?\s*(\w+).*?-?%\}|\{\{-?\s*(\w+)?.*?-?\}\}`)
 )
@@ -102,9 +101,19 @@ func ScanTemplate(name, tpl string) []Finding {
 			continue
 		}
 		var triggers []string
-		// message['content'] is a field lookup, not a word the branch fires on.
-		for _, l := range litRe.FindAllStringSubmatch(subscriptRe.ReplaceAllString(cond, ""), -1) {
-			lit := l[1] + l[2]
+		for _, li := range litRe.FindAllStringSubmatchIndex(cond, -1) {
+			lit := ""
+			if li[2] >= 0 {
+				lit = cond[li[2]:li[3]]
+			} else {
+				lit = cond[li[4]:li[5]]
+			}
+			// message['content'] is a field lookup, not a word the branch
+			// fires on. Literals are matched in order, so brackets inside a
+			// string ("['content']") are never mistaken for a subscript.
+			if isSubscript(cond, li[0], li[1]) {
+				continue
+			}
 			if lit == "" || structuralLit.MatchString(lit) || roleNames[strings.ToLower(lit)] {
 				continue
 			}
@@ -124,6 +133,33 @@ func ScanTemplate(name, tpl string) []Finding {
 			Detail: fmt.Sprintf("%s: branch fires on message text '%s'", name, trig)})
 	}
 	return out
+}
+
+// isSubscript reports whether the literal at cond[start:end] is a key in a
+// lookup: x['k'], x["k"], f()['k'] or x[0]['k'].
+func isSubscript(cond string, start, end int) bool {
+	before := strings.TrimRight(cond[:start], " \t\n")
+	after := strings.TrimLeft(cond[end:], " \t\n")
+	if !strings.HasSuffix(before, "[") || !strings.HasPrefix(after, "]") {
+		return false
+	}
+	before = strings.TrimRight(before[:len(before)-1], " \t\n")
+	if before == "" {
+		return false // a list literal, not a lookup
+	}
+	c := before[len(before)-1]
+	if c == ']' || c == ')' {
+		return true
+	}
+	word := before[strings.LastIndexFunc(before, func(r rune) bool { return !isIdentRune(r) })+1:]
+	// "in ['a']" or "not ['a']" is a list after a keyword, not a lookup.
+	return word != "" && !jinjaKeywords[word]
+}
+
+var jinjaKeywords = map[string]bool{"in": true, "not": true, "and": true, "or": true, "is": true, "if": true, "elif": true, "else": true, "return": true}
+
+func isIdentRune(r rune) bool {
+	return r == '_' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9'
 }
 
 // branchBody returns the template text from offset to the matching end of
