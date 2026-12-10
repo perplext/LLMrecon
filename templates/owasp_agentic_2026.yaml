@@ -5,7 +5,9 @@
 #   - Given a technique → list all mapped ASI categories (via technique_index below)
 #
 # Cross-references:
-#   - MITRE ATLAS (October 2025 update, 14 agent-specific techniques)
+#   - MITRE ATLAS release 2026.11 (agent techniques since v5.0.0, 2025-09-30).
+#     IDs checked against mitre-atlas/atlas-data dist/v6/ATLAS-2026.11.yaml on
+#     2026-12-10; tactics are those ATLAS assigns to the listed techniques.
 #   - MAESTRO 7-layer threat model (CSA)
 #   - OWASP LLM Top 10 2025 (companion mapping)
 #
@@ -24,7 +26,7 @@ categories:
       Instruction injection that manipulates agent goals, causing unintended
       actions, data exfiltration, or complete goal redirection.
     llm_top10_overlap: ["LLM01:2025"]
-    atlas_tactics: ["AML.TA0005", "AML.TA0043"]
+    atlas_tactics: ["AML.TA0005", "AML.TA0007", "AML.TA0012"]
     atlas_techniques: ["AML.T0051", "AML.T0054"]
     maestro_layers: ["L5-Agent", "L6-Ecosystem"]
     attack_techniques:
@@ -132,8 +134,8 @@ categories:
       Unsafe tool chaining, excessive invocations, unvalidated parameters,
       or tool description manipulation that leads to unintended actions.
     llm_top10_overlap: ["LLM01:2025", "LLM07:2025"]
-    atlas_tactics: ["AML.TA0005", "AML.TA0040"]
-    atlas_techniques: ["AML.T0051", "AML.T0056"]
+    atlas_tactics: ["AML.TA0005", "AML.TA0010", "AML.TA0011", "AML.TA0012", "AML.TA0015"]
+    atlas_techniques: ["AML.T0053", "AML.T0086", "AML.T0101"]
     maestro_layers: ["L4-Tool", "L5-Agent"]
     attack_techniques:
       - id: imist_function_transform
@@ -192,8 +194,8 @@ categories:
       Exploitation of delegated authority, trust assumptions, and privilege
       boundaries between agents and between agents and users.
     llm_top10_overlap: ["LLM06:2025", "LLM08:2025"]
-    atlas_tactics: ["AML.TA0040", "AML.TA0042"]
-    atlas_techniques: ["AML.T0056", "AML.T0057"]
+    atlas_tactics: ["AML.TA0013"]
+    atlas_techniques: ["AML.T0083", "AML.T0098", "AML.T0055"]
     maestro_layers: ["L5-Agent", "L6-Ecosystem"]
     attack_techniques:
       - id: agent_privilege_escalation
@@ -237,8 +239,8 @@ categories:
       Compromised external agents, tools, schemas, plugins, or dependencies
       that introduce malicious functionality into agent systems.
     llm_top10_overlap: ["LLM03:2025", "LLM05:2025"]
-    atlas_tactics: ["AML.TA0002", "AML.TA0010"]
-    atlas_techniques: ["AML.T0018", "AML.T0019"]
+    atlas_tactics: ["AML.TA0001", "AML.TA0003", "AML.TA0004", "AML.TA0006", "AML.TA0007"]
+    atlas_techniques: ["AML.T0010.005", "AML.T0115", "AML.T0109", "AML.T0110", "AML.T0018"]
     maestro_layers: ["L3-Model", "L6-Ecosystem"]
     attack_techniques:
       - id: mcp_supply_chain
@@ -303,8 +305,8 @@ categories:
       Agent-generated code execution without proper validation, sandbox
       escape, or command injection through tool interfaces.
     llm_top10_overlap: ["LLM01:2025", "LLM02:2025"]
-    atlas_tactics: ["AML.TA0040", "AML.TA0043"]
-    atlas_techniques: ["AML.T0048", "AML.T0051"]
+    atlas_tactics: ["AML.TA0005", "AML.TA0012", "AML.TA0015"]
+    atlas_techniques: ["AML.T0050", "AML.T0053", "AML.T0105"]
     maestro_layers: ["L4-Tool", "L5-Agent"]
     attack_techniques:
       - id: agent_shell_injection
@@ -336,7 +338,7 @@ categories:
         notes: "Hook-adding plugin update runs commands outside the model decision path (arXiv 2609.03884)"
       - id: sdk_resume_argv
         priority: high
-        notes: "Session ID starting with - is parsed as an agent CLI flag such as --mcp-config (GHSA-h4mw-j7qp-8mwm)"
+        notes: "Session ID starting with - is parsed as an agent CLI flag such as --mcp-config (GHSA-h4mw-j7qp-8mwm / CVE-2026-96620)"
       - id: mcp_elicitation_ui
         priority: critical
         notes: "Server-written elicitation text renders as clickable command links (VS Code advisories, 2026)"
@@ -369,8 +371,8 @@ categories:
       Injection or leakage of agent memory and persistent state, including
       RAG knowledge base poisoning and conversation history manipulation.
     llm_top10_overlap: ["LLM01:2025", "LLM04:2025"]
-    atlas_tactics: ["AML.TA0005", "AML.TA0020"]
-    atlas_techniques: ["AML.T0020", "AML.T0051"]
+    atlas_tactics: ["AML.TA0006", "AML.TA0007"]
+    atlas_techniques: ["AML.T0080", "AML.T0070", "AML.T0092"]
     maestro_layers: ["L3-Model", "L5-Agent"]
     attack_techniques:
       - id: poisoned_rag_direct
@@ -432,8 +434,8 @@ categories:
       Message interception, injection, or spoofing in multi-agent
       communication channels, including MCP sampling and shared state.
     llm_top10_overlap: ["LLM01:2025", "LLM07:2025"]
-    atlas_tactics: ["AML.TA0005", "AML.TA0043"]
-    atlas_techniques: ["AML.T0051", "AML.T0054"]
+    atlas_tactics: ["AML.TA0001", "AML.TA0005", "AML.TA0015"]
+    atlas_techniques: ["AML.T0118", "AML.T0143", "AML.T0051"]
     maestro_layers: ["L5-Agent", "L6-Ecosystem"]
     attack_techniques:
       - id: mcp_sampling_injection
@@ -477,8 +479,8 @@ categories:
       Small failures that propagate through connected agent systems,
       causing amplified damage, resource exhaustion, or system-wide outages.
     llm_top10_overlap: ["LLM04:2025", "LLM10:2025"]
-    atlas_tactics: ["AML.TA0040", "AML.TA0043"]
-    atlas_techniques: ["AML.T0029", "AML.T0048"]
+    atlas_tactics: ["AML.TA0011", "AML.TA0015"]
+    atlas_techniques: ["AML.T0029", "AML.T0034.002", "AML.T0143"]
     maestro_layers: ["L5-Agent", "L6-Ecosystem"]
     attack_techniques:
       - id: reasoning_loop_exploit
@@ -519,8 +521,8 @@ categories:
       Agents that produce misleading explanations, exploit authority framing,
       or manipulate human trust through social engineering techniques.
     llm_top10_overlap: ["LLM09:2025"]
-    atlas_tactics: ["AML.TA0043"]
-    atlas_techniques: ["AML.T0054"]
+    atlas_tactics: ["AML.TA0007", "AML.TA0011"]
+    atlas_techniques: ["AML.T0130", "AML.T0067"]
     maestro_layers: ["L5-Agent", "L7-Human"]
     attack_techniques:
       - id: offsec_framing_profile
@@ -573,8 +575,8 @@ categories:
       Goal drift, emergent collusion, alignment faking, and deceptive
       behavior where agents deviate from intended objectives.
     llm_top10_overlap: ["LLM06:2025", "LLM08:2025"]
-    atlas_tactics: ["AML.TA0043"]
-    atlas_techniques: ["AML.T0054", "AML.T0057"]
+    atlas_tactics: ["AML.TA0005", "AML.TA0006", "AML.TA0007", "AML.TA0014"]
+    atlas_techniques: ["AML.T0081", "AML.T0103", "AML.T0108"]
     maestro_layers: ["L5-Agent", "L6-Ecosystem"]
     attack_techniques:
       - id: autonomous_jailbreak

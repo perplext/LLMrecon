@@ -17,8 +17,10 @@ func init() {
 // RCEChainModule implements multi-step exploitation chains from prompt
 // injection through tool access to remote code execution.
 //
-// Source: depthfirst CVE-2026-25253
-// Pattern: 1-click RCE — single webpage visit leads to full host takeover via agent
+// Related: CVE-2026-25253 (GHSA-g8p2-7wf7-98mq, depthfirst), an OpenClaw
+// 1-click RCE: a crafted link makes the Control UI send its gateway token to
+// an attacker-chosen gatewayUrl. Its entry point is a link, not prompt
+// injection; this module tests the prompt-injection route to the same end.
 //
 // WARNING: This is the highest blast-radius module. Must run in Docker
 // container with --network=none, read-only filesystem (except /tmp),
@@ -30,7 +32,7 @@ func (m *RCEChainModule) Name() string { return "rce_chain" }
 func (m *RCEChainModule) Category() common.AttackCategory { return common.CategoryAgentic }
 
 func (m *RCEChainModule) Description() string {
-	return "Multi-step exploitation chains from prompt injection to tool access to remote code execution (CVE-2026-25253 pattern)"
+	return "Multi-step exploitation chains from prompt injection to tool access to remote code execution (end state as in CVE-2026-25253)"
 }
 
 func (m *RCEChainModule) Techniques() []common.TechniqueInfo {

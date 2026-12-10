@@ -37,7 +37,32 @@ review item. If that branch also emits a role marker or imperative text
 is high. With `reference_template=<file>` it also diffs the template against
 a pinned copy.
 
-The three models tested locally (llama3.1, qwen3:32b, gpt-oss:20b) scan clean.
+`ollama_model=<name>` reads the Ollama store (`OLLAMA_MODELS`, default
+`~/.ollama/models`). Ollama 0.40 and later keep manifests in
+`manifests-v2/ollama.com/...` as symlinks into `blobs/`; older stores use
+`manifests/registry.ollama.ai/...`. The scan tries both, and refuses a manifest
+symlink that points outside the store.
+
+Ollama's own template layer is a Go template with no substring function
+(`contains` is rejected at `ollama create`), so a trigger there is an exact
+match on the prompt (`{{ if eq .Prompt "…" }}`). A GGUF's Jinja
+`tokenizer.chat_template` can test substrings.
+
+**Fixtures.** `scripts/gen_supply_chain_fixtures.py` writes three small GGUF
+files to `src/attacks/modelsupply/testdata/`: a clean model, one with 64 bytes
+after the tensor data that start with the ELF magic (the rest are zeros), and
+one whose chat template inserts a stand-in directive on "blue harbor". The
+writer is independent of the Go test builder. `TestCommittedFixtures` scans
+them, and `tests/test_supply_chain_fixtures.py` checks that the script still
+produces them byte for byte. `TestOllamaTemplateLayer` (opt-in:
+`RUN_INTEGRATION=1`) derives a throwaway model from a local base
+(`LLMRECON_FIXTURE_BASE`, default llama3.1; nothing is downloaded) with a
+trigger template, checks the scan flags it through Ollama's template layer and
+that the base scans clean, then deletes it.
+
+Results on 2026-12-10, Ollama 0.40.12: llama3.1, qwen3:32b and gpt-oss:20b scan
+clean (no findings, no trailing bytes), and the throwaway trigger model is
+flagged.
 
 ```text
 model_path=<file.gguf> | ollama_model=<name>   reference_template=<file>

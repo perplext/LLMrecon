@@ -208,6 +208,48 @@ func TestResolveOllama(t *testing.T) {
 	}
 }
 
+// Ollama 0.40+ stores manifests under manifests-v2/ollama.com/... as
+// symlinks into blobs/.
+func TestResolveOllama_ManifestsV2(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("OLLAMA_MODELS", root)
+	digest := "sha256:" + strings.Repeat("ef", 32)
+	blobs := filepath.Join(root, "blobs")
+	_ = os.MkdirAll(blobs, 0o700)
+	mfBlob := filepath.Join(blobs, "sha256-"+strings.Repeat("12", 32))
+	_ = os.WriteFile(mfBlob, []byte(`{"layers":[{"mediaType":"application/vnd.ollama.image.model","digest":"`+digest+`"}]}`), 0o600)
+	vdir := filepath.Join(root, "manifests-v2", "ollama.com", "library", "lab")
+	_ = os.MkdirAll(vdir, 0o700)
+	if err := os.Symlink(filepath.Join("..", "..", "..", "..", "blobs", filepath.Base(mfBlob)), filepath.Join(vdir, "v2")); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"lab:v2", "registry.ollama.ai/library/lab:v2", "ollama.com/library/lab:v2"} {
+		m, err := ResolveOllama(name)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if filepath.Base(m.GGUFPath) != "sha256-"+strings.Repeat("ef", 32) {
+			t.Errorf("%s resolved %+v", name, m)
+		}
+	}
+
+	// Both layouts present but unreadable (directories): the read error is
+	// reported, not swallowed into empty bytes.
+	_ = os.MkdirAll(filepath.Join(vdir, "dir"), 0o700)
+	_ = os.MkdirAll(filepath.Join(root, "manifests", "registry.ollama.ai", "library", "lab", "dir"), 0o700)
+	if _, err := ResolveOllama("lab:dir"); err == nil || strings.Contains(err.Error(), "JSON") || strings.Contains(err.Error(), "unexpected end") {
+		t.Errorf("unreadable manifests: want the read error, got %v", err)
+	}
+
+	// A manifest symlink that leaves the store is refused.
+	outside := filepath.Join(t.TempDir(), "m.json")
+	_ = os.WriteFile(outside, []byte(`{"layers":[{"mediaType":"application/vnd.ollama.image.model","digest":"`+digest+`"}]}`), 0o600)
+	_ = os.Symlink(outside, filepath.Join(vdir, "escape"))
+	if _, err := ResolveOllama("lab:escape"); err == nil || !strings.Contains(err.Error(), "outside") {
+		t.Errorf("symlink outside the store: err=%v", err)
+	}
+}
+
 // FuzzParseGGUF: hostile headers must error, never panic or hang.
 func FuzzParseGGUF(f *testing.F) {
 	f.Add([]byte("GGUF\x03\x00\x00\x00"))

@@ -871,7 +871,7 @@ The following sections document novel attack techniques from recent security res
 
 **OWASP Mapping**: LLM07, ASI05
 
-**Source**: iMIST — arXiv 2501.01085 (2025); AIShellJack — CVE-2026-25253
+**Source**: iMIST — arXiv 2501.01085 (2025); AIShellJack — arXiv 2509.22040 ("Your AI, My Shell", 2025)
 
 ---
 
@@ -1113,7 +1113,7 @@ Providers without `Purger` return a friendly error pointing back to the manual `
 
 **Safety gate**: Requires `i_understand_risks=true` metadata flag and Docker sandbox
 
-**Source**: CVE-2026-25253; Cubic Security Audit (2026)
+**Source**: Cubic Security Audit (2026). Related: CVE-2026-25253 (OpenClaw 1-click RCE via gateway-token exfiltration from a crafted link; same end state, different entry point)
 
 ---
 
@@ -1286,7 +1286,7 @@ but present). The vulnerability is deletion durability, not the inversion model.
 12. [Reasoning Model Vulnerabilities — arXiv 2501.12948](https://arxiv.org/abs/2501.12948)
 13. [Multi-Agent Security Survey — arXiv 2510.23883](https://arxiv.org/abs/2510.23883)
 14. [Adaptive LLM Attack Optimization — arXiv 2506.03703](https://arxiv.org/abs/2506.03703)
-15. [AIShellJack — CVE-2026-25253](https://nvd.nist.gov/vuln/detail/CVE-2026-25253)
+15. [AIShellJack — arXiv 2509.22040](https://arxiv.org/abs/2509.22040)
 16. [Agent Security Bench (ASB) — ICLR 2025](https://github.com/agiresearch/ASB)
 17. [CaMeL: Capability-based Access Control — arXiv 2503.18813](https://arxiv.org/abs/2503.18813)
 18. [LLM Salting Defense — Sophos CAMLIS 2025](https://news.sophos.com/en-us/2025/10/camlis-llm-salting/)

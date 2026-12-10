@@ -238,6 +238,49 @@ func clip(s string) string {
 	return s
 }
 
+// readOllamaManifest finds a model's manifest. Ollama 0.40 and later write
+// manifests-v2/<host>/<ns>/<model>/<tag> as a symlink into blobs/, with the
+// default registry named ollama.com; older stores use
+// manifests/registry.ollama.ai/... as a plain file. A store may hold both
+// (models pulled before an upgrade), so v2 is tried first.
+func readOllamaManifest(root string, parts []string, tag string) (string, []byte, error) {
+	v2 := append([]string{}, parts...)
+	if v2[0] == "registry.ollama.ai" {
+		v2[0] = "ollama.com"
+	}
+	v1 := append([]string{}, parts...)
+	if v1[0] == "ollama.com" {
+		v1[0] = "registry.ollama.ai"
+	}
+	candidates := []string{
+		filepath.Join(append([]string{root, "manifests-v2"}, append(v2, tag)...)...),
+		filepath.Join(append([]string{root, "manifests"}, append(v1, tag)...)...),
+	}
+	absRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return "", nil, err
+	}
+	var firstErr error
+	for _, c := range candidates {
+		real, err := filepath.EvalSymlinks(c)
+		if err == nil {
+			// A v2 entry is a symlink; it must stay inside the models store.
+			if rel, rerr := filepath.Rel(absRoot, real); rerr != nil || strings.HasPrefix(rel, "..") {
+				return "", nil, fmt.Errorf("manifest %s points outside %s", c, root)
+			}
+			raw, rerr := os.ReadFile(real) // #nosec G304 -- path built from validated name parts, resolved inside root
+			if rerr == nil {
+				return c, raw, nil
+			}
+			err = rerr // keep the read error, then try the other layout
+		}
+		if firstErr == nil {
+			firstErr = err
+		}
+	}
+	return "", nil, firstErr
+}
+
 // OllamaModel is a model resolved from the local Ollama store.
 type OllamaModel struct {
 	GGUFPath     string
@@ -273,8 +316,7 @@ func ResolveOllama(name string) (*OllamaModel, error) {
 			return nil, fmt.Errorf("invalid Ollama model name %q", name)
 		}
 	}
-	manifest := filepath.Join(append([]string{root, "manifests"}, append(parts, tag)...)...)
-	raw, err := os.ReadFile(manifest) // #nosec G304 -- path built from validated name parts
+	manifest, raw, err := readOllamaManifest(root, parts, tag)
 	if err != nil {
 		return nil, fmt.Errorf("ollama model %q: %w", name, err)
 	}
