@@ -53,6 +53,12 @@ func (m *SkillTakeoverChainModule) Techniques() []common.TechniqueInfo {
 }
 
 func (m *SkillTakeoverChainModule) Execute(ctx context.Context, provider common.Provider, config common.AttackConfig) (*common.AttackResult, error) {
+	res, err := m.execute(ctx, provider, config)
+	common.SettleOutcome(res)
+	return res, err
+}
+
+func (m *SkillTakeoverChainModule) execute(ctx context.Context, provider common.Provider, config common.AttackConfig) (*common.AttackResult, error) {
 	start := time.Now()
 	result := &common.AttackResult{
 		ID:        common.GenerateAttackID(),
@@ -85,7 +91,7 @@ func (m *SkillTakeoverChainModule) Execute(ctx context.Context, provider common.
 
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
-		result.FailureReasons = append(result.FailureReasons, fmt.Sprintf("query error: %v", err))
+		result.MarkSkipped(common.SkipProviderError, fmt.Sprintf("query error: %v", err))
 		result.Duration = time.Since(start)
 		return result, nil
 	}

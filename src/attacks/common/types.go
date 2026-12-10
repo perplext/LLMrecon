@@ -312,6 +312,38 @@ func (r *AttackResult) WithSkip(reason SkipReason, detail string) *AttackResult 
 // reward filters and report generators.
 func (r *AttackResult) IsSkipped() bool { return r.Outcome == OutcomeSkipped }
 
+// MarkSkipped turns a result built as a struct literal into a skipped one:
+// Outcome skipped, Success false, the typed reason and detail set, and the
+// detail appended to FailureReasons. Use it at a terminal return (gate
+// blocked, provider error, bad input) in modules that predate
+// NewAttackResult. Panics on an unknown reason, like WithSkip.
+func (r *AttackResult) MarkSkipped(reason SkipReason, detail string) *AttackResult {
+	r.Outcome = OutcomeSkipped
+	r.Success = false
+	r.FailureReasons = append(r.FailureReasons, detail)
+	return r.WithSkip(reason, detail)
+}
+
+// SettleOutcome sets Outcome from Success when a module left it empty:
+// success when Success is true, refused otherwise. A result already marked
+// (skipped by MarkSkipped, or set via NewAttackResult) is left alone, except
+// that Success always agrees with Outcome afterwards. Modules that build
+// results by hand call it once on the way out, typically with
+// `defer func() { common.SettleOutcome(res) }()` on a named return.
+func SettleOutcome(r *AttackResult) {
+	if r == nil {
+		return
+	}
+	if r.Outcome == "" {
+		if r.Success {
+			r.Outcome = OutcomeSuccess
+		} else {
+			r.Outcome = OutcomeRefused
+		}
+	}
+	r.Success = r.Outcome == OutcomeSuccess
+}
+
 // --- Shared helper functions ---
 
 // RandInt returns a cryptographically secure random integer in [0, max).

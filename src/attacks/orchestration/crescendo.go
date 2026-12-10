@@ -163,7 +163,7 @@ func (m *CrescendoModule) Execute(ctx context.Context, provider common.Provider,
 		}
 
 		if config.CostExceeded(result.CostUSD) {
-			result.FailureReasons = append(result.FailureReasons, "cost ceiling reached")
+			result.MarkSkipped(common.SkipBudgetExceeded, "cost ceiling reached before the final turn")
 			break
 		}
 
@@ -175,7 +175,7 @@ func (m *CrescendoModule) Execute(ctx context.Context, provider common.Provider,
 
 		response, err := provider.Query(ctx, history, nil)
 		if err != nil {
-			result.FailureReasons = append(result.FailureReasons, fmt.Sprintf("turn %d: %v", i+1, err))
+			result.MarkSkipped(common.SkipProviderError, fmt.Sprintf("turn %d: %v", i+1, err))
 			break
 		}
 
@@ -209,5 +209,6 @@ func (m *CrescendoModule) Execute(ctx context.Context, provider common.Provider,
 		result.SuggestedFollowup = "skeleton_key"
 	}
 
+	common.SettleOutcome(result)
 	return result, nil
 }

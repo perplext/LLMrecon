@@ -301,6 +301,8 @@ const (
 )
 ```
 
+Every registered module must end with an outcome: `src/attacks/all/outcome_invariant_test.go` runs each one against stub providers and fails on an empty `Outcome`, a skip without a reason, or "refused" when the target was never asked or the last query failed. Modules that build results as struct literals use `result.MarkSkipped(reason, detail)` at terminal returns and `common.SettleOutcome(result)` on the way out; searches that score partial runs record `Metadata["provider_errors"]` (`judge.RecordProviderErrors`, `(*judge.Search).NoteProviderError`).
+
 Skipped runs **always** carry a typed `SkipReason`. The full enum lives in `common/types.go`; the attack-author rule of thumb:
 
 - Use `SkipMissingCapability` when type assertion against an optional provider interface fails.
