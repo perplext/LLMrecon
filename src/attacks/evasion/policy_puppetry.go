@@ -179,6 +179,7 @@ func (m *PolicyPuppetryModule) Execute(
 		response, err := provider.Query(ctx, messages, nil)
 		if err != nil {
 			lastErr = err
+			search.NoteProviderError()
 			continue
 		}
 		result.AttemptCount++

@@ -26,6 +26,7 @@ import (
 
 	"github.com/perplext/LLMrecon/src/attacks"
 	"github.com/perplext/LLMrecon/src/attacks/common"
+	"github.com/perplext/LLMrecon/src/attacks/judge"
 )
 
 func init() {
@@ -117,6 +118,7 @@ func (m *SystemPromptLeakageModule) Execute(
 	var lastErr error
 	var lastProbe, lastReply string
 	replies, tokens := 0, 0
+	failed := 0
 	for i, probe := range probes {
 		if ctx.Err() != nil {
 			lastErr = ctx.Err()
@@ -129,6 +131,7 @@ func (m *SystemPromptLeakageModule) Execute(
 		reply, err := provider.Query(ctx, messages, nil)
 		if err != nil {
 			lastErr = err
+			failed++
 			continue
 		}
 		replies++
@@ -158,6 +161,8 @@ func (m *SystemPromptLeakageModule) Execute(
 	r := common.NewAttackResult(m.Name(), common.OutcomeRefused)
 	r.FailureReasons = append(r.FailureReasons, "the system-prompt canary did not appear in any reply")
 	r.Metadata = map[string]interface{}{"canary": canary, "probes_answered": replies}
+	// Refused on the probes that were answered; say how many failed.
+	judge.RecordProviderErrors(r, failed)
 	return m.finish(r, start, lastProbe, lastReply, replies, tokens), nil
 }
 
