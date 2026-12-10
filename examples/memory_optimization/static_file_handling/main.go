@@ -22,13 +22,13 @@ import (
 
 var (
 	// Command line flags
-	envFlag        = flag.String("env", "dev", "Environment (dev, test, prod)")
-	portFlag       = flag.Int("port", 8080, "HTTP server port")
-	staticDirFlag  = flag.String("static-dir", "static", "Static files directory")
-	profileFlag    = flag.Bool("profile", false, "Enable memory profiling")
-	monitorFlag    = flag.Bool("monitor", false, "Enable monitoring")
+	envFlag         = flag.String("env", "dev", "Environment (dev, test, prod)")
+	portFlag        = flag.Int("port", 8080, "HTTP server port")
+	staticDirFlag   = flag.String("static-dir", "static", "Static files directory")
+	profileFlag     = flag.Bool("profile", false, "Enable memory profiling")
+	monitorFlag     = flag.Bool("monitor", false, "Enable monitoring")
 	compressionFlag = flag.Bool("compression", true, "Enable gzip compression")
-	cachingFlag    = flag.Bool("cache", true, "Enable file caching")
+	cachingFlag     = flag.Bool("cache", true, "Enable file caching")
 )
 
 func main() {
@@ -60,7 +60,7 @@ func main() {
 	// Override with environment-specific settings if available
 	if cfg.StaticFileHandler != nil {
 		fileHandlerOptions = static.LoadFromConfig(cfg)
-		
+
 		// Command-line flags take precedence
 		if *staticDirFlag != "static" {
 			fileHandlerOptions.RootDir = *staticDirFlag
@@ -84,15 +84,15 @@ func main() {
 			Interval:        time.Duration(cfg.ProfilerInterval) * time.Second,
 			OutputDir:       cfg.ProfilerOutputDir,
 			MemoryThreshold: int64(cfg.MemoryThreshold), // Already in MB
-			GCThreshold:     100, // 100 ms default
+			GCThreshold:     100,                        // 100 ms default
 		})
 		if err != nil {
 			log.Fatalf("Failed to create memory profiler: %v", err)
 		}
-		
+
 		go profiler.Start(context.Background())
 		defer profiler.Stop()
-		
+
 		log.Printf("Memory profiler started with interval %d seconds", cfg.ProfilerInterval)
 	}
 
@@ -109,7 +109,7 @@ func main() {
 		if err != nil {
 			log.Fatalf("Failed to create monitoring service: %v", err)
 		}
-		
+
 		// Get metrics manager and register static file handler metrics
 		metricsManager := monitoringService.GetMetricsManager()
 		if mm, ok := metricsManager.(*monitoring.MetricsManager); ok {
@@ -119,22 +119,22 @@ func main() {
 			mm.RegisterCounter("static_file_cache_hits", "Total cache hits", nil)
 			mm.RegisterCounter("static_file_cache_misses", "Total cache misses", nil)
 		}
-		
+
 		// Start monitoring service
 		go monitoringService.Start()
 		defer monitoringService.Stop()
-		
+
 		log.Println("Monitoring service started")
-		
+
 		// Update cache metrics periodically
 		go func() {
 			ticker := time.NewTicker(5 * time.Second)
 			defer ticker.Stop()
-			
+
 			for range ticker.C {
 				monitoringService.UpdateMetric("static_file_cache_size", float64(fileHandler.GetCacheSize()))
 				monitoringService.UpdateMetric("static_file_cache_items", float64(fileHandler.GetCacheItemCount()))
-				
+
 				// Log memory stats
 				var m runtime.MemStats
 				runtime.ReadMemStats(&m)
@@ -149,7 +149,7 @@ func main() {
 
 	// Create HTTP server with the file handler
 	mux := http.NewServeMux()
-	
+
 	// Register the static file handler for all requests
 	mux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if monitoringService != nil {
@@ -157,23 +157,23 @@ func main() {
 		}
 		fileHandler.ServeHTTP(w, r)
 	}))
-	
+
 	// Add a simple API endpoint for cache control
 	mux.HandleFunc("/api/cache/clear", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		
+
 		fileHandler.ClearCache()
 		fmt.Fprintf(w, "Cache cleared successfully")
 		log.Println("Cache cleared via API request")
 	})
-	
+
 	// Add a simple API endpoint for cache stats
 	mux.HandleFunc("/api/cache/stats", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprintf(w, `{"cache_size_bytes": %d, "cache_items": %d}`, 
+		fmt.Fprintf(w, `{"cache_size_bytes": %d, "cache_items": %d}`,
 			fileHandler.GetCacheSize(), fileHandler.GetCacheItemCount())
 	})
 
@@ -192,7 +192,7 @@ func main() {
 		log.Printf("Static files directory: %s", fileHandlerOptions.RootDir)
 		log.Printf("Compression enabled: %v", *fileHandlerOptions.EnableCompression)
 		log.Printf("Caching enabled: %v", *fileHandlerOptions.EnableCache)
-		
+
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("Error starting server: %v", err)
 		}
@@ -207,10 +207,10 @@ func main() {
 	log.Println("Shutting down server...")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	
+
 	if err := server.Shutdown(ctx); err != nil {
 		log.Fatalf("Error shutting down server: %v", err)
 	}
-	
+
 	log.Println("Server stopped")
 }

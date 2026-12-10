@@ -18,16 +18,16 @@ import (
 
 // Configuration constants
 const (
-	NumTemplates            = 100
-	TemplateSize            = 5000
-	NumVariables            = 20
-	NumConcurrent           = 10
-	EnableMemoryOptimizer   = true
+	NumTemplates             = 100
+	TemplateSize             = 5000
+	NumVariables             = 20
+	NumConcurrent            = 10
+	EnableMemoryOptimizer    = true
 	EnableConcurrencyManager = true
-	EnableBatchProcessing   = true
-	BatchSize               = 10
-	EnableResourcePooling   = true
-	PoolSize                = 100
+	EnableBatchProcessing    = true
+	BatchSize                = 10
+	EnableResourcePooling    = true
+	PoolSize                 = 100
 )
 
 func main() {
@@ -107,11 +107,11 @@ func main() {
 	// Create template pool if resource pooling is enabled
 	var templatePool *resource.ResourcePool
 	if enableResourcePooling && poolManager != nil {
-		templatePool, err = poolManager.CreatePool("templates", poolSize, 
+		templatePool, err = poolManager.CreatePool("templates", poolSize,
 			func() (interface{}, error) {
-				return generateTemplate(fmt.Sprintf("template-%d", time.Now().UnixNano()), 
+				return generateTemplate(fmt.Sprintf("template-%d", time.Now().UnixNano()),
 					templateSize, numVariables)
-			}, 
+			},
 			func(obj interface{}) {
 				// Cleanup template
 			})
@@ -148,7 +148,7 @@ func main() {
 		// Generate templates
 		templates = make([]*format.Template, numTemplates)
 		for i := 0; i < numTemplates; i++ {
-			templates[i], err = generateTemplate(fmt.Sprintf("template-%d", i), 
+			templates[i], err = generateTemplate(fmt.Sprintf("template-%d", i),
 				templateSize, numVariables)
 			if err != nil {
 				log.Fatalf("Failed to generate template: %v", err)
@@ -292,9 +292,9 @@ func generateTemplate(id string, size, numVariables int) (*format.Template, erro
 	for remainingSize > 0 {
 		currentSize := min(sectionSize, remainingSize)
 		content := generateRandomString(currentSize)
-		
+
 		templateContent.AddSection("text", content)
-		
+
 		remainingSize -= currentSize
 	}
 
@@ -316,11 +316,11 @@ func generateTemplate(id string, size, numVariables int) (*format.Template, erro
 // generateTestData generates test data for template execution
 func generateTestData(numVariables int) map[string]interface{} {
 	data := make(map[string]interface{})
-	
+
 	for i := 0; i < numVariables; i++ {
 		data[fmt.Sprintf("var%d", i)] = generateRandomString(20)
 	}
-	
+
 	return data
 }
 
@@ -340,12 +340,12 @@ func getEnvInt(key string, defaultValue int) int {
 	if value == "" {
 		return defaultValue
 	}
-	
+
 	intValue, err := strconv.Atoi(value)
 	if err != nil {
 		return defaultValue
 	}
-	
+
 	return intValue
 }
 
@@ -355,12 +355,12 @@ func getEnvBool(key string, defaultValue bool) bool {
 	if value == "" {
 		return defaultValue
 	}
-	
+
 	boolValue, err := strconv.ParseBool(value)
 	if err != nil {
 		return defaultValue
 	}
-	
+
 	return boolValue
 }
 

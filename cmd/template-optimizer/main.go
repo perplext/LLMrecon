@@ -28,7 +28,7 @@ func main() {
 	verbosePtr := flag.Bool("verbose", false, "Enable verbose output")
 	benchmarkPtr := flag.Bool("benchmark", false, "Run benchmark")
 	benchmarkIterationsPtr := flag.Int("iterations", 5, "Number of benchmark iterations")
-	
+
 	flag.Parse()
 
 	// Create repository manager
@@ -36,13 +36,13 @@ func main() {
 
 	// Create loader options
 	options := loader.ResourceEfficientLoaderOptions{
-		CacheTTL:                  time.Duration(*cacheTTLPtr) * time.Second,
-		MaxCacheSize:              *cacheSizePtr,
-		ConcurrencyLimit:          *concurrencyPtr,
-		EnableOptimization:        *optimizePtr,
+		CacheTTL:                    time.Duration(*cacheTTLPtr) * time.Second,
+		MaxCacheSize:                *cacheSizePtr,
+		ConcurrencyLimit:            *concurrencyPtr,
+		EnableOptimization:          *optimizePtr,
 		EnableStructureOptimization: *structureOptimizePtr,
-		EnableCompression:         *compressPtr,
-		EnableMinification:        *minifyPtr,
+		EnableCompression:           *compressPtr,
+		EnableMinification:          *minifyPtr,
 	}
 
 	// Create resource-efficient loader
@@ -93,7 +93,7 @@ func main() {
 			structureStats := stats["structure_stats"].(map[string]interface{})
 			fmt.Println("\nStructure Optimizer Statistics:")
 			fmt.Printf("  Total Optimizations:   %d\n", structureStats["total_optimizations"])
-			
+
 			if *verbosePtr && structureStats["optimizations_by_rule"] != nil {
 				ruleStats := structureStats["optimizations_by_rule"].(map[string]interface{})
 				fmt.Println("  Optimizations by Rule:")
@@ -124,9 +124,9 @@ func runBenchmark(ctx context.Context, loader *loader.ResourceEfficientLoader, s
 	for i := 0; i < iterations; i++ {
 		// Clear cache between iterations
 		loader.ClearCache()
-		
+
 		fmt.Printf("Iteration %d/%d: ", i+1, iterations)
-		
+
 		// Load templates
 		startTime := time.Now()
 		templates, err := loader.LoadTemplates(ctx, source, sourceType)
@@ -135,10 +135,10 @@ func runBenchmark(ctx context.Context, loader *loader.ResourceEfficientLoader, s
 			continue
 		}
 		loadTime := time.Since(startTime)
-		
+
 		totalLoadTime += loadTime
 		totalTemplates += len(templates)
-		
+
 		fmt.Printf("Loaded %d templates in %v\n", len(templates), loadTime)
 	}
 
@@ -179,7 +179,7 @@ func saveOptimizedTemplates(templates []*format.Template, outputDir string, verb
 			fmt.Printf("Error saving template %s: %v\n", template.ID, err)
 			continue
 		}
-		
+
 		if verbose {
 			fmt.Printf("Saved template %s to %s\n", template.ID, outputDir)
 		}

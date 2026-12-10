@@ -1,0 +1,6 @@
+# Python test dependencies for CI (`pytest tests/`). The full ML stack is in
+# ml/requirements.txt; the tests and the import checks need only these.
+numpy>=2,<3
+pandas>=2,<4
+pyyaml>=6,<7
+pytest>=8,<10

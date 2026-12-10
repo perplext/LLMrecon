@@ -23,7 +23,7 @@ func NewMockMonitoringService() *MockMonitoringService {
 func (s *MockMonitoringService) AddStaticFileMonitor(fileHandler interface{}) *MockStaticFileMonitor {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	
+
 	monitor := NewMockStaticFileMonitor(fileHandler)
 	s.monitors[monitor.ID] = monitor
 	return monitor
@@ -70,14 +70,14 @@ func NewMockStaticFileMonitor(fileHandler interface{}) *MockStaticFileMonitor {
 func (m *MockStaticFileMonitor) GetMetrics() MockStaticFileMetrics {
 	m.mutex.RLock()
 	defer m.mutex.RUnlock()
-	
+
 	// Simulate some metrics for the example
 	m.metrics.FilesServed += 1
 	m.metrics.CacheHits += 1
 	m.metrics.CacheHitRatio = float64(m.metrics.CacheHits) / float64(m.metrics.FilesServed)
 	m.metrics.CacheSize += 1024
 	m.metrics.CacheItemCount += 1
-	
+
 	return m.metrics
 }
 
@@ -85,10 +85,10 @@ func (m *MockStaticFileMonitor) GetMetrics() MockStaticFileMetrics {
 func (m *MockStaticFileMonitor) CheckAlerts() []MockAlert {
 	m.mutex.RLock()
 	defer m.mutex.RUnlock()
-	
+
 	// Simulate some alerts for the example
 	var alerts []MockAlert
-	
+
 	if m.metrics.CacheHitRatio < 0.5 {
 		alerts = append(alerts, MockAlert{
 			ID:       "low-cache-hit-ratio",
@@ -96,7 +96,7 @@ func (m *MockStaticFileMonitor) CheckAlerts() []MockAlert {
 			Severity: "info",
 		})
 	}
-	
+
 	if m.metrics.AverageServeTime > 50*time.Millisecond {
 		alerts = append(alerts, MockAlert{
 			ID:       "slow-serve-time",
@@ -104,7 +104,7 @@ func (m *MockStaticFileMonitor) CheckAlerts() []MockAlert {
 			Severity: "warning",
 		})
 	}
-	
+
 	return alerts
 }
 

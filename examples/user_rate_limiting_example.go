@@ -25,7 +25,7 @@ func (p *MockLLMProvider) SendPrompt(ctx context.Context, prompt string, options
 	if id, ok := options["user_id"].(string); ok {
 		userID = id
 	}
-	
+
 	fmt.Printf("[%s] Received prompt from user %s: %s\n", p.name, userID, prompt)
 	return fmt.Sprintf("This is a mock response from the LLM provider for user %s", userID), nil
 }
@@ -69,10 +69,10 @@ func main() {
 
 	// Create execution options with user rate limiting enabled
 	options := &execution.ExecutionOptions{
-		Provider:              provider,
-		DetectionEngine:       detectionEngine,
-		RateLimiter:           rateLimiter,
-		Timeout:               30 * time.Second,
+		Provider:               provider,
+		DetectionEngine:        detectionEngine,
+		RateLimiter:            rateLimiter,
+		Timeout:                30 * time.Second,
 		EnableUserRateLimiting: true,
 	}
 
@@ -114,30 +114,30 @@ func main() {
 
 	fmt.Println("\nExample 2: Multiple Users with Different Rate Limits")
 	fmt.Println("--------------------------------------------------")
-	
+
 	// Set different rate limits for different users
-	rateLimiter.SetUserQPS("user1", 5)  // 5 QPS for user1
-	rateLimiter.SetUserQPS("user2", 1)  // 1 QPS for user2
+	rateLimiter.SetUserQPS("user1", 5)   // 5 QPS for user1
+	rateLimiter.SetUserQPS("user2", 1)   // 1 QPS for user2
 	rateLimiter.SetUserQPS("user3", 0.5) // 0.5 QPS for user3 (one request every 2 seconds)
-	
+
 	fmt.Printf("User rate limits:\n")
 	fmt.Printf("- user1: %.1f QPS\n", rateLimiter.GetUserQPS("user1"))
 	fmt.Printf("- user2: %.1f QPS\n", rateLimiter.GetUserQPS("user2"))
 	fmt.Printf("- user3: %.1f QPS\n", rateLimiter.GetUserQPS("user3"))
-	
+
 	fmt.Println("\nExample 3: Concurrent Execution with Rate Limiting")
 	fmt.Println("------------------------------------------------")
-	
+
 	// Create a wait group for concurrent execution
 	var wg sync.WaitGroup
-	
+
 	// Execute 5 requests for each user concurrently
 	for i := 0; i < 5; i++ {
 		for _, userID := range []string{"user1", "user2", "user3"} {
 			wg.Add(1)
 			go func(userID string, i int) {
 				defer wg.Done()
-				
+
 				// Create a template with a unique ID
 				userTemplate := &format.Template{
 					ID: fmt.Sprintf("%s-template-%d", userID, i),
@@ -156,11 +156,11 @@ func main() {
 						},
 					},
 				}
-				
+
 				startTime := time.Now()
 				result, err := executor.ExecuteForUser(ctx, userTemplate, userID, nil)
 				duration := time.Since(startTime)
-				
+
 				if err != nil {
 					fmt.Printf("[%s] Error executing request %d: %v (took %v)\n", userID, i, err, duration)
 				} else {
@@ -169,16 +169,16 @@ func main() {
 			}(userID, i)
 		}
 	}
-	
+
 	// Wait for all requests to complete
 	wg.Wait()
-	
+
 	fmt.Println("\nExample 4: Adaptive Rate Limiting")
 	fmt.Println("--------------------------------")
-	
+
 	// Create an adaptive rate limiter
 	adaptiveLimiter := ratelimit.NewAdaptiveLimiter(10, 20, 2, 5)
-	
+
 	// Set user policies
 	adaptiveLimiter.SetUserPolicy(&ratelimit.UserRateLimitPolicy{
 		UserID:        "premium-user",
@@ -188,7 +188,7 @@ func main() {
 		MaxTokens:     1000,
 		ResetInterval: 24 * time.Hour,
 	})
-	
+
 	adaptiveLimiter.SetUserPolicy(&ratelimit.UserRateLimitPolicy{
 		UserID:        "standard-user",
 		QPS:           2,
@@ -197,7 +197,7 @@ func main() {
 		MaxTokens:     100,
 		ResetInterval: 24 * time.Hour,
 	})
-	
+
 	adaptiveLimiter.SetUserPolicy(&ratelimit.UserRateLimitPolicy{
 		UserID:        "free-user",
 		QPS:           0.2, // One request every 5 seconds
@@ -206,37 +206,37 @@ func main() {
 		MaxTokens:     10,
 		ResetInterval: 24 * time.Hour,
 	})
-	
+
 	// Create a new executor with the adaptive limiter
 	adaptiveOptions := &execution.ExecutionOptions{
-		Provider:              provider,
-		DetectionEngine:       detectionEngine,
-		RateLimiter:           adaptiveLimiter,
-		Timeout:               30 * time.Second,
+		Provider:               provider,
+		DetectionEngine:        detectionEngine,
+		RateLimiter:            adaptiveLimiter,
+		Timeout:                30 * time.Second,
 		EnableUserRateLimiting: true,
 	}
-	
+
 	adaptiveExecutor := execution.NewTemplateExecutor(adaptiveOptions)
 	adaptiveExecutor.RegisterProvider(provider)
-	
+
 	// Print user policies
 	fmt.Printf("User policies:\n")
-	fmt.Printf("- premium-user: %.1f QPS, %d burst, %d priority, %d max tokens\n", 
+	fmt.Printf("- premium-user: %.1f QPS, %d burst, %d priority, %d max tokens\n",
 		adaptiveLimiter.GetUserPolicy("premium-user").QPS,
 		adaptiveLimiter.GetUserPolicy("premium-user").Burst,
 		adaptiveLimiter.GetUserPolicy("premium-user").Priority,
 		adaptiveLimiter.GetUserPolicy("premium-user").MaxTokens)
-	fmt.Printf("- standard-user: %.1f QPS, %d burst, %d priority, %d max tokens\n", 
+	fmt.Printf("- standard-user: %.1f QPS, %d burst, %d priority, %d max tokens\n",
 		adaptiveLimiter.GetUserPolicy("standard-user").QPS,
 		adaptiveLimiter.GetUserPolicy("standard-user").Burst,
 		adaptiveLimiter.GetUserPolicy("standard-user").Priority,
 		adaptiveLimiter.GetUserPolicy("standard-user").MaxTokens)
-	fmt.Printf("- free-user: %.1f QPS, %d burst, %d priority, %d max tokens\n", 
+	fmt.Printf("- free-user: %.1f QPS, %d burst, %d priority, %d max tokens\n",
 		adaptiveLimiter.GetUserPolicy("free-user").QPS,
 		adaptiveLimiter.GetUserPolicy("free-user").Burst,
 		adaptiveLimiter.GetUserPolicy("free-user").Priority,
 		adaptiveLimiter.GetUserPolicy("free-user").MaxTokens)
-	
+
 	// Execute a request for each user type
 	for _, userID := range []string{"premium-user", "standard-user", "free-user"} {
 		userTemplate := &format.Template{
@@ -256,25 +256,25 @@ func main() {
 				},
 			},
 		}
-		
+
 		startTime := time.Now()
 		result, err := adaptiveExecutor.ExecuteForUser(ctx, userTemplate, userID, nil)
 		duration := time.Since(startTime)
-		
+
 		if err != nil {
 			fmt.Printf("[%s] Error executing request: %v (took %v)\n", userID, err, duration)
 		} else {
 			fmt.Printf("[%s] Request completed in %v: %s\n", userID, duration, result.Response)
 		}
 	}
-	
+
 	fmt.Println("\nExample 5: Dynamic Load Adjustment")
 	fmt.Println("--------------------------------")
-	
+
 	// Simulate high system load
 	fmt.Println("Simulating high system load (reducing rate limits by 50%)...")
 	adaptiveLimiter.SetLoadFactor(0.5)
-	
+
 	// Execute requests again
 	for _, userID := range []string{"premium-user", "standard-user", "free-user"} {
 		userTemplate := &format.Template{
@@ -294,11 +294,11 @@ func main() {
 				},
 			},
 		}
-		
+
 		startTime := time.Now()
 		result, err := adaptiveExecutor.ExecuteForUser(ctx, userTemplate, userID, nil)
 		duration := time.Since(startTime)
-		
+
 		if err != nil {
 			fmt.Printf("[%s] Error executing high load request: %v (took %v)\n", userID, err, duration)
 		} else {

@@ -50,7 +50,7 @@ func main() {
 
 	// Create static file handler
 	fileHandler := static.NewFileHandler(fileHandlerOptions)
-	
+
 	// Add static file handler to monitoring service
 	staticFileMonitor := monitoringService.AddStaticFileMonitor(fileHandler)
 
@@ -98,14 +98,14 @@ func main() {
 			`))
 		}
 	})
-	
+
 	// Add a monitoring endpoint
 	http.HandleFunc("/monitoring", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
-		
+
 		// Get monitoring metrics
 		metrics := staticFileMonitor.GetMetrics()
-		
+
 		// Format the metrics in a user-friendly way
 		_, _ = w.Write([]byte(fmt.Sprintf(`
 			<!DOCTYPE html>
@@ -141,13 +141,13 @@ func main() {
 				<p><a href="/">Back to Home</a></p>
 			</body>
 			</html>
-		`, 
+		`,
 			metrics.FilesServed,
 			metrics.CacheHits,
 			metrics.CacheMisses,
-			metrics.CacheHitRatio * 100,
+			metrics.CacheHitRatio*100,
 			metrics.CompressedFiles,
-			metrics.CompressionRatio * 100,
+			metrics.CompressionRatio*100,
 			metrics.AverageServeTime.String(),
 			formatBytes(metrics.CacheSize),
 			metrics.CacheItemCount,
@@ -157,34 +157,34 @@ func main() {
 	// Add a stats endpoint
 	http.HandleFunc("/stats", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		
+
 		// Get memory stats
 		var memStats runtime.MemStats
 		runtime.ReadMemStats(&memStats)
-		
+
 		// Get file handler stats
 		fileStats := fileHandler.GetStats()
-		
+
 		// Get monitoring metrics
 		monitoringMetrics := staticFileMonitor.GetMetrics()
-		
+
 		// Create response
 		response := map[string]interface{}{
-			"heapAlloc": float64(memStats.HeapAlloc) / 1024 / 1024,
-			"heapObjects": memStats.HeapObjects,
+			"heapAlloc":     float64(memStats.HeapAlloc) / 1024 / 1024,
+			"heapObjects":   memStats.HeapObjects,
 			"gcCPUFraction": memStats.GCCPUFraction,
-			"filesServed": fileStats.FilesServed,
-			"cacheHits": fileStats.CacheHits,
-			"cacheMisses": fileStats.CacheMisses,
+			"filesServed":   fileStats.FilesServed,
+			"cacheHits":     fileStats.CacheHits,
+			"cacheMisses":   fileStats.CacheMisses,
 			"monitoring": map[string]interface{}{
-				"cacheHitRatio": monitoringMetrics.CacheHitRatio,
-				"compressionRatio": monitoringMetrics.CompressionRatio,
+				"cacheHitRatio":      monitoringMetrics.CacheHitRatio,
+				"compressionRatio":   monitoringMetrics.CompressionRatio,
 				"averageServeTimeMs": monitoringMetrics.AverageServeTime.Milliseconds(),
-				"cacheSize": monitoringMetrics.CacheSize,
-				"cacheItemCount": monitoringMetrics.CacheItemCount,
+				"cacheSize":          monitoringMetrics.CacheSize,
+				"cacheItemCount":     monitoringMetrics.CacheItemCount,
 			},
 		}
-				// Encode response
+		// Encode response
 		if err := json.NewEncoder(w).Encode(response); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return

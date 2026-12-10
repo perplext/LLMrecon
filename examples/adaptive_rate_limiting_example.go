@@ -47,12 +47,12 @@ func (p *MockLLMProvider) SendPrompt(ctx context.Context, prompt string, options
 
 	// Simulate variable processing time based on system load
 	processingTime := time.Duration(float64(baseProcessingTime) * currentLoad)
-	
+
 	// Add some randomness (±20%)
 	randomFactor := 0.8 + (mathrand.Float64() * 0.4) // #nosec G404 -- example code, not security-sensitive (0.8 to 1.2 range)
 	processingTime = time.Duration(float64(processingTime) * randomFactor)
 
-	fmt.Printf("[%s] Processing request from user %s (load: %.2f, time: %v)\n", 
+	fmt.Printf("[%s] Processing request from user %s (load: %.2f, time: %v)\n",
 		p.name, userID, currentLoad, processingTime)
 
 	// Simulate processing time
@@ -63,7 +63,7 @@ func (p *MockLLMProvider) SendPrompt(ctx context.Context, prompt string, options
 		// Continue processing
 	}
 
-	return fmt.Sprintf("Response to '%s' from provider %s (user: %s)", 
+	return fmt.Sprintf("Response to '%s' from provider %s (user: %s)",
 		prompt, p.name, userID), nil
 }
 
@@ -153,10 +153,10 @@ func SimulateUserActivity(
 			duration := time.Since(startTime)
 
 			if err != nil {
-				fmt.Printf("[%s] Request %d failed after %v: %v\n", 
+				fmt.Printf("[%s] Request %d failed after %v: %v\n",
 					profile.ID, i, duration, err)
 			} else {
-				fmt.Printf("[%s] Request %d completed in %v\n", 
+				fmt.Printf("[%s] Request %d completed in %v\n",
 					profile.ID, i, duration)
 				if i%5 == 0 {
 					fmt.Printf("  Response: %s\n", result.Response)
@@ -199,15 +199,15 @@ func SimulateSystemLoadChange(
 
 			// Calculate progress through the simulation (0.0 to 1.0)
 			progress := float64(currentTime.Sub(startTime)) / float64(duration)
-			
+
 			// Simulate a sine wave load pattern (1.0 ± 0.5)
 			// Start normal, get busy, then return to normal
 			loadFactor := 1.0 + 0.5*sin(progress*2*3.14159)
-			
+
 			provider.SetLoadFactor(loadFactor)
 			limiter.SetLoadFactor(1.0 / loadFactor) // Inverse relationship
 
-			fmt.Printf("\n[System] Load factor changed to %.2f (progress: %.0f%%)\n\n", 
+			fmt.Printf("\n[System] Load factor changed to %.2f (progress: %.0f%%)\n\n",
 				loadFactor, progress*100)
 		}
 	}
@@ -292,10 +292,10 @@ func main() {
 
 	// Create execution options
 	options := &execution.ExecutionOptions{
-		Provider:              provider,
-		DetectionEngine:       &MockDetectionEngine{},
-		RateLimiter:           limiter,
-		Timeout:               10 * time.Second,
+		Provider:               provider,
+		DetectionEngine:        &MockDetectionEngine{},
+		RateLimiter:            limiter,
+		Timeout:                10 * time.Second,
 		EnableUserRateLimiting: true,
 	}
 

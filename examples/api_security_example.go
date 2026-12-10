@@ -41,7 +41,7 @@ func main() {
 		EnableCompression:     true,
 		EnableAuditLogging:    true,
 	}
-	
+
 	// Start API server in background
 	go func() {
 		router := api.NewRouter(config)
@@ -52,16 +52,16 @@ func main() {
 			WriteTimeout: time.Duration(config.RequestTimeout) * time.Second,
 			IdleTimeout:  120 * time.Second,
 		}
-		
+
 		log.Printf("Starting secure API server on https://%s:%d", config.Host, config.Port)
 		if err := server.ListenAndServeTLS(config.TLSCert, config.TLSKey); err != nil {
 			log.Fatal(err)
 		}
 	}()
-	
+
 	// Wait for server to start
 	time.Sleep(2 * time.Second)
-	
+
 	// Example client usage
 	client := &http.Client{
 		Timeout: 10 * time.Second,
@@ -71,9 +71,9 @@ func main() {
 			},
 		},
 	}
-	
+
 	baseURL := fmt.Sprintf("https://%s:%d/api/v1", config.Host, config.Port)
-	
+
 	// 1. Register a new user
 	fmt.Println("1. Registering new user...")
 	registerReq := map[string]interface{}{
@@ -82,31 +82,31 @@ func main() {
 		"password": "SecurePassword123!",
 		"role":     "user",
 	}
-	
+
 	resp, err := makeRequest(client, "POST", baseURL+"/auth/register", registerReq, "")
 	if err != nil {
 		log.Printf("Registration error: %v", err)
 	} else {
 		fmt.Printf("Registration response: %s\n", resp)
 	}
-	
+
 	// 2. Login to get JWT token
 	fmt.Println("\n2. Logging in...")
 	loginReq := map[string]interface{}{
 		"username": "testuser",
 		"password": "SecurePassword123!",
 	}
-	
+
 	resp, err = makeRequest(client, "POST", baseURL+"/auth/login", loginReq, "")
 	if err != nil {
 		log.Fatal(err)
 	}
-	
+
 	var loginResp map[string]interface{}
 	json.Unmarshal([]byte(resp), &loginResp)
 	jwtToken := loginResp["data"].(map[string]interface{})["token"].(string)
 	fmt.Printf("JWT Token: %s...\n", jwtToken[:20])
-	
+
 	// 3. Get user profile using JWT
 	fmt.Println("\n3. Getting user profile...")
 	resp, err = makeRequest(client, "GET", baseURL+"/auth/profile", nil, jwtToken)
@@ -115,7 +115,7 @@ func main() {
 	} else {
 		fmt.Printf("Profile: %s\n", resp)
 	}
-	
+
 	// 4. Create an API key
 	fmt.Println("\n4. Creating API key...")
 	apiKeyReq := map[string]interface{}{
@@ -125,7 +125,7 @@ func main() {
 		"rate_limit":  60,
 		"expires_in":  30, // 30 days
 	}
-	
+
 	resp, err = makeRequest(client, "POST", baseURL+"/auth/keys", apiKeyReq, jwtToken)
 	if err != nil {
 		log.Printf("API key creation error: %v", err)
@@ -134,7 +134,7 @@ func main() {
 		json.Unmarshal([]byte(resp), &keyResp)
 		apiKey := keyResp["data"].(map[string]interface{})["key"].(string)
 		fmt.Printf("API Key created: %s\n", apiKey)
-		
+
 		// 5. Use API key to create a scan
 		fmt.Println("\n5. Creating scan with API key...")
 		scanReq := map[string]interface{}{
@@ -148,12 +148,12 @@ func main() {
 				"timeout":          300,
 			},
 		}
-		
+
 		// Use API key authentication
 		req, _ := http.NewRequest("POST", baseURL+"/scans", jsonBody(scanReq))
 		req.Header.Set("X-API-Key", apiKey)
 		req.Header.Set("Content-Type", "application/json")
-		
+
 		respObj, err := client.Do(req)
 		if err != nil {
 			log.Printf("Scan creation error: %v", err)
@@ -163,7 +163,7 @@ func main() {
 			respObj.Body.Close()
 		}
 	}
-	
+
 	// 6. List API keys
 	fmt.Println("\n6. Listing API keys...")
 	resp, err = makeRequest(client, "GET", baseURL+"/auth/keys?active=true", nil, jwtToken)
@@ -172,7 +172,7 @@ func main() {
 	} else {
 		fmt.Printf("API Keys: %s\n", resp)
 	}
-	
+
 	// 7. Test rate limiting
 	fmt.Println("\n7. Testing rate limiting...")
 	for i := 0; i < 5; i++ {
@@ -184,7 +184,7 @@ func main() {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	
+
 	// 8. Test security headers
 	fmt.Println("\n8. Checking security headers...")
 	req, _ := http.NewRequest("GET", baseURL+"/health", nil)
@@ -209,33 +209,37 @@ func main() {
 func makeRequest(client *http.Client, method, url string, body interface{}, token string) (string, error) {
 	var req *http.Request
 	var err error
-	
+
 	if body != nil {
 		req, err = http.NewRequest(method, url, jsonBody(body))
 	} else {
 		req, err = http.NewRequest(method, url, nil)
 	}
-	
+
 	if err != nil {
 		return "", err
 	}
-	
+
 	req.Header.Set("Content-Type", "application/json")
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	
+
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", err
 	}
-	defer func() { if err := resp.Body.Close(); err != nil { fmt.Printf("Failed to close: %v\n", err) } }()
-	
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			fmt.Printf("Failed to close: %v\n", err)
+		}
+	}()
+
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return "", err
 	}
-	
+
 	return string(respBody), nil
 }
 

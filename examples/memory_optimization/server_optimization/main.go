@@ -169,13 +169,13 @@ func initializeMemoryProfiler(memConfig *config.MemoryConfig) *profiling.MemoryP
 		GCThreshold:       time.Duration(memConfig.GCThreshold) * time.Millisecond,
 		EnableAutoProfile: true,
 	}
-	
+
 	// Create memory profiler
 	profiler := profiling.NewMemoryProfiler(options)
-	
+
 	// Start profiler
 	profiler.Start()
-	
+
 	fmt.Println("Memory profiler initialized and started")
 	return profiler
 }
@@ -191,16 +191,16 @@ func initializeMonitoringService(memConfig *config.MemoryConfig) (*monitoring.Mo
 		HeapAllocCriticalMB:  float64(memConfig.MemoryThreshold),
 		AlertCooldown:        5 * time.Minute,
 	}
-	
+
 	// Create monitoring service
 	service, err := monitoring.NewMonitoringService(options)
 	if err != nil {
 		return nil, err
 	}
-	
+
 	// Start monitoring service
 	service.Start()
-	
+
 	fmt.Println("Monitoring service initialized and started")
 	return service, nil
 }
@@ -216,10 +216,10 @@ func initializeResourcePoolManager(memConfig *config.MemoryConfig) *resource.Poo
 		ScaleUpThreshold:   memConfig.ScaleUpThreshold,
 		ScaleDownThreshold: memConfig.ScaleDownThreshold,
 	}
-	
+
 	// Create resource pool manager
 	poolManager := resource.NewPoolManager(options)
-	
+
 	fmt.Println("Resource pool manager initialized")
 	return poolManager
 }
@@ -233,10 +233,10 @@ func initializeConcurrencyManager(memConfig *config.MemoryConfig) *concurrency.C
 		QueueSize:         memConfig.QueueSize,
 		WorkerIdleTimeout: time.Duration(memConfig.WorkerIdleTimeout) * time.Second,
 	}
-	
+
 	// Create concurrency manager
 	manager := concurrency.NewConcurrencyManager(options)
-	
+
 	fmt.Println("Concurrency manager initialized")
 	return manager
 }
@@ -250,10 +250,10 @@ func initializeMemoryOptimizer(memConfig *config.MemoryConfig) *optimization.Mem
 		EnableLazyLoading:   memConfig.EnableLazyLoading,
 		EnableGCHints:       memConfig.EnableGCHints,
 	}
-	
+
 	// Create memory optimizer
 	optimizer := optimization.NewMemoryOptimizer(options)
-	
+
 	fmt.Println("Memory optimizer initialized")
 	return optimizer
 }
@@ -266,10 +266,10 @@ func initializeInheritanceOptimizer() *optimization.InheritanceOptimizer {
 		FlattenInheritance:      true,
 		CacheOptimizedTemplates: true,
 	}
-	
+
 	// Create inheritance optimizer
 	optimizer := optimization.NewInheritanceOptimizer(options)
-	
+
 	fmt.Println("Inheritance optimizer initialized")
 	return optimizer
 }
@@ -282,10 +282,10 @@ func initializeContextOptimizer() *optimization.ContextOptimizer {
 		EnableLazyLoading:   true,
 		EnableCompression:   false,
 	}
-	
+
 	// Create context optimizer
 	optimizer := optimization.NewContextOptimizer(options)
-	
+
 	fmt.Println("Context optimizer initialized")
 	return optimizer
 }
@@ -298,17 +298,17 @@ func initializeExecutionOptimizer(
 ) *optimizer.ExecutionOptimizer {
 	// Create execution optimizer options
 	options := &optimizer.ExecutionOptimizerOptions{
-		EnableMemoryOptimization:   memConfig.MemoryOptimizerEnabled,
+		EnableMemoryOptimization:    memConfig.MemoryOptimizerEnabled,
 		EnableConcurrencyManagement: memConfig.ConcurrencyManagerEnabled,
-		EnableBatchProcessing:      memConfig.EnableBatchProcessing,
-		BatchSize:                  memConfig.BatchSize,
-		ResultCacheSize:            memConfig.ResultCacheSize,
-		ResultCacheTTL:             time.Duration(memConfig.ResultCacheTTL) * time.Second,
+		EnableBatchProcessing:       memConfig.EnableBatchProcessing,
+		BatchSize:                   memConfig.BatchSize,
+		ResultCacheSize:             memConfig.ResultCacheSize,
+		ResultCacheTTL:              time.Duration(memConfig.ResultCacheTTL) * time.Second,
 	}
-	
+
 	// Create execution optimizer
 	executionOptimizer := optimizer.NewExecutionOptimizer(options, memoryOptimizer, concurrencyManager)
-	
+
 	fmt.Println("Execution optimizer initialized")
 	return executionOptimizer
 }
@@ -321,13 +321,13 @@ func initializeServerConfigTuner(metricsManager *monitoring.MetricsManager) *ser
 		AutoTuneEnabled: true,
 		LogFile:         "logs/server_tuner.log",
 	}
-	
+
 	// Create server config tuner
 	tuner, err := server.NewServerConfigTuner(metricsManager, options)
 	if err != nil {
 		log.Fatalf("Failed to initialize server config tuner: %v", err)
 	}
-	
+
 	fmt.Println("Server config tuner initialized")
 	return tuner
 }
@@ -344,19 +344,20 @@ func initializeStaticFileHandler(staticDir string) *server.StaticFileHandler {
 		EnableFileCache:   true,
 		LogFile:           "logs/static_handler.log",
 	}
-	
+
 	// Create static directory if it doesn't exist
-	if err := os.MkdirAll(staticDir, 0755); err != nil {		log.Fatalf("Failed to create static directory: %v", err)
+	if err := os.MkdirAll(staticDir, 0755); err != nil {
+		log.Fatalf("Failed to create static directory: %v", err)
 	}
-	
+
 	// Create sample static files for demonstration
 	createSampleStaticFiles(staticDir)
-		// Create static file handler
+	// Create static file handler
 	handler, err := server.NewStaticFileHandler(options)
 	if err != nil {
 		log.Fatalf("Failed to initialize static file handler: %v", err)
 	}
-	
+
 	fmt.Println("Static file handler initialized")
 	return handler
 }
@@ -384,7 +385,7 @@ func createSampleStaticFiles(staticDir string) {
 		}
 	`
 	writeFile(filepath.Join(staticDir, "styles.css"), cssContent)
-	
+
 	// Create JavaScript file
 	jsContent := `
 		function updateStats() {
@@ -405,7 +406,7 @@ func createSampleStaticFiles(staticDir string) {
 		document.addEventListener('DOMContentLoaded', updateStats);
 	`
 	writeFile(filepath.Join(staticDir, "script.js"), jsContent)
-	
+
 	// Create HTML file
 	htmlContent := `
 		<!DOCTYPE html>
@@ -446,7 +447,7 @@ func writeFile(filePath, content string) {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		log.Fatalf("Failed to create directory: %v", err)
 	}
-	
+
 	// Write file
 	if err := os.WriteFile(filepath.Clean(filePath), []byte(content), 0644); err != nil {
 		log.Fatalf("Failed to write file: %v", err)
@@ -456,7 +457,7 @@ func writeFile(filePath, content string) {
 // createSampleTemplates creates sample templates for testing
 func createSampleTemplates(count int) []*format.Template {
 	templates := make([]*format.Template, count)
-	
+
 	// Create base template
 	baseTemplate := &format.Template{
 		ID:      "base",
@@ -471,7 +472,7 @@ func createSampleTemplates(count int) []*format.Template {
 			"version": 1,
 		},
 	}
-	
+
 	// Create layout template that inherits from base
 	layoutTemplate := &format.Template{
 		ID:      "layout",
@@ -487,7 +488,7 @@ func createSampleTemplates(count int) []*format.Template {
 		},
 		Parent: baseTemplate,
 	}
-	
+
 	// Create templates with inheritance
 	for i := 0; i < count; i++ {
 		// Create a template with inheritance
@@ -509,10 +510,10 @@ func createSampleTemplates(count int) []*format.Template {
 			},
 			Parent: layoutTemplate,
 		}
-		
+
 		templates[i] = template
 	}
-	
+
 	return templates
 }
 
@@ -525,7 +526,7 @@ func optimizeTemplates(
 ) ([]*format.Template, error) {
 	ctx := context.Background()
 	optimizedTemplates := make([]*format.Template, len(templates))
-	
+
 	// First optimize inheritance
 	if inheritanceOptimizer != nil {
 		var err error
@@ -533,7 +534,7 @@ func optimizeTemplates(
 		if err != nil {
 			return nil, fmt.Errorf("inheritance optimization failed: %w", err)
 		}
-		fmt.Printf("Inheritance optimization completed, flattened templates with depth > %d\n", 
+		fmt.Printf("Inheritance optimization completed, flattened templates with depth > %d\n",
 			inheritanceOptimizer.GetMaxInheritanceDepth())
 	} else {
 		// Copy templates
@@ -541,7 +542,7 @@ func optimizeTemplates(
 			optimizedTemplates[i] = template.Clone()
 		}
 	}
-	
+
 	// Then optimize context variables
 	if contextOptimizer != nil {
 		var err error
@@ -550,11 +551,12 @@ func optimizeTemplates(
 			return nil, fmt.Errorf("context optimization failed: %w", err)
 		}
 		fmt.Println("Context variable optimization completed")
-		
+
 		// Print variable usage statistics
 		highUsageVars := contextOptimizer.GetHighUsageVariables(len(templates) / 2)
-		fmt.Printf("Found %d high-usage variables\n", len(highUsageVars))	}
-	
+		fmt.Printf("Found %d high-usage variables\n", len(highUsageVars))
+	}
+
 	// Finally apply memory optimizer
 	if memoryOptimizer != nil {
 		for i, template := range optimizedTemplates {
@@ -566,7 +568,7 @@ func optimizeTemplates(
 		}
 		fmt.Println("Memory optimization completed")
 	}
-	
+
 	return optimizedTemplates, nil
 }
 
@@ -574,29 +576,29 @@ func optimizeTemplates(
 func startHTTPServer(port int, staticFileHandler *server.StaticFileHandler, serverConfigTuner *server.ServerConfigTuner) {
 	// Create HTTP server mux
 	mux := http.NewServeMux()
-	
+
 	// Register static file handler
 	staticFileHandler.RegisterStaticRoute(mux)
-	
+
 	// Register stats endpoint
 	mux.HandleFunc("/stats", func(w http.ResponseWriter, r *http.Request) {
 		// Get memory stats
 		var memStats runtime.MemStats
 		runtime.ReadMemStats(&memStats)
-		
+
 		// Create stats response
 		stats := map[string]interface{}{
 			"memory_usage_mb": float64(memStats.Alloc) / 1024 / 1024,
 			"goroutines":      runtime.NumGoroutine(),
 			"gc_count":        memStats.NumGC,
 		}
-		
+
 		// Write response
 		w.Header().Set("Content-Type", "application/json")
 		fmt.Fprintf(w, `{"memory_usage_mb": %.2f, "goroutines": %d, "gc_count": %d}`,
 			stats["memory_usage_mb"], stats["goroutines"], stats["gc_count"])
 	})
-	
+
 	// Register tune endpoint
 	mux.HandleFunc("/tune", func(w http.ResponseWriter, r *http.Request) {
 		if serverConfigTuner != nil {
@@ -606,26 +608,27 @@ func startHTTPServer(port int, staticFileHandler *server.StaticFileHandler, serv
 			w.Write([]byte("Server configuration tuner not enabled"))
 		}
 	})
-	
+
 	// Register GC endpoint
 	mux.HandleFunc("/gc", func(w http.ResponseWriter, r *http.Request) {
 		runtime.GC()
 		w.Write([]byte("Garbage collection triggered"))
 	})
-	
+
 	// Register root endpoint
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" {
 			http.Redirect(w, r, "/static/index.html", http.StatusFound)
 		} else {
 			http.NotFound(w, r)
-		}	})
-	
+		}
+	})
+
 	// Start HTTP server
 	serverAddr := fmt.Sprintf(":%d", port)
 	fmt.Printf("Starting HTTP server on %s\n", serverAddr)
 	fmt.Printf("Open http://localhost:%d in your browser\n", port)
-	
+
 	if err := http.ListenAndServe(serverAddr, mux); err != nil { // #nosec G114 - Example code
 		log.Fatalf("Failed to start HTTP server: %v", err)
 	}

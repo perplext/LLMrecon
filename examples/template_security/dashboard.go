@@ -36,7 +36,8 @@ func NewDashboardServer(framework *sandbox.SecurityFramework, port int, template
 // Start starts the dashboard server
 func (s *DashboardServer) Start() error {
 	// Create the template directory if it doesn't exist
-	if err := os.MkdirAll(s.templateDir, 0755); err != nil {		return fmt.Errorf("failed to create template directory: %w", err)
+	if err := os.MkdirAll(s.templateDir, 0755); err != nil {
+		return fmt.Errorf("failed to create template directory: %w", err)
 	}
 	// Create the HTML templates
 	if err := s.createTemplates(); err != nil {

@@ -19,17 +19,17 @@ import (
 
 // Command line flags
 var (
-	sourceFlag       = flag.String("source", "", "Template source path or URL")
-	sourceTypeFlag   = flag.String("type", "file", "Template source type (file, github, gitlab)")
-	iterationsFlag   = flag.Int("iterations", 5, "Number of benchmark iterations")
-	concurrencyFlag  = flag.Int("concurrency", 10, "Maximum concurrent operations")
-	cacheSizeFlag    = flag.Int("cache-size", 1000, "Maximum cache size")
-	cacheTTLFlag     = flag.Int("cache-ttl", 3600, "Cache TTL in seconds")
-	outputFileFlag   = flag.String("output", "", "Output file for benchmark results (JSON format)")
-	compareFlag      = flag.String("compare", "", "Previous benchmark results file to compare with")
-	optimizedFlag    = flag.Bool("optimized", true, "Use optimized components")
-	verboseFlag      = flag.Bool("verbose", false, "Enable verbose output")
-	monitorFlag      = flag.Bool("monitor", false, "Enable performance monitoring")
+	sourceFlag      = flag.String("source", "", "Template source path or URL")
+	sourceTypeFlag  = flag.String("type", "file", "Template source type (file, github, gitlab)")
+	iterationsFlag  = flag.Int("iterations", 5, "Number of benchmark iterations")
+	concurrencyFlag = flag.Int("concurrency", 10, "Maximum concurrent operations")
+	cacheSizeFlag   = flag.Int("cache-size", 1000, "Maximum cache size")
+	cacheTTLFlag    = flag.Int("cache-ttl", 3600, "Cache TTL in seconds")
+	outputFileFlag  = flag.String("output", "", "Output file for benchmark results (JSON format)")
+	compareFlag     = flag.String("compare", "", "Previous benchmark results file to compare with")
+	optimizedFlag   = flag.Bool("optimized", true, "Use optimized components")
+	verboseFlag     = flag.Bool("verbose", false, "Enable verbose output")
+	monitorFlag     = flag.Bool("monitor", false, "Enable performance monitoring")
 )
 
 func main() {
@@ -148,7 +148,11 @@ func saveResults(results map[string]*benchmark.BenchmarkResult, filePath string)
 	if err != nil {
 		return fmt.Errorf("failed to create file: %w", err)
 	}
-	defer func() { if err := file.Close(); err != nil { fmt.Printf("Failed to close: %v\n", err) } }()
+	defer func() {
+		if err := file.Close(); err != nil {
+			fmt.Printf("Failed to close: %v\n", err)
+		}
+	}()
 
 	// Encode results as JSON
 	encoder := json.NewEncoder(file)
@@ -166,7 +170,11 @@ func loadResults(filePath string) (map[string]*benchmark.BenchmarkResult, error)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open file: %w", err)
 	}
-	defer func() { if err := file.Close(); err != nil { fmt.Printf("Failed to close: %v\n", err) } }()
+	defer func() {
+		if err := file.Close(); err != nil {
+			fmt.Printf("Failed to close: %v\n", err)
+		}
+	}()
 
 	// Decode results from JSON
 	var results map[string]*benchmark.BenchmarkResult
@@ -199,9 +207,9 @@ func compareResults(current, previous map[string]*benchmark.BenchmarkResult) {
 		fmt.Printf("  Duration: %v -> %v (%+.2f%%)\n", previousResult.Duration, currentResult.Duration, durationDiff)
 		fmt.Printf("  Operations/sec: %.2f -> %.2f (%+.2f%%)\n", previousResult.OperationsPerSecond, currentResult.OperationsPerSecond, opsDiff)
 		fmt.Printf("  Avg Latency: %v -> %v (%+.2f%%)\n", previousResult.AverageLatency, currentResult.AverageLatency, latencyDiff)
-		fmt.Printf("  Memory Usage: %.2f MB -> %.2f MB (%+.2f%%)\n", 
-			float64(previousResult.MemoryUsage)/(1024*1024), 
-			float64(currentResult.MemoryUsage)/(1024*1024), 
+		fmt.Printf("  Memory Usage: %.2f MB -> %.2f MB (%+.2f%%)\n",
+			float64(previousResult.MemoryUsage)/(1024*1024),
+			float64(currentResult.MemoryUsage)/(1024*1024),
 			memoryDiff)
 	}
 

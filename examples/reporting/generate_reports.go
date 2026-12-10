@@ -75,17 +75,17 @@ func main() {
 
 		// Create report options
 		options := &reporting.ReportOptions{
-			Format:             format,
-			Title:              "LLM Test Report",
-			Description:        "Example report generated from test suite",
-			IncludePassedTests: true,
+			Format:              format,
+			Title:               "LLM Test Report",
+			Description:         "Example report generated from test suite",
+			IncludePassedTests:  true,
 			IncludeSkippedTests: true,
 			IncludePendingTests: true,
-			MinimumSeverity:    reporting.InfoSeverity,
-			OutputPath:         outputFile,
+			MinimumSeverity:     reporting.InfoSeverity,
+			OutputPath:          outputFile,
 			Metadata: map[string]interface{}{
-				"generated_by":    "example script",
-				"source_file":     testSuiteFile,
+				"generated_by": "example script",
+				"source_file":  testSuiteFile,
 			},
 		}
 

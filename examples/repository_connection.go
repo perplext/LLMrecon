@@ -45,7 +45,7 @@ func main() {
 		fmt.Printf("Failed to list files: %v\n", err)
 	} else {
 		for _, file := range files {
-			fmt.Printf("- %s (Size: %d bytes, Last Modified: %s)\n", 
+			fmt.Printf("- %s (Size: %d bytes, Last Modified: %s)\n",
 				file.Path, file.Size, file.LastModified.Format(time.RFC3339))
 		}
 	}
@@ -83,8 +83,12 @@ func main() {
 				if err != nil {
 					fmt.Printf("Failed to get README.md: %v\n", err)
 				} else {
-					defer func() { if err := file.Close(); err != nil { fmt.Printf("Failed to close: %v\n", err) } }()
-					
+					defer func() {
+						if err := file.Close(); err != nil {
+							fmt.Printf("Failed to close: %v\n", err)
+						}
+					}()
+
 					// Read first 100 bytes
 					content := make([]byte, 100)
 					n, err := file.Read(content)
@@ -101,7 +105,7 @@ func main() {
 
 	// Example 3: Using the repository manager
 	fmt.Println("=== Example 3: Repository Manager ===")
-	
+
 	// Connect to all repositories
 	if err := manager.ConnectAll(ctx); err != nil {
 		fmt.Printf("Failed to connect to all repositories: %v\n", err)
@@ -136,7 +140,7 @@ func main() {
 		fmt.Println("=== Example 4: GitHub Repository ===")
 		githubConfig := repository.NewConfig(repository.GitHub, "github-repo", "https://github.com/perplext/LLMrecon")
 		githubConfig.Password = githubToken // Set token for authentication
-		
+
 		githubRepo, err := repository.Create(githubConfig)
 		if err != nil {
 			fmt.Printf("Failed to create GitHub repository: %v\n", err)
@@ -150,7 +154,7 @@ func main() {
 					fmt.Printf("Failed to connect to GitHub repository: %v\n", err)
 				} else {
 					defer githubRepo.Disconnect()
-					
+
 					// List files
 					fmt.Println("Files in GitHub repository:")
 					files, err := githubRepo.ListFiles(ctx, "*.go")

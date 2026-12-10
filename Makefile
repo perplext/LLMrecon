@@ -14,6 +14,8 @@ GOGET=$(GOCMD) get
 GOMOD=$(GOCMD) mod
 GOVET=$(GOCMD) vet
 GOLINT=golangci-lint
+# Keep in sync with .github/workflows/go-security.yml
+GOSEC_EXCLUDE=G201,G115,G302,G118,G122,G703,G705,G706
 
 # Build flags
 LDFLAGS=-ldflags "-X $(PKG).currentVersion=$(VERSION) -X $(PKG).buildDate=$(shell date -u +%Y-%m-%dT%H:%M:%SZ) -X $(PKG).gitCommit=$(shell git rev-parse --short HEAD 2>/dev/null)"
@@ -92,9 +94,18 @@ benchmark: ## Run benchmarks
 	$(GOTEST) -bench=. -benchmem ./...
 
 .PHONY: lint
-lint: ## Run linter
-	@echo "Running linter..."
-	$(GOLINT) run ./...
+lint: fmt-check vet ## Run the checks CI runs: gofmt, go vet, gosec, honesty lint
+	@if command -v gosec >/dev/null; then \
+		gosec -quiet -exclude=$(GOSEC_EXCLUDE) ./...; \
+	else \
+		echo "gosec not installed; skipping (go install github.com/securego/gosec/v2/cmd/gosec@latest)"; \
+	fi
+	python3 scripts/honesty_lint.py --base origin/main
+
+.PHONY: fmt-check
+fmt-check: ## Fail if any Go file needs gofmt (same check as CI)
+	@out=$$(gofmt -l src cmd examples); \
+	if [ -n "$$out" ]; then echo "Run 'make fmt'. Unformatted:"; echo "$$out"; exit 1; fi
 
 .PHONY: vet
 vet: ## Run go vet
@@ -103,8 +114,7 @@ vet: ## Run go vet
 
 .PHONY: fmt
 fmt: ## Format code
-	@echo "Formatting code..."
-	$(GOCMD) fmt ./...
+	gofmt -w src cmd examples
 
 .PHONY: clean
 clean: ## Clean build artifacts

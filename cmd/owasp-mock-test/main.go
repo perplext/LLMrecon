@@ -20,10 +20,10 @@ func main() {
 	modePtr := flag.String("mode", "all", "Test mode: all, vulnerability, provider")
 	vulnPtr := flag.String("vulnerability", "", "Vulnerability type to test (required for vulnerability mode)")
 	providerPtr := flag.String("provider", "", "Provider type to test (required for provider mode)")
-	
+
 	// Parse command-line flags
 	flag.Parse()
-	
+
 	// Validate flags
 	switch *modePtr {
 	case "all":
@@ -36,7 +36,7 @@ func main() {
 			printUsage()
 			os.Exit(1)
 		}
-		
+
 		// Convert string to vulnerability type
 		vulnerabilityType := parseVulnerabilityType(*vulnPtr)
 		if vulnerabilityType == "" {
@@ -44,7 +44,7 @@ func main() {
 			printVulnerabilityTypes()
 			os.Exit(1)
 		}
-		
+
 		// Run vulnerability test
 		examples.RunCustomVulnerabilityTest(types.VulnerabilityType(vulnerabilityType))
 	case "provider":
@@ -54,7 +54,7 @@ func main() {
 			printUsage()
 			os.Exit(1)
 		}
-		
+
 		// Convert string to provider type
 		providerType := parseProviderType(*providerPtr)
 		if providerType == "" {
@@ -62,7 +62,7 @@ func main() {
 			printProviderTypes()
 			os.Exit(1)
 		}
-		
+
 		// Run provider test
 		examples.RunCustomProviderTest(providerType)
 	default:

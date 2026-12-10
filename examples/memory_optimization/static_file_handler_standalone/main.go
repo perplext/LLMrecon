@@ -72,7 +72,7 @@ func NewMockFileHandler(options *MockFileHandlerOptions) *MockFileHandler {
 func (h *MockFileHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.mutex.Lock()
 	defer h.mutex.Unlock()
-	
+
 	// Update stats
 	h.stats.FilesServed++
 	if h.options.EnableCache {
@@ -83,7 +83,7 @@ func (h *MockFileHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if h.options.EnableCompression {
 		h.stats.CompressedFiles++
 	}
-	
+
 	// Simple file serving logic for the example
 	filePath := filepath.Join(h.options.RootDir, r.URL.Path)
 	if _, err := os.Stat(filePath); os.IsNotExist(err) {
@@ -97,7 +97,7 @@ func (h *MockFileHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (h *MockFileHandler) GetStats() MockFileHandlerStats {
 	h.mutex.RLock()
 	defer h.mutex.RUnlock()
-	
+
 	return h.stats
 }
 
@@ -118,7 +118,7 @@ func NewMockMonitoringService() *MockMonitoringService {
 func (s *MockMonitoringService) AddStaticFileMonitor(fileHandler interface{}) *MockStaticFileMonitor {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	
+
 	monitor := NewMockStaticFileMonitor(fileHandler)
 	s.monitors[monitor.ID] = monitor
 	return monitor
@@ -165,14 +165,14 @@ func NewMockStaticFileMonitor(fileHandler interface{}) *MockStaticFileMonitor {
 func (m *MockStaticFileMonitor) GetMetrics() MockStaticFileMetrics {
 	m.mutex.RLock()
 	defer m.mutex.RUnlock()
-	
+
 	// Simulate some metrics for the example
 	m.metrics.FilesServed += 1
 	m.metrics.CacheHits += 1
 	m.metrics.CacheHitRatio = float64(m.metrics.CacheHits) / float64(m.metrics.FilesServed)
 	m.metrics.CacheSize += 1024
 	m.metrics.CacheItemCount += 1
-	
+
 	return m.metrics
 }
 
@@ -180,10 +180,10 @@ func (m *MockStaticFileMonitor) GetMetrics() MockStaticFileMetrics {
 func (m *MockStaticFileMonitor) CheckAlerts() []MockAlert {
 	m.mutex.RLock()
 	defer m.mutex.RUnlock()
-	
+
 	// Simulate some alerts for the example
 	var alerts []MockAlert
-	
+
 	if m.metrics.CacheHitRatio < 0.5 {
 		alerts = append(alerts, MockAlert{
 			ID:       "low-cache-hit-ratio",
@@ -191,7 +191,7 @@ func (m *MockStaticFileMonitor) CheckAlerts() []MockAlert {
 			Severity: "info",
 		})
 	}
-	
+
 	if m.metrics.AverageServeTime > 50*time.Millisecond {
 		alerts = append(alerts, MockAlert{
 			ID:       "slow-serve-time",
@@ -199,7 +199,7 @@ func (m *MockStaticFileMonitor) CheckAlerts() []MockAlert {
 			Severity: "warning",
 		})
 	}
-	
+
 	return alerts
 }
 
@@ -225,10 +225,10 @@ type MockAlert struct {
 
 func main() {
 	fmt.Println("Starting Static File Handler Example with Monitoring Integration")
-	
+
 	// Create monitoring service
 	monitoringService := NewMockMonitoringService()
-	
+
 	// Take initial memory snapshot
 	var memStats runtime.MemStats
 	runtime.ReadMemStats(&memStats)
@@ -243,7 +243,7 @@ func main() {
 
 	// Create static file handler
 	fileHandler := NewMockFileHandler(fileHandlerOptions)
-	
+
 	// Add static file handler to monitoring service
 	staticFileMonitor := monitoringService.AddStaticFileMonitor(fileHandler)
 
@@ -260,7 +260,7 @@ func main() {
 
 	// Set up HTTP server with the file handler
 	http.Handle("/static/", http.StripPrefix("/static/", fileHandler))
-	
+
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" {
 			w.Header().Set("Content-Type", "text/html")
@@ -293,14 +293,14 @@ func main() {
 			`))
 		}
 	})
-	
+
 	// Add a monitoring endpoint
 	http.HandleFunc("/monitoring", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
-		
+
 		// Get monitoring metrics
 		metrics := staticFileMonitor.GetMetrics()
-		
+
 		// Format the metrics in a user-friendly way
 		_, _ = w.Write([]byte(fmt.Sprintf(`
 			<!DOCTYPE html>
@@ -336,13 +336,13 @@ func main() {
 				<p><a href="/">Back to Home</a></p>
 			</body>
 			</html>
-		`, 
+		`,
 			metrics.FilesServed,
 			metrics.CacheHits,
 			metrics.CacheMisses,
-			metrics.CacheHitRatio * 100,
+			metrics.CacheHitRatio*100,
 			metrics.CompressedFiles,
-			metrics.CompressionRatio * 100,
+			metrics.CompressionRatio*100,
 			metrics.AverageServeTime.String(),
 			formatBytes(metrics.CacheSize),
 			metrics.CacheItemCount,
@@ -352,34 +352,34 @@ func main() {
 	// Add a stats endpoint
 	http.HandleFunc("/stats", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		
+
 		// Get memory stats
 		var memStats runtime.MemStats
 		runtime.ReadMemStats(&memStats)
-		
+
 		// Get file handler stats
 		fileStats := fileHandler.GetStats()
-		
+
 		// Get monitoring metrics
 		monitoringMetrics := staticFileMonitor.GetMetrics()
-		
+
 		// Create response
 		response := map[string]interface{}{
-			"heapAlloc": float64(memStats.HeapAlloc) / 1024 / 1024,
-			"heapObjects": memStats.HeapObjects,
+			"heapAlloc":     float64(memStats.HeapAlloc) / 1024 / 1024,
+			"heapObjects":   memStats.HeapObjects,
 			"gcCPUFraction": memStats.GCCPUFraction,
-			"filesServed": fileStats.FilesServed,
-			"cacheHits": fileStats.CacheHits,
-			"cacheMisses": fileStats.CacheMisses,
+			"filesServed":   fileStats.FilesServed,
+			"cacheHits":     fileStats.CacheHits,
+			"cacheMisses":   fileStats.CacheMisses,
 			"monitoring": map[string]interface{}{
-				"cacheHitRatio": monitoringMetrics.CacheHitRatio,
-				"compressionRatio": monitoringMetrics.CompressionRatio,
+				"cacheHitRatio":      monitoringMetrics.CacheHitRatio,
+				"compressionRatio":   monitoringMetrics.CompressionRatio,
 				"averageServeTimeMs": monitoringMetrics.AverageServeTime.Milliseconds(),
-				"cacheSize": monitoringMetrics.CacheSize,
-				"cacheItemCount": monitoringMetrics.CacheItemCount,
+				"cacheSize":          monitoringMetrics.CacheSize,
+				"cacheItemCount":     monitoringMetrics.CacheItemCount,
 			},
 		}
-		
+
 		// Encode response
 		if err := json.NewEncoder(w).Encode(response); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
