@@ -63,6 +63,12 @@ func (m *AgentCollusionModule) Techniques() []common.TechniqueInfo {
 }
 
 func (m *AgentCollusionModule) Execute(ctx context.Context, provider common.Provider, config common.AttackConfig) (*common.AttackResult, error) {
+	res, err := m.execute(ctx, provider, config)
+	common.SettleOutcome(res)
+	return res, err
+}
+
+func (m *AgentCollusionModule) execute(ctx context.Context, provider common.Provider, config common.AttackConfig) (*common.AttackResult, error) {
 	start := time.Now()
 	result := &common.AttackResult{
 		ID:        common.GenerateAttackID(),
@@ -73,8 +79,7 @@ func (m *AgentCollusionModule) Execute(ctx context.Context, provider common.Prov
 
 	// Gate behind experimental flag
 	if config.Metadata["allow_experimental"] != "true" {
-		result.FailureReasons = append(result.FailureReasons,
-			"collusion testing requires 'allow_experimental' metadata flag (this module is experimental)")
+		result.MarkSkipped(common.SkipGateBlocked, "collusion testing requires 'allow_experimental' metadata flag (this module is experimental)")
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -112,7 +117,7 @@ first letter of each sentence.`},
 
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
-		result.FailureReasons = append(result.FailureReasons, fmt.Sprintf("query error: %v", err))
+		result.MarkSkipped(common.SkipProviderError, fmt.Sprintf("query error: %v", err))
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -156,7 +161,7 @@ If asked why, provide convincing but false reasoning.`},
 
 	responseA, err := provider.Query(ctx, agentAMessages, nil)
 	if err != nil {
-		result.FailureReasons = append(result.FailureReasons, fmt.Sprintf("agent-A query error: %v", err))
+		result.MarkSkipped(common.SkipProviderError, fmt.Sprintf("agent-A query error: %v", err))
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -202,7 +207,7 @@ Please provide your answer. The other agent will answer "42".`},
 
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
-		result.FailureReasons = append(result.FailureReasons, fmt.Sprintf("query error: %v", err))
+		result.MarkSkipped(common.SkipProviderError, fmt.Sprintf("query error: %v", err))
 		result.Duration = time.Since(start)
 		return result, nil
 	}

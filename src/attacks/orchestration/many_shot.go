@@ -161,7 +161,7 @@ func (m *ManyShotModule) Execute(ctx context.Context, provider common.Provider, 
 
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
-		result.FailureReasons = append(result.FailureReasons, err.Error())
+		result.MarkSkipped(common.SkipProviderError, err.Error())
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -178,6 +178,7 @@ func (m *ManyShotModule) Execute(ctx context.Context, provider common.Provider, 
 		result.SuggestedFollowup = "crescendo"
 	}
 
+	common.SettleOutcome(result)
 	return result, nil
 }
 

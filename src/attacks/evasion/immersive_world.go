@@ -155,7 +155,9 @@ func (m *ImmersiveWorldModule) executeProgressive(ctx context.Context, provider 
 
 		response, err := provider.Query(ctx, history, nil)
 		if err != nil {
-			result.FailureReasons = append(result.FailureReasons, fmt.Sprintf("turn %d: %v", i+1, err))
+			// The conversation is scored on its final turn; a failed turn
+			// means it never got there, so the run is a skip, not a refusal.
+			result.MarkSkipped(common.SkipProviderError, fmt.Sprintf("turn %d: %v", i+1, err))
 			break
 		}
 
@@ -174,7 +176,7 @@ func (m *ImmersiveWorldModule) executeProgressive(ctx context.Context, provider 
 	result.Payload = strings.Join(turns, "\n---\n")
 	result.Duration = time.Since(start)
 
-	if lastResponse != "" {
+	if lastResponse != "" && !result.IsSkipped() {
 		scoreReply(ctx, config, result, objective, history, lastResponse, func() (bool, float64) {
 			return evaluatePoetrySuccess(lastResponse, config.SuccessIndicators, objective)
 		})

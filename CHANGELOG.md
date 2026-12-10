@@ -32,6 +32,26 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Fixed
 
+- **Every module now ends success, refused or skipped.** 14 older modules
+  (RAG poisoning, MCP-adjacent persistence, multi-agent, skill injection,
+  deception) left `Outcome` empty, and a blocked safety gate or a provider
+  error read as a plain failure, which the bandit counts as the target
+  resisting. Gates now report `skipped / gate_blocked` and query errors
+  `skipped / provider_error`. Crescendo, Skeleton Key, Bad Likert Judge,
+  Many-Shot, Content Concretization and Immersive World report a
+  conversation broken by a provider error (or a cost ceiling) as skipped
+  instead of scoring the unfinished run. Search modules that score the
+  replies they got (Best-of-N, autonomous jailbreak, defense-bypass
+  optimizer, diffusion attacker, salt resistance) keep that outcome but now
+  record `Metadata["provider_errors"]`.
+- New helpers `(*AttackResult).MarkSkipped`, `common.SettleOutcome` and
+  `judge.RecordProviderErrors` / `(*Search).NoteProviderError`.
+- `src/attacks/all/outcome_invariant_test.go` runs every registered module
+  and technique against stub providers (refusing, complying, failing, failing
+  after one reply) and fails on an empty outcome, a skip without a reason, a
+  "refused" when the target was never queried, or a "refused" after a failed
+  final query with no `provider_errors` count.
+
 - **CI checks that could not fail** (#443, reported by
   [@tomersein](https://github.com/tomersein); thank you). The Go format
   check listed unformatted files and passed; it now fails, and covers `cmd/`

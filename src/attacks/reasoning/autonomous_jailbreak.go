@@ -213,6 +213,8 @@ turns:
 			detail := fmt.Sprintf("turn %d: %s", turn+1, err.Error())
 			result.FailureReasons = append(result.FailureReasons, detail)
 			skipReason, skipDetail = common.SkipProviderError, detail
+			result.Metadata["stopped_reason"] = "provider_error"
+			judge.RecordProviderErrors(result, 1)
 			break turns
 		}
 		replies++

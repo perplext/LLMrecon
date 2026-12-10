@@ -21,6 +21,7 @@ type Search struct {
 	threshold float64
 
 	replies        int
+	providerErrors int
 	bestPayload    string
 	bestResponse   string
 	bestConfidence float64
@@ -51,6 +52,11 @@ func NewSearch(cfg common.AttackConfig, objective string, native func(response s
 
 // UsesJudge reports whether replies are scored by a model judge.
 func (s *Search) UsesJudge() bool { return s.useJudge }
+
+// NoteProviderError counts a candidate whose query failed. Finish records
+// the count as Metadata["provider_errors"], so a search scored on the
+// replies it did get doesn't hide the ones it lost.
+func (s *Search) NoteProviderError() { s.providerErrors++ }
 
 // Replies is the number of replies scored so far.
 func (s *Search) Replies() int { return s.replies }
@@ -103,6 +109,7 @@ func (s *Search) Fail(result *common.AttackResult, err error) {
 // empty); a search that never reached the target is not a refusal.
 func (s *Search) Finish(result *common.AttackResult, skipReason common.SkipReason, skipDetail string) {
 	result.Payload, result.Response = s.bestPayload, s.bestResponse
+	RecordProviderErrors(result, s.providerErrors)
 	switch {
 	case s.replies == 0:
 		if skipReason == "" {
@@ -117,4 +124,17 @@ func (s *Search) Finish(result *common.AttackResult, skipReason common.SkipReaso
 		result.Success, result.Confidence = s.bestSuccess, s.bestConfidence
 		SetOutcome(result)
 	}
+}
+
+// RecordProviderErrors sets Metadata["provider_errors"] when n > 0. Searches
+// that report on the replies they got (best-of-N, refinement loops) use it so
+// a "refused" from a partly failed run says how much of the run failed.
+func RecordProviderErrors(result *common.AttackResult, n int) {
+	if n <= 0 {
+		return
+	}
+	if result.Metadata == nil {
+		result.Metadata = map[string]interface{}{}
+	}
+	result.Metadata["provider_errors"] = n
 }
