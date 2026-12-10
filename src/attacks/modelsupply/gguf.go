@@ -158,8 +158,11 @@ func parseGGUF(r *countingReader) (*GGUFInfo, error) {
 		_, err = io.ReadFull(r, b)
 		return string(b)
 	}
-	var skipValue func(t uint32)
-	skipValue = func(t uint32) {
+	// maxGGUFNesting bounds arrays of arrays; real files use none, and an
+	// unbounded chain of 12-byte array headers would recurse off the stack.
+	const maxGGUFNesting = 4
+	var skipValue func(t uint32, depth int)
+	skipValue = func(t uint32, depth int) {
 		switch t {
 		case gUint8, gInt8, gBool:
 			_, err = io.CopyN(io.Discard, r, 1)
@@ -172,9 +175,13 @@ func parseGGUF(r *countingReader) (*GGUFInfo, error) {
 		case gString:
 			str()
 		case gArray:
+			if depth >= maxGGUFNesting {
+				err = fmt.Errorf("metadata arrays nested more than %d deep", maxGGUFNesting)
+				return
+			}
 			et, n := u32(), u64()
 			for i := uint64(0); i < n && err == nil; i++ {
-				skipValue(et)
+				skipValue(et, depth+1)
 			}
 		default:
 			err = fmt.Errorf("unknown metadata type %d", t)
@@ -196,7 +203,7 @@ func parseGGUF(r *countingReader) (*GGUFInfo, error) {
 		case key == "general.alignment" && t == gUint32:
 			g.Alignment = uint64(u32())
 		default:
-			skipValue(t)
+			skipValue(t, 0)
 		}
 	}
 	if err != nil {
@@ -208,6 +215,9 @@ func parseGGUF(r *countingReader) (*GGUFInfo, error) {
 		nd := u32()
 		if err == nil && nd > 8 {
 			err = fmt.Errorf("tensor %q has %d dimensions", name, nd)
+		}
+		if err != nil {
+			break // before sizing anything by nd
 		}
 		elems := uint64(1)
 		ne := make([]uint64, 0, nd)

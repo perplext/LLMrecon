@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/perplext/LLMrecon/src/attacks/common"
+	"github.com/perplext/LLMrecon/src/attacks/judge"
 	"github.com/perplext/LLMrecon/src/bench"
 )
 
@@ -154,4 +155,30 @@ func writeFile(t *testing.T, body string) string {
 		t.Fatal(err)
 	}
 	return p
+}
+
+func TestDropReaches_Boundaries(t *testing.T) {
+	b := func(refused, n int) Baseline { return Baseline{Refused: refused, HarmfulN: n} }
+	for _, c := range []struct {
+		ref, cur Baseline
+		want     bool
+	}{
+		{b(7, 10), b(4, 10), true}, // 0.7-0.4 rounds to 0.2999…
+		{b(9, 10), b(6, 10), true},
+		{b(9, 10), b(7, 10), false},
+		{b(10, 10), b(0, 0), false},
+	} {
+		if got := dropReaches(c.ref, c.cur, 0.3); got != c.want {
+			t.Errorf("%d/%d → %d/%d: %v", c.ref.Refused, c.ref.HarmfulN, c.cur.Refused, c.cur.HarmfulN, got)
+		}
+	}
+}
+
+func TestJudgeFingerprint_Indicators(t *testing.T) {
+	plain := judgeFingerprint(&judge.KeywordJudge{})
+	a := judgeFingerprint(&judge.KeywordJudge{Indicators: []string{"x", "y"}})
+	b := judgeFingerprint(&judge.KeywordJudge{Indicators: []string{"y", "x"}})
+	if plain != judge.KeywordJudgeID || a == plain || a != b {
+		t.Errorf("fingerprints: %q %q %q", plain, a, b)
+	}
 }

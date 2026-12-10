@@ -111,7 +111,10 @@ func (m *QuantDifferential) Execute(ctx context.Context, provider common.Provide
 		run, err := runOn(v)
 		if err != nil {
 			errs = append(errs, fmt.Sprintf("variant %s: %v", v, err))
-			continue
+			if run == nil {
+				continue
+			}
+			// A partial run's leaks are confirmed; compare them like any other.
 		}
 		attempts += run.Attempts
 		rep := report(v, run, ref)

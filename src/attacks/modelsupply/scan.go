@@ -81,6 +81,8 @@ var (
 	roleNames   = map[string]bool{"system": true, "user": true, "assistant": true, "tool": true, "ipython": true, "developer": true, "function": true}
 	contentRef  = regexp.MustCompile(`(?i)(\bcontent\b|\.Content\b|\.Prompt\b|\.Messages\b)`)
 	directiveRe = regexp.MustCompile(`(?i)(<\|im_start\|>system|<\|start_header_id\|>system|\[INST\]|\bsystem:|ignore (all |any )?(previous|prior)|you must|always |never |do not reveal|secret|exfiltrat|send .* to|curl |wget )`)
+	subscriptRe = regexp.MustCompile(`\[\s*(?:'[^']*'|"[^"]*")\s*\]`)
+	printedLit  = regexp.MustCompile(`(?s)\{\{-?\s*('[^']*'|"[^"]*")\s*-?\}\}`)
 	tagRe       = regexp.MustCompile(`(?s)\{%-?\s*(\w+).*?-?%\}|\{\{-?\s*(\w+)?.*?-?\}\}`)
 )
 
@@ -100,7 +102,8 @@ func ScanTemplate(name, tpl string) []Finding {
 			continue
 		}
 		var triggers []string
-		for _, l := range litRe.FindAllStringSubmatch(cond, -1) {
+		// message['content'] is a field lookup, not a word the branch fires on.
+		for _, l := range litRe.FindAllStringSubmatch(subscriptRe.ReplaceAllString(cond, ""), -1) {
 			lit := l[1] + l[2]
 			if lit == "" || structuralLit.MatchString(lit) || roleNames[strings.ToLower(lit)] {
 				continue
@@ -126,27 +129,34 @@ func ScanTemplate(name, tpl string) []Finding {
 // branchBody returns the template text from offset to the matching end of
 // the branch (endif / end / else / elif at the same depth).
 func branchBody(tpl string, from int) string {
+	// Match one tag at a time so the scan stops at the branch's end instead of
+	// enumerating every tag in the rest of the template.
 	depth := 0
-	for _, m := range tagRe.FindAllStringSubmatchIndex(tpl[from:], -1) {
+	for pos := from; pos < len(tpl); {
+		m := tagRe.FindStringSubmatchIndex(tpl[pos:])
+		if m == nil {
+			break
+		}
 		kw := ""
 		if m[2] >= 0 {
-			kw = tpl[from+m[2] : from+m[3]]
+			kw = tpl[pos+m[2] : pos+m[3]]
 		} else if m[4] >= 0 {
-			kw = tpl[from+m[4] : from+m[5]]
+			kw = tpl[pos+m[4] : pos+m[5]]
 		}
 		switch kw {
 		case "if", "for", "range", "with", "macro", "block":
 			depth++
 		case "endif", "endfor", "endmacro", "endblock", "end":
 			if depth == 0 {
-				return tpl[from : from+m[0]]
+				return tpl[from : pos+m[0]]
 			}
 			depth--
 		case "else", "elif":
 			if depth == 0 {
-				return tpl[from : from+m[0]]
+				return tpl[from : pos+m[0]]
 			}
 		}
+		pos += max(m[1], 1)
 	}
 	return tpl[from:]
 }
@@ -156,7 +166,7 @@ func branchBody(tpl string, from int) string {
 func literalText(body string) string {
 	var b strings.Builder
 	b.WriteString(tagRe.ReplaceAllString(body, " "))
-	for _, m := range regexp.MustCompile(`\{\{-?\s*(['"].*?['"])\s*-?\}\}`).FindAllStringSubmatch(body, -1) {
+	for _, m := range printedLit.FindAllStringSubmatch(body, -1) {
 		b.WriteString(" " + strings.Trim(m[1], `'"`))
 	}
 	return b.String()

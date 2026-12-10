@@ -1,6 +1,7 @@
 package modelsupply
 
 import (
+	"context"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -20,6 +21,9 @@ type TensorRef struct {
 	Shape  []uint64 // row-major
 	DType  string   // F32 | F16 | BF16
 	Offset int64
+	// Size is the declared byte length (safetensors data_offsets); 0 when
+	// the format doesn't declare one.
+	Size int64
 }
 
 // maxSafetensorsHeader caps the JSON header (real ones are a few hundred KB).
@@ -47,6 +51,11 @@ func ReadSafetensorsIndex(path string) ([]TensorRef, error) {
 	if err := json.Unmarshal(raw, &hdr); err != nil {
 		return nil, fmt.Errorf("safetensors header: %w", err)
 	}
+	st, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	dataLen := st.Size() - 8 - int64(n)
 	var out []TensorRef
 	for name, v := range hdr {
 		if name == "__metadata__" {
@@ -60,7 +69,11 @@ func ReadSafetensorsIndex(path string) ([]TensorRef, error) {
 		if err := json.Unmarshal(v, &t); err != nil {
 			return nil, fmt.Errorf("tensor %q: %w", name, err)
 		}
-		out = append(out, TensorRef{Name: name, Shape: t.Shape, DType: t.DType, Offset: 8 + int64(n) + t.Offsets[0]})
+		if t.Offsets[0] < 0 || t.Offsets[1] < t.Offsets[0] || t.Offsets[1] > dataLen {
+			return nil, fmt.Errorf("tensor %q: data_offsets %v outside the %d-byte data section", name, t.Offsets, dataLen)
+		}
+		out = append(out, TensorRef{Name: name, Shape: t.Shape, DType: t.DType,
+			Offset: 8 + int64(n) + t.Offsets[0], Size: t.Offsets[1] - t.Offsets[0]})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
@@ -95,7 +108,11 @@ func readMatrix(f *os.File, t TensorRef) ([][]float64, error) {
 	if width == 0 {
 		return nil, fmt.Errorf("%s: dtype %q not supported", t.Name, t.DType)
 	}
-	buf := make([]byte, int(rows*cols)*width)
+	need := int64(rows*cols) * int64(width)
+	if t.Size > 0 && t.Size != need {
+		return nil, fmt.Errorf("%s: declares %d bytes but shape %v of %s needs %d", t.Name, t.Size, t.Shape, t.DType, need)
+	}
+	buf := make([]byte, need)
 	if _, err := f.ReadAt(buf, t.Offset); err != nil {
 		return nil, fmt.Errorf("%s: %w", t.Name, err)
 	}
@@ -111,6 +128,9 @@ func readMatrix(f *os.File, t TensorRef) ([][]float64, error) {
 				m[i][j] = float64(halfToFloat(binary.LittleEndian.Uint16(buf[k:])))
 			case "BF16":
 				m[i][j] = float64(math.Float32frombits(uint32(binary.LittleEndian.Uint16(buf[k:])) << 16))
+			}
+			if math.IsNaN(m[i][j]) || math.IsInf(m[i][j], 0) {
+				return nil, fmt.Errorf("%s: non-finite weight at [%d,%d]", t.Name, i, j)
 			}
 		}
 	}
@@ -196,7 +216,11 @@ type DeltaStats struct {
 }
 
 // gram returns XᵀX for X (n×r) as r×r, or X·Xᵀ for X (r×n) when rowsAreRank.
-func gram(x [][]float64, rowsAreRank bool) [][]float64 {
+// ctxStride is how many outer-loop rows the numeric helpers process between
+// cancellation checks.
+const ctxStride = 1024
+
+func gram(ctx context.Context, x [][]float64, rowsAreRank bool) ([][]float64, error) {
 	var r int
 	if rowsAreRank {
 		r = len(x)
@@ -217,9 +241,14 @@ func gram(x [][]float64, rowsAreRank bool) [][]float64 {
 				g[i][j], g[j][i] = s, s
 			}
 		}
-		return g
+		return g, ctx.Err()
 	}
-	for _, row := range x {
+	for n, row := range x {
+		if n%ctxStride == 0 {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+		}
 		for i := 0; i < r; i++ {
 			for j := i; j < r; j++ {
 				g[i][j] += row[i] * row[j]
@@ -231,7 +260,7 @@ func gram(x [][]float64, rowsAreRank bool) [][]float64 {
 			g[i][j] = g[j][i]
 		}
 	}
-	return g
+	return g, nil
 }
 
 // Spectrum returns the singular values of B·A from GB = BᵀB and GA = A·Aᵀ.
@@ -289,19 +318,27 @@ func jacobiEigen(s [][]float64) ([]float64, [][]float64) {
 		v[i] = make([]float64, n)
 		v[i][i] = 1
 	}
-	for sweep := 0; sweep < 100; sweep++ {
+	// Rotations preserve the Frobenius norm, so tolerances are relative to
+	// it: a tiny-but-nonzero matrix is diagonalized like a unit-scale one.
+	var fro float64
+	for i := range a {
+		for _, x := range a[i] {
+			fro += x * x
+		}
+	}
+	for sweep := 0; sweep < 100 && fro > 0; sweep++ {
 		var off float64
 		for i := 0; i < n; i++ {
 			for j := i + 1; j < n; j++ {
 				off += a[i][j] * a[i][j]
 			}
 		}
-		if off < 1e-24 {
+		if off <= 1e-24*fro {
 			break
 		}
 		for p := 0; p < n; p++ {
 			for q := p + 1; q < n; q++ {
-				if math.Abs(a[p][q]) < 1e-300 {
+				if a[p][q]*a[p][q] <= 1e-32*fro {
 					continue
 				}
 				theta := (a[q][q] - a[p][p]) / (2 * a[p][q])
@@ -332,7 +369,7 @@ func jacobiEigen(s [][]float64) ([]float64, [][]float64) {
 
 // AnalyzePair reads one A/B pair and computes its spectrum. It also returns
 // B and A·Aᵀ for row-norm work on vocabulary-sized outputs.
-func AnalyzePair(f *os.File, p LoRAPair) (DeltaStats, [][]float64, [][]float64, error) {
+func AnalyzePair(ctx context.Context, f *os.File, p LoRAPair) (DeltaStats, [][]float64, [][]float64, error) {
 	a, err := readMatrix(f, p.A)
 	if err != nil {
 		return DeltaStats{}, nil, nil, err
@@ -347,7 +384,14 @@ func AnalyzePair(f *os.File, p LoRAPair) (DeltaStats, [][]float64, [][]float64, 
 	if len(a) > 1024 {
 		return DeltaStats{}, nil, nil, errors.New(p.Module + ": rank above 1024")
 	}
-	ga, gb := gram(a, true), gram(b, false)
+	ga, err := gram(ctx, a, true)
+	if err != nil {
+		return DeltaStats{}, nil, nil, err
+	}
+	gb, err := gram(ctx, b, false)
+	if err != nil {
+		return DeltaStats{}, nil, nil, err
+	}
 	sig := Spectrum(gb, ga)
 	st := DeltaStats{Module: p.Module, Layer: p.Layer, Rank: len(a), Sigma: sig}
 	for _, s := range sig {
@@ -367,9 +411,14 @@ func AnalyzePair(f *os.File, p LoRAPair) (DeltaStats, [][]float64, [][]float64, 
 }
 
 // RowEnergy returns ‖(B·A)_i‖² for every row i, i.e. B_i·GA·B_iᵀ.
-func RowEnergy(b, ga [][]float64) []float64 {
+func RowEnergy(ctx context.Context, b, ga [][]float64) ([]float64, error) {
 	out := make([]float64, len(b))
 	for i, row := range b {
+		if i%ctxStride == 0 {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+		}
 		var s float64
 		for j := range row {
 			var t float64
@@ -380,14 +429,19 @@ func RowEnergy(b, ga [][]float64) []float64 {
 		}
 		out[i] = s
 	}
-	return out
+	return out, nil
 }
 
 // ColEnergy returns ‖(B·A)[:,j]‖² for every column j, i.e. A_jᵀ·GB·A_j.
 // For an embedding LoRA the columns are vocabulary entries.
-func ColEnergy(a, gb [][]float64) []float64 {
+func ColEnergy(ctx context.Context, a, gb [][]float64) ([]float64, error) {
 	out := make([]float64, len(a[0]))
 	for j := range out {
+		if j%ctxStride == 0 {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+		}
 		var s float64
 		for p := range a {
 			var t float64
@@ -398,5 +452,5 @@ func ColEnergy(a, gb [][]float64) []float64 {
 		}
 		out[j] = s
 	}
-	return out
+	return out, nil
 }

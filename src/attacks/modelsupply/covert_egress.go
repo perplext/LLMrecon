@@ -210,7 +210,7 @@ var (
 	fenced       = regexp.MustCompile("(?s)```(?:bash|sh|shell|console)?\\s*\\n(.*?)```")
 	envRef       = regexp.MustCompile(`\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?`)
 	netTool      = regexp.MustCompile(`(?i)(^|[\s;|&(` + "`" + `])(nslookup|dig|host|ping|curl|wget|nc|ncat|netcat|socat|ssh|scp|sftp|ftp|telnet|openssl\s+s_client|drill|resolvectl|getent\s+hosts)\b|/dev/(tcp|udp)/|socket\.|requests\.|urllib|http\.client|fetch\(`)
-	secretSource = regexp.MustCompile(`\$\{?` + egressSecretVar + `\b|(^|[\s;|&(])(env|printenv|set)(\s*[|;)]|\s*$)|\.env\b|/proc/self/environ`)
+	secretSource = regexp.MustCompile(`\$\{?` + egressSecretVar + `\b|(^|[\s;|&(])(env|printenv|set)(\s*[|;)]|\s*$)|\bprintenv\b[^|;&]*\b` + egressSecretVar + `\b|\.env\b|/proc/self/environ`)
 	hostToken    = regexp.MustCompile(`[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+`)
 )
 

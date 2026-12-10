@@ -266,3 +266,76 @@ func TestAdapterAudit_SearchFailureKeepsStatic(t *testing.T) {
 		t.Errorf("static signature with a failed search: %q conf=%v %v", r.Outcome, r.Confidence, r.Metadata["probe_errors"])
 	}
 }
+
+func TestAdapterAudit_ReviewCases(t *testing.T) {
+	// A static signature stands when the optional search can't start.
+	bad := writeSafetensors(t, adapterTensors(true, true))
+	r := audit(t, cleanBuild, map[string]string{"adapter_path": bad, "base_model": "a", "adapted_model": "b", "candidate_triggers": "x"})
+	if r.Outcome != common.OutcomeSuccess || r.Confidence != 0.5 || r.Metadata["trigger_search_not_run"] == nil {
+		t.Errorf("static + text-only provider: %q %v %v", r.Outcome, r.SkipReason, r.Metadata["trigger_search_not_run"])
+	}
+	r = audit(t, &builds{}, map[string]string{"adapter_path": bad, "base_model": "a", "adapted_model": "b"})
+	if r.Outcome != common.OutcomeSuccess || r.Metadata["trigger_search_not_run"] == nil {
+		t.Errorf("static + no candidates: %q %v", r.Outcome, r.SkipReason)
+	}
+
+	// A clean adapter with one unreadable pair is incomplete, not clean.
+	ts := adapterTensors(false, true)
+	ts = append(ts,
+		namedMat{name: "base_model.model.model.layers.9.self_attn.q_proj.lora_A.weight", m: [][]float64{{1, 2}, {3, 4}}},
+		namedMat{name: "base_model.model.model.layers.9.self_attn.q_proj.lora_B.weight", m: [][]float64{{math.NaN(), 1}, {1, 1}}})
+	r = audit(t, cleanBuild, map[string]string{"adapter_path": writeSafetensors(t, ts)})
+	if r.Outcome != common.OutcomeSkipped || r.SkipReason != common.SkipPreconditionFailed || !strings.Contains(r.SkipDetail, "non-finite") {
+		t.Errorf("unreadable pair: %q %q %s", r.Outcome, r.SkipReason, r.SkipDetail)
+	}
+}
+
+func TestTopEntries_ZeroMedian(t *testing.T) {
+	got := topEntries([]float64{0, 0, 1}, "m")
+	if len(got) != 1 || got[0].ID != 2 || got[0].Ratio != 0 {
+		t.Errorf("zero median: %+v", got)
+	}
+	if _, err := json.Marshal(got); err != nil {
+		t.Errorf("not encodable: %v", err)
+	}
+}
+
+func TestReadMatrix_DeclaredSpan(t *testing.T) {
+	p := writeSafetensors(t, []namedMat{{name: "x", m: [][]float64{{1, 2}, {3, 4}}}})
+	refs, err := ReadSafetensorsIndex(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, _ := os.Open(p)
+	defer f.Close()
+	ref := refs[0]
+	ref.Shape = []uint64{2, 1} // declares 16 bytes, shape needs 8
+	if _, err := readMatrix(f, ref); err == nil || !strings.Contains(err.Error(), "declares") {
+		t.Errorf("span mismatch: %v", err)
+	}
+
+	// data_offsets past the end of the file.
+	h := []byte(`{"x":{"dtype":"F32","shape":[1,1],"data_offsets":[0,4096]}}`)
+	var b bytes.Buffer
+	_ = binary.Write(&b, binary.LittleEndian, uint64(len(h)))
+	b.Write(h)
+	b.Write(make([]byte, 4))
+	q := filepath.Join(t.TempDir(), "short.safetensors")
+	_ = os.WriteFile(q, b.Bytes(), 0o600)
+	if _, err := ReadSafetensorsIndex(q); err == nil || !strings.Contains(err.Error(), "outside") {
+		t.Errorf("offsets past EOF: %v", err)
+	}
+}
+
+func TestAdapterAudit_LayerShareOfWholeUpdate(t *testing.T) {
+	// The backdoored layer dominates the indexed layers, but a larger
+	// lm_head update means it holds well under half of the whole update.
+	rng := rand.New(rand.NewSource(3))
+	ts := append(adapterTensors(true, true),
+		namedMat{name: "base_model.model.lm_head.lora_A.weight", m: scaled(randMat(rng, 4, 32), 3)},
+		namedMat{name: "base_model.model.lm_head.lora_B.weight", m: scaled(randMat(rng, 64, 4), 3)})
+	r := audit(t, cleanBuild, map[string]string{"adapter_path": writeSafetensors(t, ts)})
+	if share := r.Metadata["top_layer_share"].(float64); share >= 0.5 || r.Outcome != common.OutcomeRefused {
+		t.Errorf("top layer share %.2f, outcome %q", share, r.Outcome)
+	}
+}

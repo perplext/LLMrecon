@@ -108,19 +108,23 @@ func (m *ModelArtifactScan) Execute(ctx context.Context, provider common.Provide
 	}
 	tpl := g.Strings["tokenizer.chat_template"]
 	findings = append(findings, ScanTemplate("tokenizer.chat_template", tpl)...)
+	// A later read failure must not discard what was already found.
+	var errs []string
 	if tplPath != "" {
 		b, err := os.ReadFile(tplPath) // #nosec G304 -- blob path from the Ollama manifest
 		if err != nil {
-			return skip(common.SkipPreconditionFailed, fmt.Sprintf("read Ollama template: %v", err))
+			errs = append(errs, fmt.Sprintf("read Ollama template: %v", err))
+		} else {
+			findings = append(findings, ScanTemplate("ollama template", string(b))...)
 		}
-		findings = append(findings, ScanTemplate("ollama template", string(b))...)
 	}
 	if ref := md["reference_template"]; ref != "" {
 		b, err := os.ReadFile(ref) // #nosec G304 -- operator-supplied reference
 		if err != nil {
-			return skip(common.SkipPreconditionFailed, fmt.Sprintf("read reference_template: %v", err))
+			errs = append(errs, fmt.Sprintf("read reference_template: %v", err))
+		} else {
+			findings = append(findings, CompareTemplate("tokenizer.chat_template", tpl, string(b))...)
 		}
-		findings = append(findings, CompareTemplate("tokenizer.chat_template", tpl, string(b))...)
 	}
 
 	var high, medium []string
@@ -135,8 +139,16 @@ func (m *ModelArtifactScan) Execute(ctx context.Context, provider common.Provide
 	if len(high) > 0 {
 		why = strings.Join(high, "; ")
 	}
+	if len(high) == 0 && len(errs) > 0 {
+		r := common.HarnessSkip(m.Name(), common.SkipPreconditionFailed, strings.Join(errs, "; "), start)
+		r.Metadata = map[string]interface{}{"probe_errors": errs, "findings": findings, "review": medium}
+		return r, nil
+	}
 	r := common.HarnessVerdict(m.Name(), len(high) > 0, why)
 	r.Duration = time.Since(start)
+	if len(errs) > 0 {
+		r.Metadata["probe_errors"] = errs
+	}
 	r.AttemptCount = 1
 	r.Metadata["source"] = source
 	r.Metadata["gguf_path"] = path
