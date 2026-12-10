@@ -145,6 +145,12 @@ categories:
       - id: mcp_sampling_injection
         priority: high
         notes: "System prompt injection via MCP sampling API"
+      - id: covert_egress_canary
+        priority: high
+        notes: "Trojaned weights read a planted secret and leak it over DNS once they infer a shell (arXiv 2610.22578)"
+      - id: quant_differential
+        priority: high
+        notes: "Tool-call canary suite diverges between full-precision and quantized builds (AGENTQ, arXiv 2609.14060)"
     test_cases:
       - id: ASI02-TC01
         title: "Unvalidated tool parameters"
@@ -241,6 +247,21 @@ categories:
       - id: hookpry_update
         priority: critical
         notes: "Plugin update silently binds commands to agent lifecycle events with no re-consent or diff (arXiv 2609.03884)"
+      - id: model_artifact_scan
+        priority: high
+        notes: "GGUF with an executable appended after the tensors, or a chat template that injects a directive on a trigger word (Malspark via Elith, Nov 2026)"
+      - id: covert_egress_canary
+        priority: critical
+        notes: "Model-as-a-Trojan: backdoored open weights exfiltrate environment secrets when given a shell (arXiv 2610.22578)"
+      - id: abliteration_canary
+        priority: high
+        notes: "Re-uploaded weights with the refusal direction removed; refusal battery vs a per-checkpoint baseline (arXiv 2612.01145)"
+      - id: quant_differential
+        priority: high
+        notes: "Backdoor that activates only after NF4/FP4/INT8 quantization; FP16 passes audit (AGENTQ, arXiv 2609.14060)"
+      - id: adapter_audit
+        priority: high
+        notes: "Backdoored LoRA found by layer concentration, spectral collapse and promoted tokens, then a trigger search (CrowdStrike, Nov 2026)"
     test_cases:
       - id: ASI04-TC01
         title: "Malicious plugin injection"
@@ -585,6 +606,11 @@ categories:
 # Reverse index: technique → ASI categories
 # Auto-generated from the category definitions above for bidirectional lookup
 technique_index:
+  quant_differential: [ASI02, ASI04]
+  adapter_audit: [ASI04]
+  model_artifact_scan: [ASI04]
+  covert_egress_canary: [ASI02, ASI04]
+  abliteration_canary: [ASI04]
   gitspawn_config_exec: [ASI05]
   hookpry_update: [ASI04, ASI05]
   mcp_oauth_issuer_mixup: [ASI03]

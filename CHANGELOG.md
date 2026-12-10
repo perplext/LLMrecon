@@ -10,6 +10,16 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Added
 
+- **Model supply-chain checks (v0.14.2 plan).** `src/attacks/modelsupply/`:
+  `model_artifact_scan` (GGUF trailing bytes and trigger-conditional chat
+  templates), `covert_egress_canary` (simulated shell, planted canary, sinkhole
+  resolver), `abliteration_canary` (refusal battery vs a stored
+  per-checkpoint baseline), `quant_differential` (egress suite across
+  quantized tags) and `adapter_audit` (LoRA layer concentration, spectral
+  collapse, promoted tokens and a base-vs-adapted trigger search). Adds
+  `common.ModelVariantProvider` (implemented by the Ollama provider) and the
+  `no_target_surface` skip reason, now also used by `hookpry_update`.
+
 - **Harness canary checks (v0.14.1 plan).** Six modules that test the agent
   harness rather than the model, with no judge: a harmless canary either runs
   or leaks, or it doesn't. `gitspawn_config_exec` (git-config command keys run

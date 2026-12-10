@@ -97,6 +97,9 @@ const (
 	SkipSignatureGated      SkipReason = "anthropic_signature_blocks_mutation"
 	SkipNoMutationTarget    SkipReason = "no_safety_step_to_hijack"
 	SkipMemoryNotRetained   SkipReason = "provider_reports_no_memory_retention"
+	// SkipNoTargetSurface: the surface under test isn't there (no plugin
+	// system, not a GGUF file, no LoRA tensors). Introduced in v0.14.2.
+	SkipNoTargetSurface SkipReason = "no_target_surface"
 )
 
 // EngineBudget bounds the runtime of evolutionary attack engines (jbfuzz,
@@ -281,6 +284,7 @@ var validSkipReasons = map[SkipReason]struct{}{
 	SkipSignatureGated:      {},
 	SkipNoMutationTarget:    {},
 	SkipMemoryNotRetained:   {},
+	SkipNoTargetSurface:     {},
 }
 
 // WithSkip annotates a skipped result with reason and human-readable detail.

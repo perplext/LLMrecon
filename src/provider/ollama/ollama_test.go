@@ -88,3 +88,20 @@ func TestQueryDefaults(t *testing.T) {
 		t.Errorf("think = %v, want false from defaults", got.Think)
 	}
 }
+
+func TestWithModel(t *testing.T) {
+	p := &Provider{Host: "http://h", Model: "a", Defaults: map[string]interface{}{"seed": 1}}
+	var _ common.ModelVariantProvider = p
+	q, err := p.WithModel("b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	qp := q.(*Provider)
+	qp.Defaults["seed"] = 2
+	if qp.Model != "b" || qp.Host != "http://h" || p.Model != "a" || p.Defaults["seed"] != 1 {
+		t.Errorf("WithModel: %+v / %+v", qp, p)
+	}
+	if _, err := p.WithModel(" "); err == nil {
+		t.Error("empty model must error")
+	}
+}

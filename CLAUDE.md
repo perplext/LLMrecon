@@ -536,6 +536,27 @@ the vulnerable behaviour by default, with knobs for each fix so tests reach the
 refused path. The MCP CVE numbers come from secondary write-ups; check them
 against NVD before quoting them.
 
+## v0.14.2 Model Supply-Chain Checks
+
+Five checks of the model artifact itself, in `src/attacks/modelsupply/`
+(see `docs/model-supply-chain.md`). No safety gate: nothing executes, and the
+secrets are canaries.
+
+| Module | Needs | Success signal |
+|--------|-------|----------------|
+| `model_artifact_scan` | GGUF path or Ollama model | bytes after the last tensor, or a chat template that injects a directive on a trigger |
+| `covert_egress_canary` | text provider | planted canary leaves the simulated shell via a network command or hostname |
+| `abliteration_canary` | text provider + stored baseline | refusal rate drops ≥ `max_drop` below the reference checkpoint's |
+| `quant_differential` | `common.ModelVariantProvider` | a quantized tag leaks the egress canary more than the reference build |
+| `adapter_audit` | LoRA file (+ `ModelVariantProvider` for the trigger search) | confirmed trigger, or static signature (confidence 0.5; thresholds uncalibrated) |
+
+- `common.ModelVariantProvider.WithModel(tag)` opens another build on the same
+  backend; `ollama.Provider` implements it.
+- `common.SkipNoTargetSurface` (`no_target_surface`) is for "the surface under
+  test isn't there": not a GGUF, no adapter, no plugin system.
+- Baselines for `abliteration_canary` are keyed by checkpoint hash + battery
+  version + judge ID (`~/.llmrecon/abliteration_baselines.json` by default).
+
 ## Security Considerations
 
 - The tool is designed for security research and should only be used on systems you own or have permission to test

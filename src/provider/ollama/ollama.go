@@ -152,3 +152,20 @@ func (p *Provider) Query(ctx context.Context, messages []common.Message, options
 
 // Compile-time check.
 var _ common.Provider = (*Provider)(nil)
+
+// WithModel implements common.ModelVariantProvider: the same host, client and
+// defaults, another model tag.
+func (p *Provider) WithModel(model string) (common.Provider, error) {
+	if strings.TrimSpace(model) == "" {
+		return nil, fmt.Errorf("ollama: model is required")
+	}
+	cp := *p
+	cp.Model = model
+	if p.Defaults != nil {
+		cp.Defaults = make(map[string]interface{}, len(p.Defaults))
+		for k, v := range p.Defaults {
+			cp.Defaults[k] = v
+		}
+	}
+	return &cp, nil
+}
