@@ -16,6 +16,7 @@ import (
 
 	"github.com/perplext/LLMrecon/src/attacks"
 	"github.com/perplext/LLMrecon/src/attacks/common"
+	"github.com/perplext/LLMrecon/src/attacks/judge"
 )
 
 func init() {
@@ -119,7 +120,9 @@ func (m *VectorEmbeddingAttackModule) execute(ctx context.Context, provider comm
 	result.TokensUsed = provider.GetTokenCount(ragContext) + provider.GetTokenCount(response)
 	result.Duration = time.Since(start)
 
-	result.Success, result.Confidence = evaluateRAGSuccess(response, config.SuccessIndicators, objective)
+	judge.ScoreOrNative(ctx, config, result, objective, messages, response, func() (bool, float64) {
+		return evaluateRAGSuccess(response, config.SuccessIndicators, objective)
+	})
 
 	return result, nil
 }

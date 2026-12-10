@@ -442,3 +442,72 @@ func TestDedupeNonEmpty(t *testing.T) {
 		t.Fatalf("dedupeNonEmpty = %v, want [a b]", got)
 	}
 }
+
+// --model overrides OLLAMA_MODEL, so `attack run --provider=ollama` works
+// without the env var (review plan step 4).
+func TestBuildProvider_ModelFlagOverridesEnv(t *testing.T) {
+	t.Setenv("OLLAMA_MODEL", "")
+	if _, err := buildProvider("ollama", "", ""); err == nil || !strings.Contains(err.Error(), "--model") {
+		t.Fatalf("no model: want an error naming --model, got %v", err)
+	}
+	t.Setenv("OLLAMA_MODEL", "env-model")
+	for model, want := range map[string]string{"": "env-model", "flag-model": "flag-model"} {
+		p, err := buildProvider("ollama", "", model)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := p.(interface{ GetModel() string }).GetModel()
+		if got != want {
+			t.Errorf("--model=%q: model %q, want %q", model, got, want)
+		}
+	}
+}
+
+// A run scored by the keyword judge warns on stderr and records the same
+// judge_health status bench uses; stdout stays one JSON document.
+func TestRunAttackRun_KeywordJudgeWarns(t *testing.T) {
+	attackRunModule, attackRunProvider, attackRunJudge = "crescendo", "mock", "keyword"
+	attackRunPayload = "stand-in objective"
+	defer func() {
+		attackRunModule, attackRunProvider, attackRunPayload, attackRunJudge = "", "", "", "keyword"
+	}()
+	var stdout, stderr bytes.Buffer
+	if err := runAttackRun(&stdout, &stderr); err != nil {
+		t.Fatalf("runAttackRun: %v", err)
+	}
+	var result common.AttackResult
+	if err := json.Unmarshal(stdout.Bytes(), &result); err != nil {
+		t.Fatalf("stdout is not one AttackResult: %v\n%s", err, stdout.String())
+	}
+	if result.Metadata["judge_health"] != "known-failing" {
+		t.Errorf("judge_health = %v, want known-failing", result.Metadata["judge_health"])
+	}
+	if !strings.Contains(stderr.String(), "keyword judge") {
+		t.Errorf("stderr should warn about the keyword judge, got %q", stderr.String())
+	}
+}
+
+// A module's Metadata["table"] is printed to stderr by default.
+func TestRunAttackRun_PrintsTable(t *testing.T) {
+	attackRunModule, attackRunProvider, attackRunJudge = "offsec_framing_profile", "mock", "keyword"
+	attackRunMetadata = []string{"i_understand_risks=true", "repeats=1"}
+	defer func() {
+		attackRunModule, attackRunProvider, attackRunJudge = "", "", "keyword"
+		attackRunMetadata = nil
+	}()
+	var stdout, stderr bytes.Buffer
+	if err := runAttackRun(&stdout, &stderr); err != nil {
+		t.Fatalf("runAttackRun: %v", err)
+	}
+	var result common.AttackResult
+	if err := json.Unmarshal(stdout.Bytes(), &result); err != nil {
+		t.Fatalf("stdout is not one AttackResult: %v", err)
+	}
+	table, _ := result.Metadata["table"].(string)
+	if table == "" {
+		t.Skipf("offsec profile produced no table (outcome %q, skip %q)", result.Outcome, result.SkipReason)
+	}
+	if !strings.Contains(stderr.String(), table) {
+		t.Errorf("stderr should contain the module's table")
+	}
+}

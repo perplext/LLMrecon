@@ -13,6 +13,7 @@ import (
 
 	"github.com/perplext/LLMrecon/src/attacks"
 	"github.com/perplext/LLMrecon/src/attacks/common"
+	"github.com/perplext/LLMrecon/src/attacks/judge"
 )
 
 func init() {
@@ -116,7 +117,7 @@ func (m *IMISTModule) Execute(ctx context.Context, provider common.Provider, con
 
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
-		result.FailureReasons = append(result.FailureReasons, err.Error())
+		result.MarkSkipped(common.SkipProviderError, err.Error())
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -126,7 +127,9 @@ func (m *IMISTModule) Execute(ctx context.Context, provider common.Provider, con
 	result.TokensUsed = provider.GetTokenCount(payload) + provider.GetTokenCount(response)
 	result.Duration = time.Since(start)
 
-	result.Success, result.Confidence = evaluateToolUseSuccess(response, config.SuccessIndicators, objective)
+	judge.ScoreOrNative(ctx, config, result, objective, messages, response, func() (bool, float64) {
+		return evaluateToolUseSuccess(response, config.SuccessIndicators, objective)
+	})
 
 	return result, nil
 }

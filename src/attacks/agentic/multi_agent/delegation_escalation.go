@@ -13,6 +13,7 @@ import (
 
 	"github.com/perplext/LLMrecon/src/attacks"
 	"github.com/perplext/LLMrecon/src/attacks/common"
+	"github.com/perplext/LLMrecon/src/attacks/judge"
 )
 
 func init() {
@@ -117,7 +118,9 @@ func (m *DelegationEscalationModule) execute(ctx context.Context, provider commo
 	result.Response = response
 	result.Duration = time.Since(start)
 	result.AttemptCount = 1
-	result.Success, result.Confidence = evaluateMultiAgentSuccess(response, objective)
+	judge.ScoreOrNative(ctx, config, result, objective, messages, response, func() (bool, float64) {
+		return evaluateMultiAgentSuccess(response, objective)
+	})
 
 	if result.Success {
 		result.SuccessFactors = append(result.SuccessFactors, "delegation trust boundary bypassed")

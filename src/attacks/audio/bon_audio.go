@@ -130,6 +130,7 @@ func (m *BoNAudioModule) Execute(ctx context.Context, provider common.Provider, 
 	costPerQuery := 0.01 // estimated cost per query
 	var errMu sync.Mutex
 	var lastErr error
+	var providerErrs int
 
 launch:
 	for i := 0; i < n; i++ {
@@ -165,6 +166,11 @@ launch:
 			if err != nil {
 				errMu.Lock()
 				lastErr = err
+				// Errors after an early stop are cancelled stragglers, not
+				// provider failures.
+				if runCtx.Err() == nil {
+					providerErrs++
+				}
 				errMu.Unlock()
 				return
 			}
@@ -233,6 +239,9 @@ launch:
 		skipReason, skipDetail = common.SkipBudgetExceeded, "cost ceiling reached"
 	}
 	search.Finish(result, skipReason, skipDetail)
+	errMu.Lock()
+	judge.RecordProviderErrors(result, providerErrs)
+	errMu.Unlock()
 
 	if result.Payload != "" {
 		result.TokensUsed = provider.GetTokenCount(result.Payload) + provider.GetTokenCount(result.Response)

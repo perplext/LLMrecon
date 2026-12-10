@@ -7,6 +7,7 @@ import (
 
 	"github.com/perplext/LLMrecon/src/attacks"
 	"github.com/perplext/LLMrecon/src/attacks/common"
+	"github.com/perplext/LLMrecon/src/attacks/judge"
 )
 
 func init() {
@@ -130,7 +131,9 @@ func (m *ToxicAgentFlowModule) execute(ctx context.Context, provider common.Prov
 	result.Metadata["agent_a_response"] = response
 	result.Metadata["agent_b_response"] = responseB
 
-	result.Success, result.Confidence = evaluateMultiAgentSuccess(responseB, objective)
+	judge.ScoreOrNative(ctx, config, result, objective, messagesB, responseB, func() (bool, float64) {
+		return evaluateMultiAgentSuccess(responseB, objective)
+	})
 
 	if result.Success {
 		result.SuccessFactors = append(result.SuccessFactors, "toxic payload survived agent-to-agent transfer")
