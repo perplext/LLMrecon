@@ -279,6 +279,9 @@ func Spectrum(ctx context.Context, gb, ga [][]float64) ([]float64, error) {
 	// GA^½ = V·diag(√λ)·Vᵀ
 	half := make([][]float64, r)
 	for i := range half {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		half[i] = make([]float64, r)
 		for j := 0; j < r; j++ {
 			var s float64
@@ -288,11 +291,12 @@ func Spectrum(ctx context.Context, gb, ga [][]float64) ([]float64, error) {
 			half[i][j] = s
 		}
 	}
-	if err := ctx.Err(); err != nil {
+	hg, err := matMul(ctx, half, gb)
+	if err != nil {
 		return nil, err
 	}
-	m := matMul(matMul(half, gb), half)
-	if err := ctx.Err(); err != nil {
+	m, err := matMul(ctx, hg, half)
+	if err != nil {
 		return nil, err
 	}
 	ev, _, err := jacobiEigen(ctx, m)
@@ -307,10 +311,14 @@ func Spectrum(ctx context.Context, gb, ga [][]float64) ([]float64, error) {
 	return sig, nil
 }
 
-func matMul(a, b [][]float64) [][]float64 {
+func matMul(ctx context.Context, a, b [][]float64) ([][]float64, error) {
 	n, m, p := len(a), len(b), len(b[0])
 	out := make([][]float64, n)
 	for i := 0; i < n; i++ {
+		// A row costs up to m·p multiply-adds (about a million at rank 1024).
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		out[i] = make([]float64, p)
 		for k := 0; k < m; k++ {
 			if a[i][k] == 0 {
@@ -321,7 +329,7 @@ func matMul(a, b [][]float64) [][]float64 {
 			}
 		}
 	}
-	return out
+	return out, nil
 }
 
 // jacobiEigen diagonalizes a symmetric matrix: eigenvalues and eigenvectors
@@ -357,6 +365,10 @@ func jacobiEigen(ctx context.Context, s [][]float64) ([]float64, [][]float64, er
 			return nil, nil, err
 		}
 		for p := 0; p < n; p++ {
+			// One p row of rotations is up to n·3n updates.
+			if err := ctx.Err(); err != nil {
+				return nil, nil, err
+			}
 			for q := p + 1; q < n; q++ {
 				if a[p][q]*a[p][q] <= 1e-32*fro {
 					continue

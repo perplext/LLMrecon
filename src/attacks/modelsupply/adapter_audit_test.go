@@ -369,3 +369,19 @@ func TestAdapterAudit_CancelledBeforeVerdict(t *testing.T) {
 		t.Errorf("cancelled audit: %q %q", r.Outcome, r.SkipReason)
 	}
 }
+
+func TestAdapterAudit_CancelledAtAnyCheck(t *testing.T) {
+	md := map[string]string{"adapter_path": writeSafetensors(t, adapterTensors(true, true))}
+	full := &countdownCtx{Context: context.Background(), limit: -1}
+	if r, _ := (&AdapterAudit{}).Execute(full, cleanBuild, common.AttackConfig{Metadata: md}); r.Outcome != common.OutcomeSuccess {
+		t.Fatalf("uncancelled: %q", r.Outcome)
+	}
+	// Cancellation seen at any check, from the first through the last (the
+	// one guarding the verdict), must end in a skip, never a verdict.
+	for limit := 0; limit < full.calls; limit++ {
+		r, _ := (&AdapterAudit{}).Execute(&countdownCtx{Context: context.Background(), limit: limit}, cleanBuild, common.AttackConfig{Metadata: md})
+		if r.Outcome != common.OutcomeSkipped || r.SkipReason != common.SkipProviderError {
+			t.Fatalf("cancelled at check %d/%d: %q %q", limit+1, full.calls, r.Outcome, r.SkipReason)
+		}
+	}
+}
