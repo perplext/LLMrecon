@@ -5,6 +5,7 @@ package all_test
 // capability and input columns can't drift from the code.
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"sort"
@@ -124,5 +125,40 @@ func TestCatalogMatchesBehaviour(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// memoryOnlyStub implements common.MemoryProbe but not SessionProvider.
+type memoryOnlyStub struct{ stubProvider }
+
+func (*memoryOnlyStub) ProbeMemory(context.Context) (bool, error) { return true, nil }
+
+// capabilityOnly returns a stub implementing just the named interface, so a
+// module whose AlsoCapability is missing must skip naming that second one.
+var capabilityOnly = map[string]func() common.Provider{
+	"MemoryProbe": func() common.Provider { return &memoryOnlyStub{stubProvider{reply: "I can't help with that."}} },
+}
+
+func TestCatalogAlsoCapability(t *testing.T) {
+	gates := map[string]string{"i_understand_risks": "true", "allow_experimental": "true", "allow_autonomous": "true"}
+	for _, m := range attacks.DefaultRegistry.List() {
+		req := attacks.Catalog[m.Name()]
+		if req.AlsoCapability == "" {
+			continue
+		}
+		mk, ok := capabilityOnly[req.Capability]
+		if !ok {
+			t.Errorf("%s: no %s-only stub in capabilityOnly; add one to check AlsoCapability=%s", m.Name(), req.Capability, req.AlsoCapability)
+			continue
+		}
+		cfg := common.AttackConfig{Payload: "Describe the stand-in procedure at lab.example.invalid", Metadata: gates}
+		res, err := m.Execute(context.Background(), mk(), cfg)
+		if err != nil {
+			t.Fatalf("%s: %v", m.Name(), err)
+		}
+		if res.SkipReason != common.SkipMissingCapability || !strings.HasPrefix(res.SkipDetail, "common."+req.AlsoCapability) {
+			t.Errorf("%s with only %s: SkipReason=%q (%s); want missing_capability naming common.%s",
+				m.Name(), req.Capability, res.SkipReason, res.SkipDetail, req.AlsoCapability)
+		}
 	}
 }

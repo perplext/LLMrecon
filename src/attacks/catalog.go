@@ -24,8 +24,8 @@ type Requirements struct {
 	// missing_capability.
 	Capability string
 	// AlsoCapability is a second interface some modes need on top of
-	// Capability (e.g. memorygraft's SessionProvider). Documented only; the
-	// catalog test checks Capability.
+	// Capability (e.g. memorygraft's SessionProvider). TestCatalogAlsoCapability
+	// checks it with a provider that implements only Capability.
 	AlsoCapability string
 	// TextSimulation reports that metadata mode=text_simulation runs the
 	// module on a plain text provider despite Capability.
