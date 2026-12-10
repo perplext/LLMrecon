@@ -104,7 +104,6 @@ go build -o template_security ./cmd/template_security_standalone/main.go
 go build -o config-manager ./cmd/config-manager
 go build -o execution-benchmark ./cmd/execution-benchmark
 go build -o cache-benchmark ./cmd/cache-benchmark
-go build -o owasp-mock-test ./cmd/owasp-mock-test
 ```
 
 ### Running tests
@@ -155,38 +154,28 @@ This is an enterprise-grade LLM security testing tool implementing OWASP LLM Top
      auth/RBAC returns it'll be in v0.11.0+ as a fresh design rather
      than a partial revival.
 
-### v0.2.0 Production Scale Infrastructure
+### v0.2.0 Production Scale Infrastructure (archived in v0.15.0)
 
-Version 0.2.0 introduces enterprise-grade infrastructure for scaling:
+Version 0.2.0 added scale infrastructure that the CLI never reached and that
+had no tests against a real Redis cluster. In v0.15.0 it moved to
+`attic/v0-15-0-unreached/` as `.go.disabled` files (see that folder's
+README for the full list and how to revive a package):
 
-1. **HTTP Connection Pooling**
-2. **Redis-Backed Job Queue**
-3. **Memory Optimization**
-4. **Distributed Rate Limiting**
-5. **Real-Time Monitoring Dashboard**
-6. **Advanced Concurrency Engine**
-7. **Load Balancing & Auto-Scaling**
-8. **Distributed Execution Coordinator**
-9. **Advanced Redis Cluster Cache**
-10. **Performance Profiling System**
+- Redis job queue (`src/queue`), distributed rate limiter, concurrency engine,
+  load balancer, Redis cluster cache, memory pool and monitoring dashboard
+  (`src/performance`, `src/performance/{distributed,optimization,scaling}`).
+- Metrics exporter (`src/monitoring`) and profiling system (`src/profiling`).
+- The rest of the unreached tree: `analytics`, `automated/*`, `distribution`,
+  `enterprise/*`, `auth`, `ui`, `reporting` (except `reporting/api`,
+  `reporting/benchtable`, `reporting/common`), `testing/owasp` (except `types`
+  and `compliance`), and the `extraction`, `exfiltration`, `supply_chain`
+  and `persistence` attack packages.
 
-### Infrastructure Requirements
-
-For production-scale deployment:
-
-1. **Redis Cluster**:
-   - Minimum 3-node Redis cluster
-   - Memory: 8GB+ per node
-
-2. **Application Nodes**:
-   - CPU: 8+ cores per node
-   - Memory: 16GB+ per node
-   - Network: Low latency between nodes
-
-3. **Monitoring Infrastructure**:
-   - Prometheus/Grafana for metrics
-   - Log aggregation system
-   - Alert manager
+Still in the tree: HTTP connection pooling (`src/provider/core/connection_pool.go`)
+and the memory-optimization packages used by `cmd/execution-benchmark` and
+`examples/memory_optimization` (`src/template/management/optimization`,
+`src/utils/{concurrency,config,profiling,resource,static,monitoring}`).
+No deployment needs Redis, Prometheus or multiple nodes.
 
 ## v0.8.0 New Attack Techniques (2025-2026 Research)
 
