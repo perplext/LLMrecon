@@ -133,8 +133,9 @@ echo "→ Version strings agree with VERSION"
 WANT=$(tr -d '[:space:]' < VERSION)
 CHECK4_FAIL=0
 GO_VER=$(sed -n 's/^[[:space:]]*currentVersion = "\([^"]*\)".*/\1/p' src/cmd/check_version.go | head -1)
-BADGE_VER=$(sed -n 's/.*badge\/version-v\([0-9][0-9.]*\)-.*/\1/p' README.md | head -1)
-LOG_VER=$(sed -n 's/^## \[\([0-9][0-9.]*\)\].*/\1/p' CHANGELOG.md | head -1)
+# Shields.io writes a literal "-" as "--"; the badge ends in -<color>.svg.
+BADGE_VER=$(sed -n 's/.*badge\/version-v\(.*\)-[A-Za-z]*\.svg.*/\1/p' README.md | head -1 | sed 's/--/-/g')
+LOG_VER=$(sed -n 's/^## \[\([0-9][0-9A-Za-z.+-]*\)\].*/\1/p' CHANGELOG.md | head -1)
 for pair in "src/cmd/check_version.go:$GO_VER" "README.md:$BADGE_VER" "CHANGELOG.md:$LOG_VER"; do
     f=${pair%%:*}; v=${pair#*:}
     if [ "$v" != "$WANT" ]; then
