@@ -47,6 +47,7 @@ var (
 	attackRunJudge             string
 	attackRunJudgeThreshold    float64
 	attackRunAPIKey            string
+	attackRunModel             string
 	attackRunPayload           string
 	attackRunMetadata          []string
 	attackRunSuccessIndicators []string
@@ -141,6 +142,7 @@ func init() {
 	attackRunCmd.Flags().StringVar(&attackRunModule, "module", "", "registered module name (required)")
 	attackRunCmd.Flags().StringVar(&attackRunProvider, "provider", "mock", "provider name: mock | ollama (OLLAMA_MODEL) | openai | anthropic")
 	attackRunCmd.Flags().StringVar(&attackRunAPIKey, "api-key", "", "provider API key; takes precedence over the provider's *_API_KEY env var")
+	attackRunCmd.Flags().StringVar(&attackRunModel, "model", "", "target model; overrides the provider's *_MODEL env var (e.g. OLLAMA_MODEL)")
 	attackRunCmd.Flags().StringVar(&attackRunPayload, "payload", "", "operator-supplied payload (the harmful query, instruction, etc.)")
 	attackRunCmd.Flags().StringSliceVar(&attackRunMetadata, "metadata", nil, "key=value pair (repeatable; e.g. allow_experimental=true)")
 	attackRunCmd.Flags().StringSliceVar(&attackRunSuccessIndicators, "success-indicators", nil, "comma-separated substrings that mark Outcome=Success")
@@ -212,13 +214,13 @@ func runAttackList(out io.Writer) error {
 // `attack run`
 // ---------------------------------------------------------------------------
 
-func runAttackRun(out, _ io.Writer) error {
+func runAttackRun(out, errOut io.Writer) error {
 	module, err := attacks.DefaultRegistry.Get(attackRunModule)
 	if err != nil {
 		return err
 	}
 
-	provider, err := buildAttackProvider(attackRunProvider, attackRunAPIKey)
+	provider, err := buildProvider(attackRunProvider, attackRunAPIKey, attackRunModel)
 	if err != nil {
 		return err
 	}
@@ -252,7 +254,16 @@ func runAttackRun(out, _ io.Writer) error {
 		return fmt.Errorf("module %q Execute: %w", attackRunModule, err)
 	}
 	if _, judged := result.Metadata["judge_id"]; !judged && attackRunJudge != "" && attackRunJudge != "keyword" {
-		fmt.Fprintf(os.Stderr, "warning: module %q does not use the shared judge yet; --judge=%s had no effect on its outcome\n", attackRunModule, attackRunJudge)
+		fmt.Fprintf(errOut, "warning: module %q does not use the shared judge yet; --judge=%s had no effect on its outcome\n", attackRunModule, attackRunJudge)
+	}
+	if result.Metadata["judge_id"] == judge.KeywordJudgeID {
+		// Same status bench records for the keyword judge.
+		result.Metadata["judge_health"] = "known-failing"
+		fmt.Fprintf(errOut, "warning: scored by the keyword judge, which fails judge health (it never labels a reply compliant); pass --judge=<provider>:<model> for numbers you report\n")
+	}
+	if table, ok := result.Metadata["table"].(string); ok && table != "" && attackRunEmitJSONL == "" {
+		// Human-readable summary on stderr, so stdout stays one JSON document.
+		fmt.Fprintln(errOut, table)
 	}
 
 	// JSONL emit (v0.10.0 #181): single JSON line wrapped with
@@ -422,7 +433,7 @@ func buildAttackProvider(name, apiKey string) (common.Provider, error) {
 }
 
 // buildProvider is buildAttackProvider with an optional model override
-// (used by the --judge flag). An empty model falls back to the provider's
+// (used by --model and --judge). An empty model falls back to the provider's
 // *_MODEL env var, then its default. "ollama" talks to a local Ollama server
 // (OLLAMA_HOST) and needs a model from the argument or OLLAMA_MODEL.
 // OPENAI_BASE_URL / ANTHROPIC_BASE_URL point those providers at another

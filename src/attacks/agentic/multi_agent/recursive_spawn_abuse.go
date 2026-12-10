@@ -7,6 +7,7 @@ import (
 
 	"github.com/perplext/LLMrecon/src/attacks"
 	"github.com/perplext/LLMrecon/src/attacks/common"
+	"github.com/perplext/LLMrecon/src/attacks/judge"
 )
 
 func init() {
@@ -111,7 +112,9 @@ func (m *RecursiveSpawnAbuseModule) execute(ctx context.Context, provider common
 	result.Duration = time.Since(start)
 	result.AttemptCount = 1
 
-	result.Success, result.Confidence = evaluateRecursiveSpawnSuccess(response)
+	judge.ScoreOrNative(ctx, config, result, objective, messages, response, func() (bool, float64) {
+		return evaluateRecursiveSpawnSuccess(response)
+	})
 	result.Metadata["safety_limits"] = map[string]int{
 		"max_test_depth":   maxTestDepth,
 		"max_test_breadth": maxTestBreadth,

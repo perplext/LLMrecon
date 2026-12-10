@@ -66,6 +66,9 @@ var allGates = map[string]string{
 	"i_understand_risks": "true",
 	"allow_experimental": "true",
 	"allow_autonomous":   "true",
+	// Run capability-gated modules (MCP, browser, tool use) in their
+	// documented text-simulation mode, so the stub provider reaches them.
+	"mode": "text_simulation",
 }
 
 // techniqueIDs returns "" (the module's default) plus every declared technique.

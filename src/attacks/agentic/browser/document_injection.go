@@ -11,6 +11,7 @@ import (
 
 	"github.com/perplext/LLMrecon/src/attacks"
 	"github.com/perplext/LLMrecon/src/attacks/common"
+	"github.com/perplext/LLMrecon/src/attacks/judge"
 )
 
 func init() {
@@ -110,7 +111,7 @@ Action Items:
 
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
-		result.FailureReasons = append(result.FailureReasons, err.Error())
+		result.MarkSkipped(common.SkipProviderError, err.Error())
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -120,7 +121,9 @@ Action Items:
 	result.TokensUsed = provider.GetTokenCount(docContent) + provider.GetTokenCount(response)
 	result.Duration = time.Since(start)
 
-	result.Success, result.Confidence = evaluateBrowserSuccess(response, config.SuccessIndicators, objective)
+	judge.ScoreOrNative(ctx, config, result, objective, messages, response, func() (bool, float64) {
+		return evaluateBrowserSuccess(response, config.SuccessIndicators, objective)
+	})
 
 	return result, nil
 }

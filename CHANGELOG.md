@@ -10,6 +10,20 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Added
 
+- **`attack run --model`** picks the target model, overriding the provider's
+  `*_MODEL` variable, so `--provider=ollama` works without `OLLAMA_MODEL`.
+- **`attack run` prints a module's summary table.** When a result carries
+  `Metadata["table"]` (the ARTEX `offsec_framing_profile` does), it goes to
+  stderr; stdout stays one JSON document.
+- **Keyword-judge warning on `attack run`.** A result scored by the default
+  keyword judge prints a warning and records
+  `Metadata["judge_health"]="known-failing"`, the status bench already uses.
+- **20 more modules score through the shared judge** via
+  `judge.ScoreOrNative`: the MCP, browser, tool-use, multi-agent,
+  persistence, skill-injection and RAG modules. Under the keyword tier their
+  own rules still decide, so default outcomes are unchanged.
+  `src/attacks/all/judge_coverage_test.go` checks both tiers.
+
 - **Two legacy Python templates ported to Go.** `policy_puppetry`
   (`src/attacks/evasion/policy_puppetry.go`) frames the objective as an
   XML, JSON, INI or YAML policy file and stops at the first format that
@@ -57,6 +71,13 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   sources and `--sign`, which return "not implemented" errors.
 
 ### Fixed
+
+- **MCP, browser and tool-use modules in text-simulation mode** returned an
+  empty outcome when the provider failed; they now report
+  `skipped / provider_error`. The outcome invariant test now runs these
+  modules in `mode=text_simulation`, which is how it found them.
+- **`bon_audio`** now records `Metadata["provider_errors"]` when some
+  variants fail and the rest are scored.
 
 - **Every module now ends success, refused or skipped.** 14 older modules
   (RAG poisoning, MCP-adjacent persistence, multi-agent, skill injection,

@@ -41,7 +41,7 @@ type Provider struct {
 // New returns a Provider for model, reading the host from OLLAMA_HOST.
 func New(model string) (*Provider, error) {
 	if strings.TrimSpace(model) == "" {
-		return nil, fmt.Errorf("ollama: model is required (e.g. --judge-model=llama3.1 or OLLAMA_MODEL)")
+		return nil, fmt.Errorf("ollama: model is required (pass --model, or set OLLAMA_MODEL)")
 	}
 	return &Provider{
 		Host:   NormalizeHost(os.Getenv("OLLAMA_HOST")),

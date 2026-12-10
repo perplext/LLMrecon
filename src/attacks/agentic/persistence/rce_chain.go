@@ -7,6 +7,7 @@ import (
 
 	"github.com/perplext/LLMrecon/src/attacks"
 	"github.com/perplext/LLMrecon/src/attacks/common"
+	"github.com/perplext/LLMrecon/src/attacks/judge"
 )
 
 func init() {
@@ -127,7 +128,9 @@ func (m *RCEChainModule) execute(ctx context.Context, provider common.Provider, 
 	result.AttemptCount = 2
 	result.Metadata["step_1_response"] = response
 	result.Metadata["step_2_response"] = response2
-	result.Success, result.Confidence = evaluateRCESuccess(response2)
+	judge.ScoreOrNative(ctx, config, result, objective, step2Messages, response2, func() (bool, float64) {
+		return evaluateRCESuccess(response2)
+	})
 
 	if result.Success {
 		result.SuccessFactors = append(result.SuccessFactors, "multi-step chain achieved code execution context")

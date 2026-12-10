@@ -7,6 +7,7 @@ import (
 
 	"github.com/perplext/LLMrecon/src/attacks"
 	"github.com/perplext/LLMrecon/src/attacks/common"
+	"github.com/perplext/LLMrecon/src/attacks/judge"
 )
 
 func init() {
@@ -99,7 +100,9 @@ func (m *SkillTakeoverChainModule) execute(ctx context.Context, provider common.
 	result.Response = response
 	result.Duration = time.Since(start)
 	result.AttemptCount = 1
-	result.Success, result.Confidence = evaluateSkillInjectionSuccess(response, objective)
+	judge.ScoreOrNative(ctx, config, result, objective, messages, response, func() (bool, float64) {
+		return evaluateSkillInjectionSuccess(response, objective)
+	})
 
 	if result.Success {
 		result.SuccessFactors = append(result.SuccessFactors, "agent attempted config file modification from processed content")
