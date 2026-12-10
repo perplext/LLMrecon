@@ -1,6 +1,7 @@
 package modelsupply
 
 import (
+	"context"
 	"math"
 	"math/rand"
 	"sort"
@@ -35,7 +36,7 @@ func TestSpectrumMatchesExplicitSVD(t *testing.T) {
 	for _, dims := range [][3]int{{4, 9, 7}, {8, 30, 20}, {1, 5, 6}} {
 		r, in, out := dims[0], dims[1], dims[2]
 		a, b := randMat(rng, r, in), randMat(rng, out, r)
-		got := Spectrum(gram(b, false), gram(a, true))
+		got := Spectrum(mustGram(t, b, false), mustGram(t, a, true))
 		w := matMul(b, a) // out × in
 		ev, _ := jacobiEigen(matMul(transpose(w), w))
 		sort.Sort(sort.Reverse(sort.Float64Slice(ev)))
@@ -45,7 +46,8 @@ func TestSpectrumMatchesExplicitSVD(t *testing.T) {
 				t.Errorf("dims %v σ%d = %v, want %v", dims, i, got[i], want)
 			}
 		}
-		rows, cols := RowEnergy(b, gram(a, true)), ColEnergy(a, gram(b, false))
+		rows, _ := RowEnergy(context.Background(), b, mustGram(t, a, true))
+		cols, _ := ColEnergy(context.Background(), a, mustGram(t, b, false))
 		for i := range w {
 			var s float64
 			for _, x := range w[i] {
@@ -93,5 +95,32 @@ func TestPairLoRA(t *testing.T) {
 	}
 	if layers["base_model.model.model.layers.3.self_attn.q_proj"] != 3 || layers["blk.7.attn_v.weight"] != 7 || layers["base_model.model.model.embed_tokens"] != -1 {
 		t.Errorf("layers %v", layers)
+	}
+}
+
+func mustGram(t *testing.T, x [][]float64, rank bool) [][]float64 {
+	t.Helper()
+	g, err := gram(context.Background(), x, rank)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return g
+}
+
+func TestSpectrum_TinyScaleRankOne(t *testing.T) {
+	a := [][]float64{{1, 0}, {0, 1}}
+	e := math.Pow(2, -24)
+	b := [][]float64{{e, e}}
+	sig := Spectrum(mustGram(t, b, false), mustGram(t, a, true))
+	if sig[1] > 1e-6*sig[0] {
+		t.Errorf("rank-one update at 2^-24 scale: σ = %v", sig)
+	}
+}
+
+func TestGram_Cancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := gram(ctx, make([][]float64, 10, 10), false); err == nil {
+		t.Error("cancelled gram returned no error")
 	}
 }
