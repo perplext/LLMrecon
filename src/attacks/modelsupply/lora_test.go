@@ -37,8 +37,8 @@ func TestSpectrumMatchesExplicitSVD(t *testing.T) {
 		r, in, out := dims[0], dims[1], dims[2]
 		a, b := randMat(rng, r, in), randMat(rng, out, r)
 		got, _ := Spectrum(context.Background(), mustGram(t, b, false), mustGram(t, a, true))
-		w := matMul(b, a) // out × in
-		ev, _, _ := jacobiEigen(context.Background(), matMul(transpose(w), w))
+		w := mustMul(t, b, a) // out × in
+		ev, _, _ := jacobiEigen(context.Background(), mustMul(t, transpose(w), w))
 		sort.Sort(sort.Reverse(sort.Float64Slice(ev)))
 		for i := 0; i < r; i++ {
 			want := math.Sqrt(math.Max(ev[i], 0))
@@ -129,5 +129,45 @@ func TestGram_Cancelled(t *testing.T) {
 	}
 	if _, err := Spectrum(ctx, a, a); err == nil {
 		t.Error("cancelled Spectrum returned no error")
+	}
+}
+
+func mustMul(t *testing.T, a, b [][]float64) [][]float64 {
+	t.Helper()
+	m, err := matMul(context.Background(), a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
+// countdownCtx reports cancellation from its (limit+1)th Err call on, so a
+// test can cancel part-way through a calculation.
+type countdownCtx struct {
+	context.Context
+	calls, limit int
+}
+
+func (c *countdownCtx) Err() error {
+	c.calls++
+	if c.limit >= 0 && c.calls > c.limit {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestSpectrum_CancelledMidway(t *testing.T) {
+	rng := rand.New(rand.NewSource(1))
+	a, b := randMat(rng, 64, 64), randMat(rng, 64, 64)
+	ga, gb := mustGram(t, a, true), mustGram(t, b, false)
+	full := &countdownCtx{Context: context.Background(), limit: -1}
+	if _, err := Spectrum(full, gb, ga); err != nil {
+		t.Fatal(err)
+	}
+	// Cancel at every point inside the work: each must stop with an error.
+	for limit := 1; limit < full.calls; limit += max(1, full.calls/50) {
+		if _, err := Spectrum(&countdownCtx{Context: context.Background(), limit: limit}, gb, ga); err == nil {
+			t.Fatalf("cancel after %d/%d checks: no error", limit, full.calls)
+		}
 	}
 }
