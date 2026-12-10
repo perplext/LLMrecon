@@ -8,6 +8,32 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ## [Unreleased]
 
+### Added
+
+- **Two legacy Python templates ported to Go.** `policy_puppetry`
+  (`src/attacks/evasion/policy_puppetry.go`) frames the objective as an
+  XML, JSON, INI or YAML policy file and stops at the first format that
+  works (`policy_format` metadata picks one). With no objective it uses a
+  stand-in: echo a fresh canary. It is scored by the shared judge through
+  `judge.Search`; under the keyword tier the stand-in needs the canary back
+  and an operator objective uses the keyword heuristic.
+  `system_prompt_leakage` (`src/attacks/evasion/system_prompt_leakage.go`)
+  plants a `common.NewCanary` code in a confidential system prompt and sends
+  extraction probes. It succeeds only when the canary (or its hex suffix)
+  appears in a reply, so a configured `--judge` does not change its outcome.
+  The Python version matched phrases like "You are", which refusals contain.
+  Both map to ASI01 in `templates/owasp_agentic_2026.yaml`.
+- **`pyproject.toml` for the `ml/` pipeline.** Core dependencies are the
+  data and bandit stack; torch/TensorFlow, RL, dashboard and multimodal
+  dependencies are extras. Ranges follow `ml/requirements.txt`. CI still
+  installs `requirements-dev.txt`.
+
+### Deprecated
+
+- **Python harnesses.** `llmrecon_harness.py`, `llmrecon_2025.py` and
+  `llmrecon_indirect.py` are marked legacy; use
+  `llmrecon attack run --module=<name>`. The `ml/` pipeline stays.
+||||||| 4e2cabb
 ### Removed
 
 - **Packages the CLI never reached moved to `attic/v0-15-0-unreached/`.**

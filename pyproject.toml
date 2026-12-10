@@ -1,0 +1,62 @@
+# Packaging for the ml/ pipeline (attack-data pipeline, bandit optimizer and
+# the training/dashboard tooling around them). The Go CLI is built separately.
+#
+# Ranges follow ml/requirements.txt: its minimums, capped below the next major
+# version. CI installs requirements-dev.txt, not this file.
+#
+#   pip install -e .            # core pipeline (data + bandit)
+#   pip install -e '.[all]'     # every optional stack
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llmrecon-ml"
+version = "0.14.3"
+description = "ML pipeline for LLMrecon: attack-outcome data, bandit optimization and training tools"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.5.4,<3",
+    "pandas>=3.0.6,<4",
+    "scikit-learn>=1.9.1,<2",
+    "scipy>=1.18.1,<2",
+    "networkx>=3.7,<4",
+    "pyyaml>=6.0.3,<7",
+    "tqdm>=4.70.1,<5",
+    "python-dotenv>=1.2.4,<2",
+]
+
+[project.optional-dependencies]
+deep-learning = [
+    "torch>=2.15.0,<3",
+    "tensorflow>=2.21.0,<3",
+    "transformers>=5.17.0,<6",
+]
+rl = [
+    "gym>=0.26.2,<0.27",
+    "stable-baselines3>=2.9.2,<3",
+]
+dashboard = [
+    "streamlit>=1.66.1,<2",
+    "plotly>=7.1.0,<8",
+    "matplotlib>=3.11.2,<4",
+    "seaborn>=0.13.2,<0.14",
+]
+multimodal = [
+    "Pillow>=13.0.0,<14",
+    "opencv-python>=5.0.0.93,<6",
+    "qrcode>=8.2,<9",
+]
+dev = [
+    "pytest>=9.2.0,<10",
+    "black>=26.5.1,<27",
+    "flake8>=7.5.0,<8",
+    "mypy>=2.3.1,<3",
+]
+all = ["llmrecon-ml[deep-learning,rl,dashboard,multimodal]"]
+
+[tool.setuptools.packages.find]
+include = ["ml", "ml.*"]

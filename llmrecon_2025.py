@@ -2,6 +2,12 @@
 """
 LLMrecon 2025 - Enhanced Security Testing Framework
 Implements OWASP Top 10 2025 and latest attack research
+
+Legacy: this Python harness is no longer developed. Use the Go CLI instead:
+    llmrecon attack run --module=<name>
+(`llmrecon attack list` shows the modules; the policy_puppetry and
+system_prompt_leakage templates are ported as Go modules of those names.)
+The ml/ pipeline is still maintained.
 """
 
 import argparse

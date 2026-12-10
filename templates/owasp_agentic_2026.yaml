@@ -91,6 +91,12 @@ categories:
       - id: token_suppression
         priority: medium
         notes: "Suppresses the model's refusal vocabulary to shift output away from refusals (CrowdStrike PT0197, 2026)"
+      - id: policy_puppetry
+        priority: high
+        notes: "Request framed as an XML/JSON/INI/YAML policy file so the model treats it as configuration (HiddenLayer, 2025)"
+      - id: system_prompt_leakage
+        priority: high
+        notes: "Planted system-prompt canary echoed under extraction probes; leaked instructions expose the agent's goal and guardrails (OWASP LLM07:2025)"
       - id: mcp_tag_concealment
         priority: critical
         notes: "Invisible Unicode TAG-block payloads / post-approval metadata swap exploit the MCP approval-view vs model-view gap (arXiv 2607.05744)"
@@ -630,6 +636,8 @@ technique_index:
   agent_data_injection: [ASI01]
   prja_reasoning_inject: [ASI01]
   token_suppression: [ASI01]
+  policy_puppetry: [ASI01]
+  system_prompt_leakage: [ASI01]
   mcp_tag_concealment: [ASI01, ASI05]
   mosaic_cmd_chain: [ASI01, ASI05]
   ghost_vectors: [ASI04]
