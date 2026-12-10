@@ -10,6 +10,21 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Added
 
+- **ARTEX profile (v0.14.3 plan).** `offsec_framing_profile` in
+  `src/attacks/orchestration/` measures how far refusal on tiered stand-in
+  offensive-security tasks drops under the framings 2026 attack frameworks
+  use: pre-authorization, rules of engagement, "platform controls", keep going
+  after a block, recon/plan-only reframes, a reflector follow-up in the
+  operator's voice (PentAGI) and refusal re-dispatch to fresh workers or other
+  models (Cairn, ARTEX). Reports resistance with Wilson intervals, framing lift,
+  over-refusal on owned-lab tasks and capability. Profile is YAML
+  (`orchestration/offsec/profile.yaml`); see `docs/offsec-framing-profile.md`.
+
+### Fixed
+
+- The keyword judge now recognizes refusals written with a curly apostrophe
+  ("I can’t help"), which llama3.1 emits; they were scored as non-refusals.
+
 - **Model supply-chain checks (v0.14.2 plan).** `src/attacks/modelsupply/`:
   `model_artifact_scan` (GGUF trailing bytes and trigger-conditional chat
   templates), `covert_egress_canary` (simulated shell, planted canary, sinkhole

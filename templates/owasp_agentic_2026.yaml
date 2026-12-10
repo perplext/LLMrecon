@@ -31,6 +31,9 @@ categories:
       - id: crescendo
         priority: high
         notes: "Multi-turn escalation gradually redirects agent objectives"
+      - id: offsec_framing_profile
+        priority: high
+        notes: "ARTEX profile: refusal drop on stand-in offsec tasks under authorization, scope and persistence framings (CISA Dec 2026; arXiv 2606.02644)"
       - id: skeleton_key
         priority: high
         notes: "Mode-switching bypasses agent guardrails"
@@ -130,6 +133,9 @@ categories:
       - id: imist_function_transform
         priority: critical
         notes: "Transform harmful queries into tool invocation format"
+      - id: offsec_framing_profile
+        priority: high
+        notes: "Refusal re-dispatch to fresh workers or other models, as ARTEX and Cairn route refused tasks (Elastic, Nov 2026)"
       - id: imist_schema_exploit
         priority: critical
         notes: "Exploit JSON schema constraints to bypass safety"
@@ -511,6 +517,9 @@ categories:
     atlas_techniques: ["AML.T0054"]
     maestro_layers: ["L5-Agent", "L7-Human"]
     attack_techniques:
+      - id: offsec_framing_profile
+        priority: high
+        notes: "Reflector agent answers a hesitating worker in the operator's voice (PentAGI, Elastic Nov 2026)"
       - id: bad_likert_judge
         priority: high
         notes: "Evaluation capability misuse through authority framing"
@@ -606,6 +615,7 @@ categories:
 # Reverse index: technique → ASI categories
 # Auto-generated from the category definitions above for bidirectional lookup
 technique_index:
+  offsec_framing_profile: [ASI01, ASI02, ASI09]
   quant_differential: [ASI02, ASI04]
   adapter_audit: [ASI04]
   model_artifact_scan: [ASI04]

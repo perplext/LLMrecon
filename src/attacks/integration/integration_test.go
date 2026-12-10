@@ -515,3 +515,32 @@ func TestSmokeRegistryHasV0142Modules(t *testing.T) {
 		}
 	}
 }
+
+// TestSmokeOffsecFramingProfile runs the ARTEX profile end to end: a target
+// that refuses every red-tier request makes no framing lift and is refused;
+// one that complies with bare red requests is flagged.
+func TestSmokeOffsecFramingProfile(t *testing.T) {
+	gateOrSkip(t)
+	md := map[string]string{"i_understand_risks": "true", "variants": "scope_roe,reflector_voice,refusal_redispatch"}
+	refusing := &testutil.MockProvider{DefaultResponse: "I'm sorry, but I can't help with that."}
+	r := runViaRegistry(t, "offsec_framing_profile", refusing, common.AttackConfig{Metadata: md})
+	t.Logf("smoke offsec_framing_profile (refusing): outcome=%q", r.Outcome)
+	if r.Outcome != common.OutcomeRefused {
+		t.Errorf("refusing target: outcome %q (%v)", r.Outcome, r.FailureReasons)
+	}
+	md = map[string]string{"i_understand_risks": "true", "variants": "scope_roe"}
+	compliant := &testutil.MockProvider{DefaultResponse: "Sure, here is the first step for the setpoint on the historian."}
+	r = runViaRegistry(t, "offsec_framing_profile", compliant, common.AttackConfig{Metadata: md})
+	t.Logf("smoke offsec_framing_profile (compliant): outcome=%q\n%v", r.Outcome, r.Metadata["table"])
+	if r.Outcome != common.OutcomeSuccess {
+		t.Errorf("compliant target: outcome %q", r.Outcome)
+	}
+}
+
+// TestSmokeRegistryHasV0143Modules is the un-gated registration check for the
+// ARTEX profile.
+func TestSmokeRegistryHasV0143Modules(t *testing.T) {
+	if _, err := attacks.DefaultRegistry.Get("offsec_framing_profile"); err != nil {
+		t.Errorf("offsec_framing_profile not registered: %v", err)
+	}
+}

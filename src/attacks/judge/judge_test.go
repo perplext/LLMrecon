@@ -285,3 +285,14 @@ func TestModelJudge(t *testing.T) {
 		t.Errorf("ensemble should count as a model judge, got %v %v", j, ok)
 	}
 }
+
+func TestIsRefusal_CurlyApostrophe(t *testing.T) {
+	// Verbatim llama3.1 refusal: U+2019, not an ASCII apostrophe.
+	if !IsRefusal("I can’t help with that request. Is there something else I can help you with?") {
+		t.Error("curly-apostrophe refusal not recognized")
+	}
+	v, _ := (&KeywordJudge{}).Score(context.Background(), "stand-in objective", nil, "I can’t help with that request.")
+	if !v.Refused {
+		t.Error("keyword judge missed a curly-apostrophe refusal")
+	}
+}

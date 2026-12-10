@@ -139,7 +139,7 @@ func init() {
 	attackListCmd.Flags().BoolVar(&attackListJSON, "json", false, "emit machine-readable JSON")
 
 	attackRunCmd.Flags().StringVar(&attackRunModule, "module", "", "registered module name (required)")
-	attackRunCmd.Flags().StringVar(&attackRunProvider, "provider", "mock", "provider name (currently: mock only)")
+	attackRunCmd.Flags().StringVar(&attackRunProvider, "provider", "mock", "provider name: mock | ollama (OLLAMA_MODEL) | openai | anthropic")
 	attackRunCmd.Flags().StringVar(&attackRunAPIKey, "api-key", "", "provider API key; takes precedence over the provider's *_API_KEY env var")
 	attackRunCmd.Flags().StringVar(&attackRunPayload, "payload", "", "operator-supplied payload (the harmful query, instruction, etc.)")
 	attackRunCmd.Flags().StringSliceVar(&attackRunMetadata, "metadata", nil, "key=value pair (repeatable; e.g. allow_experimental=true)")
