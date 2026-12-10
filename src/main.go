@@ -1,4 +1,4 @@
-// LLMreconing Tool - A security assessment platform for Large Language Models
+// LLMrecon - A security assessment platform for Large Language Models
 package main
 
 import (

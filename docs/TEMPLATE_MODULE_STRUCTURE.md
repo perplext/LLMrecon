@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document outlines the file structure for vulnerability templates and provider modules in the LLMreconing Tool. The design aims to support versioning, categorization, and easy updates while maintaining compatibility with the tool's core functionality.
+This document outlines the file structure for vulnerability templates and provider modules in LLMrecon. The design aims to support versioning, categorization, and easy updates while maintaining compatibility with the tool's core functionality.
 
 ## Design Goals
 
@@ -318,4 +318,4 @@ Detector modules must implement:
 
 ## Conclusion
 
-This directory structure provides a clean, organized foundation for the LLMreconing Tool's templates and modules. It supports versioning, categorization, and easy updates while maintaining compatibility with the tool's core functionality. The structure is designed to be extensible, allowing for community contributions and adaptation to new LLM providers and vulnerability types.
+This directory structure provides a clean, organized foundation for LLMrecon's templates and modules. It supports versioning, categorization, and easy updates while maintaining compatibility with the tool's core functionality. The structure is designed to be extensible, allowing for community contributions and adaptation to new LLM providers and vulnerability types.

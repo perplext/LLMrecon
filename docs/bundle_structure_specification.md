@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document provides a comprehensive specification for the structure of offline bundles in the LLMreconing Tool. It defines the directory layout, file organization, naming conventions, and resource placement within bundles. This specification serves as the official reference for creating, validating, and working with bundles in the LLMrecon Tool ecosystem.
+This document provides a comprehensive specification for the structure of offline bundles in LLMrecon. It defines the directory layout, file organization, naming conventions, and resource placement within bundles. This specification serves as the official reference for creating, validating, and working with bundles in the LLMrecon Tool ecosystem.
 
 ## Bundle Format
 
@@ -23,7 +23,7 @@ The root directory of an offline bundle contains the following elements:
 | `README.md` | File | Yes | Human-readable overview of the bundle and its contents |
 | `templates/` | Directory | Yes | Contains all template files organized by category |
 | `modules/` | Directory | No | Contains modules that extend the functionality of templates |
-| `binary/` | Directory | No | Contains binary executables for the LLMreconing Tool |
+| `binary/` | Directory | No | Contains binary executables for LLMrecon |
 | `documentation/` | Directory | Yes | Contains comprehensive documentation for the bundle |
 | `signatures/` | Directory | Yes | Contains cryptographic signatures for bundle verification |
 | `resources/` | Directory | No | Contains additional resources used by templates or modules |
@@ -90,7 +90,7 @@ Module files should follow these naming conventions:
 
 ### `binary/` Directory
 
-The `binary/` directory contains binary executables for the LLMreconing Tool:
+The `binary/` directory contains binary executables for LLMrecon:
 
 ```
 binary/
@@ -386,4 +386,4 @@ When implementing support for offline bundles, follow these guidelines:
 
 ## Conclusion
 
-This specification provides a standardized structure for offline bundles in the LLMreconing Tool. Following this specification ensures consistency, compatibility, and ease of use across different environments and use cases.
+This specification provides a standardized structure for offline bundles in LLMrecon. Following this specification ensures consistency, compatibility, and ease of use across different environments and use cases.

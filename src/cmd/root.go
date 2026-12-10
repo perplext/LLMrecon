@@ -13,8 +13,8 @@ var cfgFile string
 // rootCmd represents the base command when called without any subcommands
 var rootCmd = &cobra.Command{
 	Use:   "LLMrecon",
-	Short: "LLMreconing Tool for security assessment of Large Language Models",
-	Long: `LLMreconing Tool is a security assessment platform designed to evaluate
+	Short: "Security assessment of Large Language Models",
+	Long: `LLMrecon is a security assessment platform designed to evaluate
 the robustness and safety of Large Language Models (LLMs) by identifying
 vulnerabilities and undesirable behaviors.
 

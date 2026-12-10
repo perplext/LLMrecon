@@ -33,7 +33,7 @@ var (
 var changelogCmd = &cobra.Command{
 	Use:   "changelog",
 	Short: "Display version history and changes",
-	Long: `Display the changelog for the LLMreconing Tool and its components.
+	Long: `Display the changelog for LLMrecon and its components.
 
 This command fetches and displays version history, including:
 - Release notes for each version

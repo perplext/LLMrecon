@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document defines the database schema for storing version information in the LLMreconing Tool. The schema is designed to track versions of the core binary, templates, and provider modules, as well as maintain version history and compatibility information.
+This document defines the database schema for storing version information in LLMrecon. The schema is designed to track versions of the core binary, templates, and provider modules, as well as maintain version history and compatibility information.
 
 ## Schema Design
 

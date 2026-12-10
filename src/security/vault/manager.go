@@ -1,4 +1,4 @@
-// Package vault provides a secure credential management system for the LLMreconing Tool.
+// Package vault provides a secure credential management system for LLMrecon.
 package vault
 
 import (

@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Secure Connection Protocol is a critical component of the LLMreconing Tool's update system. It provides a robust and secure communication channel for all update operations, protecting against various network-based attacks and ensuring the integrity and authenticity of downloaded updates.
+The Secure Connection Protocol is a critical component of LLMrecon's update system. It provides a robust and secure communication channel for all update operations, protecting against various network-based attacks and ensuring the integrity and authenticity of downloaded updates.
 
 ## Key Features
 

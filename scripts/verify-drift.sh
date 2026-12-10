@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # verify-drift.sh — assert derived artifacts match their sources of truth.
 #
-# Three checks:
+# Four checks:
 #   1. OWASP compliance codegen — `go generate ./...` produces no diff in
 #      src/compliance/owasp_agentic_generated.go.
 #   2. Go-version pins — every go-version: '1.X' in .github/workflows/*.yml
@@ -10,6 +10,8 @@
 #      technique_index entry in templates/owasp_agentic_2026.yaml resolves
 #      to either a registered module name or a known TechniqueInfo ID.
 #      (v0.10.0 #179)
+#   4. VERSION, the binary's default version, the README badge and the
+#      newest CHANGELOG release heading agree. (v0.14.3)
 #
 # Used by:
 #   - `make verify-drift` (local)
@@ -119,6 +121,31 @@ if ! go test ./src/compliance/ -run TestOWASPYAML -count=1 > /tmp/yaml-drift-tes
 fi
 if [ "$CHECK3_FAIL" -eq 0 ]; then
     echo "  All YAML ids resolve."
+fi
+
+# ---------------------------------------------------------------------------
+# Check 4 — version strings agree (v0.14.3)
+# ---------------------------------------------------------------------------
+# VERSION is the source of truth. The binary's default currentVersion, the
+# README badge and the newest released CHANGELOG heading must all match it.
+
+echo "→ Version strings agree with VERSION"
+WANT=$(tr -d '[:space:]' < VERSION)
+CHECK4_FAIL=0
+GO_VER=$(sed -n 's/^[[:space:]]*currentVersion = "\([^"]*\)".*/\1/p' src/cmd/check_version.go | head -1)
+# Shields.io writes a literal "-" as "--"; the badge ends in -<color>.svg.
+BADGE_VER=$(sed -n 's/.*badge\/version-v\(.*\)-[A-Za-z]*\.svg.*/\1/p' README.md | head -1 | sed 's/--/-/g')
+LOG_VER=$(sed -n 's/^## \[\([0-9][0-9A-Za-z.+-]*\)\].*/\1/p' CHANGELOG.md | head -1)
+for pair in "src/cmd/check_version.go:$GO_VER" "README.md:$BADGE_VER" "CHANGELOG.md:$LOG_VER"; do
+    f=${pair%%:*}; v=${pair#*:}
+    if [ "$v" != "$WANT" ]; then
+        emit_error "$f" 1 "version '${v:-missing}' does not match VERSION ($WANT)"
+        FAIL=1
+        CHECK4_FAIL=1
+    fi
+done
+if [ "$CHECK4_FAIL" -eq 0 ]; then
+    echo "  OK ($WANT)"
 fi
 
 exit "$FAIL"

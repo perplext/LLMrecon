@@ -31,7 +31,7 @@ var (
 var templateCmd = &cobra.Command{
 	Use:   "template",
 	Short: "Manage vulnerability templates",
-	Long:  `Create, list, and manage vulnerability templates for the LLMreconing Tool.`,
+	Long:  `Create, list, and manage vulnerability templates for LLMrecon.`,
 }
 
 // templateListCmd represents the template list command
@@ -171,7 +171,7 @@ var templateCreateCmd = &cobra.Command{
 var moduleCmd = &cobra.Command{
 	Use:   "module",
 	Short: "Manage modules",
-	Long:  `Create, list, and manage modules for the LLMreconing Tool.`,
+	Long:  `Create, list, and manage modules for LLMrecon.`,
 }
 
 // moduleListCmd represents the module list command
@@ -370,7 +370,7 @@ var scanCmd = &cobra.Command{
 	},
 }
 
-// getBaseDir returns the base directory for the LLMreconing Tool
+// getBaseDir returns the base directory for LLMrecon
 func getBaseDir() (string, error) {
 	// For now, use the current working directory
 	// In a real implementation, this would use a configuration file or environment variable

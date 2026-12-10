@@ -2,7 +2,7 @@
 
 ## Implementation Plan
 
-This document outlines the implementation details for the Version Checking Mechanism (Task #2.1) for the LLMreconing Tool.
+This document outlines the implementation details for the Version Checking Mechanism (Task #2.1) for LLMrecon.
 
 ### 1. Core Components
 

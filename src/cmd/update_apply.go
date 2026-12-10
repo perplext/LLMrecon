@@ -18,7 +18,7 @@ import (
 var updateApplyCmd = &cobra.Command{
 	Use:   "apply",
 	Short: "Apply available updates",
-	Long: `Apply available updates to the LLMreconing Tool and its components.
+	Long: `Apply available updates to LLMrecon and its components.
 
 This command downloads and installs updates after verifying their integrity.
 It supports updating the core binary, templates, and modules with options for

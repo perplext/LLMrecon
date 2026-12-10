@@ -22,7 +22,7 @@ import (
 var updateCheckCmd = &cobra.Command{
 	Use:   "check",
 	Short: "Check for available updates",
-	Long: `Check for available updates for the LLMreconing Tool and its components.
+	Long: `Check for available updates for LLMrecon and its components.
 
 This command queries configured update sources to find available updates for:
 - Core binary

@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Version Checking Mechanism is a critical component of the LLMreconing Tool's update system. It allows the tool to securely check for updates to the core binary, templates, and provider modules from both GitHub and GitLab sources.
+The Version Checking Mechanism is a critical component of LLMrecon's update system. It allows the tool to securely check for updates to the core binary, templates, and provider modules from both GitHub and GitLab sources.
 
 ## Requirements
 

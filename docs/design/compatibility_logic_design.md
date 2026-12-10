@@ -2,11 +2,11 @@
 
 ## Overview
 
-This document defines the compatibility logic for the LLMreconing Tool's version management system. It outlines how compatibility is determined between different versions of the core binary, templates, and provider modules, ensuring a consistent and reliable update process.
+This document defines the compatibility logic for LLMrecon's version management system. It outlines how compatibility is determined between different versions of the core binary, templates, and provider modules, ensuring a consistent and reliable update process.
 
 ## Compatibility Relationships
 
-The LLMreconing Tool has several components that need to maintain compatibility:
+LLMrecon has several components that need to maintain compatibility:
 
 1. **Core Binary ↔ Templates**: The core binary must be compatible with the template format
 2. **Core Binary ↔ Provider Modules**: The core binary must be compatible with provider modules
@@ -325,4 +325,4 @@ For complex systems:
 
 ## Conclusion
 
-This compatibility logic design provides a robust framework for ensuring that different versions of the LLMreconing Tool's components work together correctly. By implementing these compatibility checks and rules, we can provide users with a reliable update experience while allowing the tool to evolve over time.
+This compatibility logic design provides a robust framework for ensuring that different versions of LLMrecon's components work together correctly. By implementing these compatibility checks and rules, we can provide users with a reliable update experience while allowing the tool to evolve over time.
