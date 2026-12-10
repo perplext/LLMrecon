@@ -500,7 +500,7 @@ var defaultHTMLTemplate = `<!DOCTYPE html>
     </div>
     
     <div class="footer">
-        <p>LLMreconing Tool &copy; {{.GeneratedAt.Year}}</p>
+        <p>LLMrecon &copy; {{.GeneratedAt.Year}}</p>
     </div>
 </body>
 </html>`

@@ -28,7 +28,7 @@ var (
 var credentialCmd = &cobra.Command{
 	Use:   "credential",
 	Short: "Manage credentials securely",
-	Long: `Manage credentials securely for the LLMreconing Tool.
+	Long: `Manage credentials securely for LLMrecon.
 This command allows you to list, add, update, and delete credentials.`,
 	Run: func(cmd *cobra.Command, args []string) {
 		_ = cmd.Help()

@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-This document outlines the requirements for the version management system of the LLMreconing Tool. The system will handle versioning for the core binary, vulnerability templates, and provider modules, ensuring consistent updates, compatibility, and traceability across all components.
+This document outlines the requirements for the version management system of LLMrecon. The system will handle versioning for the core binary, vulnerability templates, and provider modules, ensuring consistent updates, compatibility, and traceability across all components.
 
 ## 2. Components Requiring Versioning
 

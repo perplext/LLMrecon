@@ -8,7 +8,7 @@ import (
 var bundleCmd = &cobra.Command{
 	Use:   "bundle",
 	Short: "Bundle management commands",
-	Long: `Manage offline update bundles for the LLMreconing Tool.
+	Long: `Manage offline update bundles for LLMrecon.
 
 This command provides subcommands for:
 - Creating bundles with components and templates

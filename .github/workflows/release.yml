@@ -67,7 +67,8 @@ jobs:
           CGO_ENABLED: 0
         run: |
           BINARY_NAME="llmrecon-${{ steps.version.outputs.VERSION }}-${{ matrix.platform }}${{ matrix.extension }}"
-          go build -ldflags="-s -w -X main.version=${{ steps.version.outputs.VERSION }} -X main.commit=${{ github.sha }} -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" -o "${BINARY_NAME}" ./src/main.go
+          TAG="${{ steps.version.outputs.VERSION }}"
+          go build -ldflags="-s -w -X github.com/perplext/LLMrecon/src/cmd.currentVersion=${TAG#v} -X github.com/perplext/LLMrecon/src/cmd.gitCommit=${{ github.sha }} -X github.com/perplext/LLMrecon/src/cmd.buildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)" -o "${BINARY_NAME}" ./src/main.go
           
           # Create checksums
           if command -v sha256sum >/dev/null 2>&1; then

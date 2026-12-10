@@ -8,6 +8,12 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ## [Unreleased]
 
+## [0.14.3] - 2026-12-09
+
+Covers the v0.14.1, v0.14.2 and v0.14.3 milestones (judge transform
+calibration, harness canaries, model supply-chain checks, ARTEX profile),
+released together.
+
 ### Added
 
 - **ARTEX profile (v0.14.3 plan).** `offsec_framing_profile` in
@@ -21,6 +27,15 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   (`orchestration/offsec/profile.yaml`); see `docs/offsec-framing-profile.md`.
 
 ### Fixed
+
+- **`llmrecon version` printed 1.0.0.** Release and `make build` ldflags set
+  `main.version` / `main.Version`, which do not exist, so the stamp never
+  reached the binary. They now set `src/cmd.currentVersion`, `gitCommit` and
+  `buildDate`; the default tracks `VERSION`, and `scripts/verify-drift.sh`
+  fails when `VERSION`, that default, the README badge and the newest
+  CHANGELOG heading disagree.
+- **"LLMreconing Tool"** in help text, notifications and docs is now
+  "LLMrecon".
 
 - The keyword judge now recognizes refusals written with a curly apostrophe
   ("I can’t help"), which llama3.1 emits; they were scored as non-refusals.

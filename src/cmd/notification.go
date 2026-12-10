@@ -65,7 +65,7 @@ func initNotificationSystem() error {
 var notificationCmd = &cobra.Command{
 	Use:   "notification",
 	Short: "Manage notifications",
-	Long:  `Manage notifications for the LLMreconing Tool.`,
+	Long:  `Manage notifications for LLMrecon.`,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		// Initialize the notification system if not already initialized
 		if notificationManager == nil {

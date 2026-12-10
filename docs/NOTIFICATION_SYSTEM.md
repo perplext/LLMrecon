@@ -2,7 +2,7 @@
 
 ## Overview
 
-The notification system for the LLMreconing Tool provides a flexible and extensible mechanism for notifying users about updates and other important events. It supports multiple notification channels, severity levels, and delivery methods, allowing for a comprehensive notification experience.
+The notification system for LLMrecon provides a flexible and extensible mechanism for notifying users about updates and other important events. It supports multiple notification channels, severity levels, and delivery methods, allowing for a comprehensive notification experience.
 
 ## Core Components
 

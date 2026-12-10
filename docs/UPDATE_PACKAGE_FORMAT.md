@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Update Package Format for the LLMreconing Tool defines the structure and format of update packages used to distribute updates to the core binary, templates, and modules. This format is designed to ensure secure, reliable, and efficient updates while supporting differential updates to minimize download size.
+The Update Package Format for LLMrecon defines the structure and format of update packages used to distribute updates to the core binary, templates, and modules. This format is designed to ensure secure, reliable, and efficient updates while supporting differential updates to minimize download size.
 
 ## Package Structure
 

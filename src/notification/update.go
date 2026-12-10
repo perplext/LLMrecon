@@ -47,7 +47,7 @@ func (n *UpdateNotifier) NotifyAvailableUpdate(ctx context.Context, versionInfo 
 	notification, err := n.manager.CreateNotification(
 		UpdateAvailable,
 		fmt.Sprintf("Update Available: %s", versionInfo.LatestVersion),
-		fmt.Sprintf("A new version of the LLMreconing Tool is available. You are currently using version %s, and version %s is now available.",
+		fmt.Sprintf("A new version of LLMrecon is available. You are currently using version %s, and version %s is now available.",
 			versionInfo.CurrentVersion,
 			versionInfo.LatestVersion),
 		severity,
@@ -101,7 +101,7 @@ func (n *UpdateNotifier) NotifyRequiredUpdate(ctx context.Context, versionInfo *
 	notification, err := n.manager.CreateNotification(
 		UpdateRequired,
 		fmt.Sprintf("Required Update: %s", versionInfo.LatestVersion),
-		fmt.Sprintf("A required update for the LLMreconing Tool is available. You must update from version %s to version %s to continue using the tool.",
+		fmt.Sprintf("A required update for LLMrecon is available. You must update from version %s to version %s to continue using the tool.",
 			versionInfo.CurrentVersion,
 			versionInfo.LatestVersion),
 		severity,
@@ -149,7 +149,7 @@ func (n *UpdateNotifier) NotifySecurityUpdate(ctx context.Context, versionInfo *
 	notification, err := n.manager.CreateNotification(
 		SecurityUpdate,
 		fmt.Sprintf("Security Update: %s", versionInfo.LatestVersion),
-		fmt.Sprintf("A security update for the LLMreconing Tool is available. It is strongly recommended to update from version %s to version %s.\n\n%s",
+		fmt.Sprintf("A security update for LLMrecon is available. It is strongly recommended to update from version %s to version %s.\n\n%s",
 			versionInfo.CurrentVersion,
 			versionInfo.LatestVersion,
 			details),
@@ -188,7 +188,7 @@ func (n *UpdateNotifier) NotifyUpdateSuccess(ctx context.Context, fromVersion, t
 	notification, err := n.manager.CreateNotification(
 		UpdateAvailable,
 		"Update Successful",
-		fmt.Sprintf("The LLMreconing Tool has been successfully updated from version %s to version %s.",
+		fmt.Sprintf("LLMrecon has been successfully updated from version %s to version %s.",
 			fromVersion,
 			toVersion),
 		Info,
@@ -270,7 +270,7 @@ func (n *UpdateNotifier) ScheduleUpdateReminder(ctx context.Context, versionInfo
 	notification, err := n.manager.CreateNotification(
 		UpdateAvailable,
 		fmt.Sprintf("Update Reminder: %s", versionInfo.LatestVersion),
-		fmt.Sprintf("This is a reminder that an update for the LLMreconing Tool is available. You are currently using version %s, and version %s is now available.",
+		fmt.Sprintf("This is a reminder that an update for LLMrecon is available. You are currently using version %s, and version %s is now available.",
 			versionInfo.CurrentVersion,
 			versionInfo.LatestVersion),
 		severity,

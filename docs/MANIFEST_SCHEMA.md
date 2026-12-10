@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document defines the schema for manifest files in the LLMreconing Tool. Manifests are used to track and manage templates and modules, providing metadata, versioning information, and compatibility details.
+This document defines the schema for manifest files in LLMrecon. Manifests are used to track and manage templates and modules, providing metadata, versioning information, and compatibility details.
 
 ## Template Manifest Schema
 
@@ -562,4 +562,4 @@ When adding or updating templates or modules, the following process should be fo
 
 ## Conclusion
 
-This manifest schema design provides a structured approach to managing templates and modules in the LLMreconing Tool. It ensures consistency, enables versioning, and facilitates compatibility checks between different components of the system.
+This manifest schema design provides a structured approach to managing templates and modules in LLMrecon. It ensures consistency, enables versioning, and facilitates compatibility checks between different components of the system.

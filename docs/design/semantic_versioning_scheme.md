@@ -1,8 +1,8 @@
-# Semantic Versioning Scheme for LLMreconing Tool
+# Semantic Versioning Scheme for LLMrecon
 
 ## Overview
 
-This document defines the semantic versioning strategy for the LLMreconing Tool. It outlines how version numbers will be assigned and incremented for the core binary, vulnerability templates, and provider modules.
+This document defines the semantic versioning strategy for LLMrecon. It outlines how version numbers will be assigned and incremented for the core binary, vulnerability templates, and provider modules.
 
 ## Core Binary Versioning
 
@@ -152,13 +152,13 @@ When displaying version information to users:
 ### Core Binary Version
 
 ```
-LLMreconing Tool v1.2.3
+LLMrecon v1.2.3
 ```
 
 ### Detailed Version Information
 
 ```
-LLMreconing Tool v1.2.3
+LLMrecon v1.2.3
 Build: 20250516-abc123
 Templates: v1.1.0 (42 templates)
 Modules: 2 modules installed
@@ -169,7 +169,7 @@ Modules: 2 modules installed
 ### Update Status
 
 ```
-LLMreconing Tool v1.2.3
+LLMrecon v1.2.3
 Updates available:
 - Templates: v1.2.0 available (current: v1.1.0)
 - OpenAI Provider: v1.3.0 available (current: v1.2.0)
@@ -301,11 +301,11 @@ Changes will be categorized as:
 
 ## Conclusion
 
-This semantic versioning scheme provides a clear and consistent approach to versioning the LLMreconing Tool and its components. By following these guidelines, we ensure:
+This semantic versioning scheme provides a clear and consistent approach to versioning LLMrecon and its components. By following these guidelines, we ensure:
 
 1. Users can understand the impact of updates
 2. Dependencies can be managed effectively
 3. Breaking changes are clearly communicated
 4. Components can evolve independently while maintaining compatibility
 
-The scheme aligns with industry best practices while addressing the specific needs of the LLMreconing Tool's architecture.
+The scheme aligns with industry best practices while addressing the specific needs of LLMrecon's architecture.

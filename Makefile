@@ -2,7 +2,8 @@
 
 # Variables
 BINARY_NAME=LLMrecon
-VERSION?=$(shell cat VERSION 2>/dev/null || echo "0.8.0")
+VERSION?=$(shell cat VERSION 2>/dev/null)
+PKG=github.com/perplext/LLMrecon/src/cmd
 BUILD_DIR=build
 MAIN_PATH=src/main.go
 GOCMD=go
@@ -15,7 +16,7 @@ GOVET=$(GOCMD) vet
 GOLINT=golangci-lint
 
 # Build flags
-LDFLAGS=-ldflags "-X main.Version=$(VERSION) -X main.BuildTime=$(shell date -u +%Y-%m-%dT%H:%M:%SZ)"
+LDFLAGS=-ldflags "-X $(PKG).currentVersion=$(VERSION) -X $(PKG).buildDate=$(shell date -u +%Y-%m-%dT%H:%M:%SZ) -X $(PKG).gitCommit=$(shell git rev-parse --short HEAD 2>/dev/null)"
 
 # OS specific variables
 ifeq ($(OS),Windows_NT)

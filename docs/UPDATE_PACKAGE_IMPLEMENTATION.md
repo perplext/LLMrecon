@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document provides implementation guidelines for creating, verifying, and applying update packages for the LLMreconing Tool. The update package format is designed to ensure secure, reliable, and efficient updates while supporting differential updates to minimize download size.
+This document provides implementation guidelines for creating, verifying, and applying update packages for LLMrecon. The update package format is designed to ensure secure, reliable, and efficient updates while supporting differential updates to minimize download size.
 
 ## Creating Update Packages
 
@@ -10,7 +10,7 @@ This document provides implementation guidelines for creating, verifying, and ap
 
 To create an update package, you need:
 
-1. The LLMreconing Tool with the `package` command
+1. LLMrecon with the `package` command
 2. A valid manifest file in JSON format
 3. The files to include in the package
 4. A private key for signing the package (for official releases)
@@ -559,6 +559,6 @@ Here's a complete example of creating a differential update package:
 
 ## Conclusion
 
-The update package format provides a secure, reliable, and efficient way to distribute updates for the LLMreconing Tool. By following the guidelines in this document, you can create and apply update packages that ensure the integrity and authenticity of updates while minimizing download size.
+The update package format provides a secure, reliable, and efficient way to distribute updates for LLMrecon. By following the guidelines in this document, you can create and apply update packages that ensure the integrity and authenticity of updates while minimizing download size.
 
 For more information, see the [Update Package Format Specification](UPDATE_PACKAGE_FORMAT.md).

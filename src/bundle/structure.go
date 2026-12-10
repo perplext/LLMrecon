@@ -143,7 +143,7 @@ func DefaultBundleStructure() *BundleStructure {
 			},
 			"binary": {
 				Required:         false,
-				Description:      "Contains binary executables for the LLMreconing Tool",
+				Description:      "Contains binary executables for LLMrecon",
 				FileExtensions:   []string{"", ".exe"},
 				NamingConvention: "tool-vX.Y.Z-OS-ARCH",
 			},

@@ -11,10 +11,11 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Current version of the application
-// This would typically be set during the build process
+// currentVersion is the release version. Release builds stamp it with
+// -ldflags "-X github.com/perplext/LLMrecon/src/cmd.currentVersion=<tag>";
+// the default must match the VERSION file (scripts/verify-drift.sh checks).
 var (
-	currentVersion = "1.0.0" // Default version for development
+	currentVersion = "0.14.3"
 )
 
 // checkVersionCmd represents the check-version command

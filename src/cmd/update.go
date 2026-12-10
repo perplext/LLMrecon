@@ -8,7 +8,7 @@ import (
 var updateCmd = &cobra.Command{
 	Use:   "update",
 	Short: "Update management commands",
-	Long: `Manage updates for the LLMreconing Tool and its components.
+	Long: `Manage updates for LLMrecon and its components.
 
 This command provides subcommands for:
 - Checking for available updates

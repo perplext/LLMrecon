@@ -1,4 +1,4 @@
-// Package config provides configuration management for the LLMreconing Tool
+// Package config provides configuration management for LLMrecon
 package config
 
 import (

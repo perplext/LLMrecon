@@ -1,6 +1,6 @@
 # Offline Bundle Integration
 
-This document explains how to integrate offline bundles with the template management system in the LLMreconing Tool.
+This document explains how to integrate offline bundles with the template management system in LLMrecon.
 
 ## Overview
 

@@ -21,7 +21,7 @@ The root directory of a bundle contains the following elements:
 | `README.md` | File | Yes | Human-readable overview of the bundle and its contents |
 | `templates/` | Directory | Yes | Contains all template files organized by category |
 | `modules/` | Directory | No | Contains modules that extend the functionality of templates |
-| `binary/` | Directory | No | Contains binary executables for the LLMreconing Tool |
+| `binary/` | Directory | No | Contains binary executables for LLMrecon |
 | `documentation/` | Directory | Yes | Contains comprehensive documentation for the bundle |
 | `signatures/` | Directory | Yes | Contains cryptographic signatures for bundle verification |
 | `resources/` | Directory | No | Contains additional resources used by templates or modules |
@@ -86,7 +86,7 @@ Module files must follow these naming conventions:
 
 ### `binary/` Directory
 
-The `binary/` directory contains binary executables for the LLMreconing Tool:
+The `binary/` directory contains binary executables for LLMrecon:
 
 ```
 binary/

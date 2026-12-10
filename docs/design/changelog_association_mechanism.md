@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document defines the changelog association mechanism for the LLMreconing Tool. It outlines how changes are tracked, associated with versions, and presented to users across the core binary, templates, and provider modules.
+This document defines the changelog association mechanism for LLMrecon. It outlines how changes are tracked, associated with versions, and presented to users across the core binary, templates, and provider modules.
 
 ## Changelog Structure
 
@@ -16,7 +16,7 @@ The core binary will maintain a structured changelog in the repository root:
 ```markdown
 # Changelog
 
-All notable changes to the LLMreconing Tool will be documented in this file.
+All notable changes to LLMrecon will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -205,7 +205,7 @@ Users can access changelog information via CLI:
 1. **Version Command**:
    ```
    $ LLMrecon version
-   LLMreconing Tool v1.2.3
+   LLMrecon v1.2.3
    Templates: v1.1.0
    Modules:
    - OpenAI Provider v1.2.0
@@ -391,4 +391,4 @@ When displaying version history:
 
 ## Conclusion
 
-This changelog association mechanism provides a comprehensive approach to tracking and communicating changes across the LLMreconing Tool's components. By implementing this system, we ensure that users have clear visibility into what has changed between versions, helping them understand the impact of updates and make informed decisions about when to update.
+This changelog association mechanism provides a comprehensive approach to tracking and communicating changes across LLMrecon's components. By implementing this system, we ensure that users have clear visibility into what has changed between versions, helping them understand the impact of updates and make informed decisions about when to update.

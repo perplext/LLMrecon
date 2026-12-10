@@ -26,7 +26,7 @@ var (
 var versionCmd = &cobra.Command{
 	Use:   "version",
 	Short: "Display version information",
-	Long: `Display detailed version information for the LLMreconing Tool and its components.
+	Long: `Display detailed version information for LLMrecon and its components.
 
 This command shows:
 - Core binary version
@@ -163,7 +163,7 @@ func collectVersionInfo(cfg *config.Config) (*VersionInfo, error) {
 		Binary: ComponentVersion{
 			Name:        "LLMrecon",
 			Version:     currentVersion,
-			Description: "LLMreconing Tool",
+			Description: "LLMrecon",
 			License:     "MIT",
 			Homepage:    "https://github.com/perplext/LLMrecon",
 		},
@@ -276,7 +276,7 @@ func checkComponentCompatibility(info *VersionInfo) *CompatibilityReport {
 
 func outputVersionTable(info *VersionInfo, verbose bool) error {
 	// Header
-	fmt.Println(bold("LLMreconing Tool"))
+	fmt.Println(bold("LLMrecon"))
 	fmt.Println()
 
 	// Create table writer

@@ -1,6 +1,6 @@
 # Template and Module Implementation
 
-This document describes the implementation details of the template and module structure in the LLMreconing Tool. It covers the file formats, directory structure, ID generation, compatibility checking, and manifest management.
+This document describes the implementation details of the template and module structure in LLMrecon. It covers the file formats, directory structure, ID generation, compatibility checking, and manifest management.
 
 ## Overview
 

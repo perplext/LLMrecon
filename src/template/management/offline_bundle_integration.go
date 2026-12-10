@@ -1,4 +1,4 @@
-// Package management provides functionality for managing templates in the LLMreconing Tool.
+// Package management provides functionality for managing templates in LLMrecon.
 package management
 
 import (

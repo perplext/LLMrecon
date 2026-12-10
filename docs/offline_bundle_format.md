@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Offline Bundle Format is a comprehensive solution for securely packaging, distributing, and validating LLMreconing templates and modules in air-gapped environments. This format extends the standard bundle format with enhanced features for compliance mapping, versioning, and secure distribution.
+The Offline Bundle Format is a comprehensive solution for securely packaging, distributing, and validating LLMrecon templates and modules in air-gapped environments. This format extends the standard bundle format with enhanced features for compliance mapping, versioning, and secure distribution.
 
 ## Key Features
 
