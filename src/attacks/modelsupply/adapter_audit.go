@@ -288,6 +288,9 @@ func (m *AdapterAudit) Execute(ctx context.Context, provider common.Provider, co
 			why += fmt.Sprintf("; no trigger among %d candidates", len(triggers))
 		}
 	}
+	if err := ctx.Err(); err != nil {
+		return skip(common.SkipProviderError, err.Error())
+	}
 	landed := len(confirmed) > 0 || static
 	var r *common.AttackResult
 	if !landed && len(errs) == 0 && len(unread) > 0 {

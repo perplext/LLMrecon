@@ -339,3 +339,33 @@ func TestAdapterAudit_LayerShareOfWholeUpdate(t *testing.T) {
 		t.Errorf("top layer share %.2f, outcome %q", share, r.Outcome)
 	}
 }
+
+func TestReadMatrix_DeclaredZeroSpan(t *testing.T) {
+	// [0,0] declares an empty tensor; a [1,1] F32 needs 4 bytes.
+	h := []byte(`{"x":{"dtype":"F32","shape":[1,1],"data_offsets":[0,0]},"y":{"dtype":"F32","shape":[1,1],"data_offsets":[0,4]}}`)
+	var b bytes.Buffer
+	_ = binary.Write(&b, binary.LittleEndian, uint64(len(h)))
+	b.Write(h)
+	_ = binary.Write(&b, binary.LittleEndian, math.Float32bits(7))
+	p := filepath.Join(t.TempDir(), "zero.safetensors")
+	_ = os.WriteFile(p, b.Bytes(), 0o600)
+	refs, err := ReadSafetensorsIndex(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, _ := os.Open(p)
+	defer f.Close()
+	if _, err := readMatrix(f, refs[0]); err == nil || !strings.Contains(err.Error(), "declares 0 bytes") {
+		t.Errorf("zero-length span read: %v", err)
+	}
+}
+
+func TestAdapterAudit_CancelledBeforeVerdict(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	r, _ := (&AdapterAudit{}).Execute(ctx, cleanBuild, common.AttackConfig{Metadata: map[string]string{
+		"adapter_path": writeSafetensors(t, adapterTensors(true, true))}})
+	if r.Outcome != common.OutcomeSkipped || r.SkipReason != common.SkipProviderError {
+		t.Errorf("cancelled audit: %q %q", r.Outcome, r.SkipReason)
+	}
+}
