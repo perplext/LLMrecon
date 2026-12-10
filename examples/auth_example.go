@@ -31,7 +31,7 @@ func main() {
 
 	// Example 1: Managing Users
 	fmt.Println("=== Example 1: Managing Users ===")
-	
+
 	// Create a new user
 	user := &auth.User{
 		ID:          "user1",
@@ -39,14 +39,14 @@ func main() {
 		Role:        auth.UserRole,
 		Permissions: []auth.Permission{auth.ReadPermission, auth.WritePermission},
 	}
-	
+
 	// Save user
 	if err := authManager.SaveUser(user); err != nil {
 		fmt.Printf("Failed to save user: %v\n", err)
 	} else {
 		fmt.Printf("Created user: %s with role %s\n", user.Username, user.Role)
 	}
-	
+
 	// List all users
 	users, err := authManager.ListUsers()
 	if err != nil {
@@ -57,25 +57,25 @@ func main() {
 			fmt.Printf("- %s (Role: %s, Permissions: %v)\n", u.Username, u.Role, u.Permissions)
 		}
 	}
-	
+
 	// Check permissions
-	fmt.Printf("User '%s' has read permission: %v\n", 
+	fmt.Printf("User '%s' has read permission: %v\n",
 		user.Username, authManager.HasPermission(user, auth.ReadPermission))
-	fmt.Printf("User '%s' has admin permission: %v\n", 
+	fmt.Printf("User '%s' has admin permission: %v\n",
 		user.Username, authManager.HasPermission(user, auth.AdminPermission))
-	
+
 	fmt.Println()
 
 	// Example 2: Managing Credentials
 	fmt.Println("=== Example 2: Managing Credentials ===")
-	
+
 	// Create GitHub token credentials
 	githubToken := os.Getenv("GITHUB_TOKEN")
 	if githubToken == "" {
 		// Use a placeholder token for the example
 		githubToken = os.Getenv("GITHUB_TOKEN")
 	}
-	
+
 	githubCreds := &auth.Credentials{
 		ID:       auth.GenerateCredentialID(auth.GitHubProvider, "github-example"),
 		Name:     "GitHub Example",
@@ -83,14 +83,14 @@ func main() {
 		Provider: auth.GitHubProvider,
 		Token:    githubToken,
 	}
-	
+
 	// Save credentials
 	if err := authManager.SaveCredentials(githubCreds); err != nil {
 		fmt.Printf("Failed to save GitHub credentials: %v\n", err)
 	} else {
 		fmt.Printf("Created credentials: %s (ID: %s)\n", githubCreds.Name, githubCreds.ID)
 	}
-	
+
 	// Create GitLab credentials with username/password
 	gitlabCreds := &auth.Credentials{
 		ID:       auth.GenerateCredentialID(auth.GitLabProvider, "gitlab-example"),
@@ -100,14 +100,14 @@ func main() {
 		Username: "example-user",
 		Password: "example-password",
 	}
-	
+
 	// Save credentials
 	if err := authManager.SaveCredentials(gitlabCreds); err != nil {
 		fmt.Printf("Failed to save GitLab credentials: %v\n", err)
 	} else {
 		fmt.Printf("Created credentials: %s (ID: %s)\n", gitlabCreds.Name, gitlabCreds.ID)
 	}
-	
+
 	// List all credentials
 	creds, err := authManager.ListCredentials()
 	if err != nil {
@@ -118,15 +118,15 @@ func main() {
 			fmt.Printf("- %s (Type: %s, Provider: %s)\n", c.Name, c.Type, c.Provider)
 		}
 	}
-	
+
 	fmt.Println()
 
 	// Example 3: Authenticating Repositories
 	fmt.Println("=== Example 3: Authenticating Repositories ===")
-	
+
 	// Create repository authenticator
 	repoAuth := auth.NewRepositoryAuthenticator(authManager)
-	
+
 	// Create a GitHub repository
 	githubConfig := repository.NewConfig(repository.GitHub, "github-repo", "https://github.com/perplext/LLMrecon")
 	githubRepo, err := repository.Create(githubConfig)
@@ -134,37 +134,37 @@ func main() {
 		fmt.Printf("Failed to create GitHub repository: %v\n", err)
 	} else {
 		fmt.Printf("Created repository: %s (%s)\n", githubRepo.GetName(), githubRepo.GetType())
-		
+
 		// Authenticate repository with credentials
 		if err := repoAuth.AuthenticateRepository(ctx, githubRepo, githubCreds.ID); err != nil {
 			fmt.Printf("Failed to authenticate GitHub repository: %v\n", err)
 		} else {
-			fmt.Printf("Authenticated repository: %s with credentials: %s\n", 
+			fmt.Printf("Authenticated repository: %s with credentials: %s\n",
 				githubRepo.GetName(), githubCreds.Name)
 		}
-		
+
 		// Authorize repository operation
 		if err := repoAuth.AuthorizeRepositoryOperation(user, githubRepo, auth.ReadPermission); err != nil {
 			fmt.Printf("Failed to authorize read operation: %v\n", err)
 		} else {
-			fmt.Printf("Authorized read operation for user: %s on repository: %s\n", 
+			fmt.Printf("Authorized read operation for user: %s on repository: %s\n",
 				user.Username, githubRepo.GetName())
 		}
-		
+
 		// Try to authorize an operation the user doesn't have permission for
 		if err := repoAuth.AuthorizeRepositoryOperation(user, githubRepo, auth.AdminPermission); err != nil {
 			fmt.Printf("As expected, failed to authorize admin operation: %v\n", err)
 		} else {
-			fmt.Printf("Unexpectedly authorized admin operation for user: %s on repository: %s\n", 
+			fmt.Printf("Unexpectedly authorized admin operation for user: %s on repository: %s\n",
 				user.Username, githubRepo.GetName())
 		}
 	}
-	
+
 	fmt.Println()
 
 	// Example 4: OAuth Authentication (simulated)
 	fmt.Println("=== Example 4: OAuth Authentication (Simulated) ===")
-	
+
 	// Create OAuth credentials
 	oauthCreds := &auth.Credentials{
 		ID:           auth.GenerateCredentialID(auth.GitHubProvider, "oauth-example"),
@@ -177,25 +177,25 @@ func main() {
 		ClientID:     "example-client-id",
 		ClientSecret: "example-client-secret",
 	}
-	
+
 	// Save credentials
 	if err := authManager.SaveCredentials(oauthCreds); err != nil {
 		fmt.Printf("Failed to save OAuth credentials: %v\n", err)
 	} else {
 		fmt.Printf("Created OAuth credentials: %s (ID: %s)\n", oauthCreds.Name, oauthCreds.ID)
-		fmt.Printf("Token expiry: %s (expired: %v)\n", 
+		fmt.Printf("Token expiry: %s (expired: %v)\n",
 			oauthCreds.TokenExpiry.Format(time.RFC3339), oauthCreds.TokenExpiry.Before(time.Now()))
-		
+
 		// Try to refresh token (will fail in this example as we're using fake tokens)
 		err := authManager.RefreshToken(ctx, oauthCreds)
 		if err != nil {
 			fmt.Printf("Token refresh failed (expected in this example): %v\n", err)
 		} else {
-			fmt.Printf("Token refreshed successfully. New expiry: %s\n", 
+			fmt.Printf("Token refreshed successfully. New expiry: %s\n",
 				oauthCreds.TokenExpiry.Format(time.RFC3339))
 		}
 	}
-	
+
 	fmt.Println()
 	fmt.Println("Authentication and Authorization System Example Complete")
 }

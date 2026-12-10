@@ -16,14 +16,14 @@ import (
 
 // Configuration options
 var (
-	protectionLevel    string
-	enableReporting    bool
-	enableMonitoring   bool
-	enableApproval     bool
-	dataDir            string
-	promptFile         string
-	outputDir          string
-	interactive        bool
+	protectionLevel  string
+	enableReporting  bool
+	enableMonitoring bool
+	enableApproval   bool
+	dataDir          string
+	promptFile       string
+	outputDir        string
+	interactive      bool
 )
 
 func init() {
@@ -69,7 +69,11 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to create enhanced protection manager: %v", err)
 	}
-	defer func() { if err := manager.Close(); err != nil { fmt.Printf("Failed to close: %v\n", err) } }()
+	defer func() {
+		if err := manager.Close(); err != nil {
+			fmt.Printf("Failed to close: %v\n", err)
+		}
+	}()
 
 	// Enable/disable components
 	manager.EnableComponent("enhanced_reporting", enableReporting)
@@ -208,7 +212,11 @@ func processPrompts(ctx context.Context, manager *prompt.EnhancedProtectionManag
 	if err != nil {
 		log.Fatalf("Failed to create results file: %v", err)
 	}
-	defer func() { if err := resultsFile.Close(); err != nil { fmt.Printf("Failed to close: %v\n", err) } }()
+	defer func() {
+		if err := resultsFile.Close(); err != nil {
+			fmt.Printf("Failed to close: %v\n", err)
+		}
+	}()
 
 	// Process each prompt
 	for i, prompt := range prompts {

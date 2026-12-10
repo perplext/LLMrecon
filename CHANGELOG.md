@@ -8,6 +8,16 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **CI checks that could not fail** (#443, reported by
+  [@tomersein](https://github.com/tomersein); thank you). The Go format
+  check listed unformatted files and passed; it now fails, and covers `cmd/`
+  and `examples/` too. The Python job ignored failed installs and only
+  imported two modules; it now runs `pytest tests/`. The JavaScript check,
+  which warned and passed on syntax errors, is removed. `make lint` runs the
+  same checks locally.
+
 ## [0.14.3] - 2026-12-09
 
 Covers the v0.14.1, v0.14.2 and v0.14.3 milestones (judge transform

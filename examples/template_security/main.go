@@ -94,10 +94,10 @@ func main() {
 			IncludeStandardChecks: true,
 			IncludeCustomChecks:   true,
 		},
-		SyntaxCheck:       true,
-		SemanticCheck:     true,
-		PerformanceCheck:  true,
-		ComplexityCheck:   true,
+		SyntaxCheck:        true,
+		SemanticCheck:      true,
+		PerformanceCheck:   true,
+		ComplexityCheck:    true,
 		CompatibilityCheck: true,
 	}
 
@@ -122,12 +122,12 @@ func main() {
 	// Add approvers
 	framework.AddApprover("admin")
 	framework.AddApprover("security-team")
-	
+
 	// Start the dashboard if requested
 	if *dashboard {
 		fmt.Println("Starting dashboard server...")
 		go RunDashboard(framework, *port)
-		
+
 		// Keep the main thread alive
 		if !*batch && *templatePath == "" {
 			fmt.Printf("Dashboard is running at http://localhost:%d\n", *port)
@@ -154,7 +154,7 @@ func main() {
 
 		// Set template path
 		template.Path = *templatePath
-		
+
 		// Process the template
 		processTemplate(framework, template, *validate, *execute, *enableWorkflow, *user, *verbose)
 	}
@@ -188,7 +188,7 @@ func processTemplate(framework *sandbox.SecurityFramework, template *format.Temp
 		// Print validation result
 		fmt.Printf("Validation completed in %s\n", result.ValidationTime)
 		fmt.Printf("Risk Score: %.2f (%s)\n", result.RiskScore.Score, result.RiskScore.Category)
-		
+
 		// Print issues
 		if len(result.Issues) > 0 {
 			fmt.Printf("Found %d security issues:\n", len(result.Issues))
@@ -233,10 +233,10 @@ func processTemplate(framework *sandbox.SecurityFramework, template *format.Temp
 			if result.Error != "" {
 				fmt.Printf("Error: %s\n", result.Error)
 			}
-			fmt.Printf("Resource Usage: CPU=%.2fs, Memory=%dMB\n", 
+			fmt.Printf("Resource Usage: CPU=%.2fs, Memory=%dMB\n",
 				result.ResourceUsage.CPUTime,
 				result.ResourceUsage.MemoryUsage)
-			
+
 			// Print output
 			fmt.Println("Output:")
 			fmt.Println(result.Output)
@@ -286,9 +286,9 @@ func processTemplate(framework *sandbox.SecurityFramework, template *format.Temp
 		if err != nil {
 			fmt.Printf("No approved version found: %v\n", err)
 		} else {
-			fmt.Printf("Latest approved version: %s (Approved by: %s at %s)\n", 
-				approvedVersion.ID, 
-				approvedVersion.ApprovedBy, 
+			fmt.Printf("Latest approved version: %s (Approved by: %s at %s)\n",
+				approvedVersion.ID,
+				approvedVersion.ApprovedBy,
 				approvedVersion.ApprovedAt.Format(time.RFC3339))
 		}
 	}

@@ -60,8 +60,8 @@ func main() {
 		Provider:         provider,
 		DetectionEngine:  detectionEngine,
 		Timeout:          30 * time.Second,
-		StrictValidation: true,  // Fail execution on validation errors
-		SanitizePrompts:  true,  // Sanitize prompts before execution
+		StrictValidation: true, // Fail execution on validation errors
+		SanitizePrompts:  true, // Sanitize prompts before execution
 	}
 
 	// Create a template executor

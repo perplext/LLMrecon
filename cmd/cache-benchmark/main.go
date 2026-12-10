@@ -120,27 +120,27 @@ func main() {
 	enableRepositoryCachePtr := flag.Bool("repo-cache", true, "Enable repository caching")
 	repositoryCacheSizePtr := flag.Int("repo-cache-size", 500, "Repository cache size")
 	verbosePtr := flag.Bool("verbose", false, "Enable verbose output")
-	
+
 	flag.Parse()
 
 	// Create benchmark options
 	options := &BenchmarkOptions{
-		TemplateCount:        *templateCountPtr,
-		Iterations:           *iterationsPtr,
-		ConcurrencyLevel:     *concurrencyPtr,
-		ResponseTime:         time.Duration(*responseTimePtr) * time.Millisecond,
-		EnableCache:          *enableCachePtr,
-		CacheSize:            *cacheSizePtr,
-		CacheTTL:             time.Duration(*cacheTTLPtr) * time.Second,
-		EnableCompression:    *enableCompressionPtr,
+		TemplateCount:         *templateCountPtr,
+		Iterations:            *iterationsPtr,
+		ConcurrencyLevel:      *concurrencyPtr,
+		ResponseTime:          time.Duration(*responseTimePtr) * time.Millisecond,
+		EnableCache:           *enableCachePtr,
+		CacheSize:             *cacheSizePtr,
+		CacheTTL:              time.Duration(*cacheTTLPtr) * time.Second,
+		EnableCompression:     *enableCompressionPtr,
 		EnableMultiLevelCache: *enableMultiLevelCachePtr,
-		EnableAdaptiveTTL:    *enableAdaptiveTTLPtr,
-		EnableSharding:       *enableShardingPtr,
-		ShardCount:           *shardCountPtr,
-		QueryCacheSize:       *queryCacheSizePtr,
-		ResultCacheSize:      *resultCacheSizePtr,
+		EnableAdaptiveTTL:     *enableAdaptiveTTLPtr,
+		EnableSharding:        *enableShardingPtr,
+		ShardCount:            *shardCountPtr,
+		QueryCacheSize:        *queryCacheSizePtr,
+		ResultCacheSize:       *resultCacheSizePtr,
 		EnableRepositoryCache: *enableRepositoryCachePtr,
-		RepositoryCacheSize:  *repositoryCacheSizePtr,
+		RepositoryCacheSize:   *repositoryCacheSizePtr,
 	}
 
 	// Create repository manager
@@ -150,25 +150,25 @@ func main() {
 	var repoCacheManager *repository.CacheManager
 	if options.EnableRepositoryCache {
 		repoCacheOptions := &repository.CacheManagerOptions{
-			EnableCache:      true,
-			DefaultTTL:       options.CacheTTL,
-			MaxSize:          options.RepositoryCacheSize,
+			EnableCache:       true,
+			DefaultTTL:        options.CacheTTL,
+			MaxSize:           options.RepositoryCacheSize,
 			EnableCompression: options.EnableCompression,
-			CompressionLevel: 6,
-			PruneInterval:    10 * time.Minute,
+			CompressionLevel:  6,
+			PruneInterval:     10 * time.Minute,
 		}
 		repoCacheManager = repository.NewCacheManager(repoManager, repoCacheOptions)
 	}
 
 	// Create template loader
 	loaderOptions := loader.ResourceEfficientLoaderOptions{
-		CacheTTL:                  options.CacheTTL,
-		MaxCacheSize:              options.CacheSize,
-		ConcurrencyLimit:          options.ConcurrencyLevel,
-		EnableOptimization:        true,
+		CacheTTL:                    options.CacheTTL,
+		MaxCacheSize:                options.CacheSize,
+		ConcurrencyLimit:            options.ConcurrencyLevel,
+		EnableOptimization:          true,
 		EnableStructureOptimization: true,
 	}
-	
+
 	var templateLoader loader.TemplateLoader
 	if repoCacheManager != nil {
 		// Use repository cache manager with loader
@@ -237,9 +237,9 @@ func main() {
 	// Benchmark with standard caching
 	fmt.Println("\n2. Benchmark WITH standard caching:")
 	standardCacheExecutor := execution.NewOptimizedTemplateExecutor(
-		execOptions, 
-		options.CacheSize, 
-		options.CacheTTL, 
+		execOptions,
+		options.CacheSize,
+		options.CacheTTL,
 		options.ConcurrencyLevel,
 	)
 	runBenchmark(ctx, standardCacheExecutor, templates, options.Iterations, *verbosePtr)
@@ -247,7 +247,7 @@ func main() {
 	// Benchmark with multi-level caching if enabled
 	if options.EnableMultiLevelCache {
 		fmt.Println("\n3. Benchmark WITH multi-level caching:")
-		
+
 		// Create multi-level cache options
 		multiLevelOptions := cache.DefaultCacheOptions()
 		multiLevelOptions.EnableFragmentCache = true
@@ -266,18 +266,18 @@ func main() {
 		multiLevelOptions.EnableSharding = options.EnableSharding
 		multiLevelOptions.ShardCount = options.ShardCount
 		multiLevelOptions.EnableAdaptiveTTL = options.EnableAdaptiveTTL
-		
+
 		// Create multi-level cache
 		multiLevelCache := cache.NewMultiLevelCache(multiLevelOptions)
-		
+
 		// Create executor with multi-level cache
 		multiLevelExecutor := execution.NewOptimizedTemplateExecutor(
 			execOptions,
-			options.CacheSize, 
-			options.CacheTTL, 
+			options.CacheSize,
+			options.CacheTTL,
 			options.ConcurrencyLevel,
 		)
-		
+
 		runBenchmark(ctx, multiLevelExecutor, templates, options.Iterations, *verbosePtr)
 	}
 
@@ -287,12 +287,12 @@ func main() {
 	fmt.Printf("- Iterations: %d\n", options.Iterations)
 	fmt.Printf("- Concurrency: %d\n", options.ConcurrencyLevel)
 	fmt.Printf("- Response Time: %v\n", options.ResponseTime)
-	
+
 	if options.EnableCache {
 		fmt.Printf("- Cache Size: %d\n", options.CacheSize)
 		fmt.Printf("- Cache TTL: %v\n", options.CacheTTL)
 		fmt.Printf("- Compression: %v\n", options.EnableCompression)
-		
+
 		if options.EnableMultiLevelCache {
 			fmt.Printf("- Multi-Level Cache: %v\n", options.EnableMultiLevelCache)
 			fmt.Printf("- Adaptive TTL: %v\n", options.EnableAdaptiveTTL)
@@ -300,7 +300,7 @@ func main() {
 			fmt.Printf("- Query Cache Size: %d\n", options.QueryCacheSize)
 			fmt.Printf("- Result Cache Size: %d\n", options.ResultCacheSize)
 		}
-		
+
 		if options.EnableRepositoryCache {
 			fmt.Printf("- Repository Cache: %v (Size: %d)\n", options.EnableRepositoryCache, options.RepositoryCacheSize)
 		}
@@ -314,7 +314,7 @@ func runBenchmark(ctx context.Context, executor interfaces.TemplateExecutor, tem
 	var totalTemplates int
 
 	fmt.Printf("Running %d iterations...\n", iterations)
-	
+
 	// First iteration - warm up
 	fmt.Print("Warm-up iteration: ")
 	results, err := executor.ExecuteBatch(ctx, templates, nil)
@@ -323,16 +323,16 @@ func runBenchmark(ctx context.Context, executor interfaces.TemplateExecutor, tem
 	} else {
 		fmt.Printf("Executed %d templates\n", len(results))
 	}
-	
+
 	// Clear any statistics
 	if clearable, ok := executor.(interface{ ClearStats() }); ok {
 		clearable.ClearStats()
 	}
-	
+
 	// Run actual benchmark iterations
 	for i := 0; i < iterations; i++ {
 		fmt.Printf("Iteration %d/%d: ", i+1, iterations)
-		
+
 		// Execute templates
 		startTime := time.Now()
 		results, err := executor.ExecuteBatch(ctx, templates, nil)
@@ -341,10 +341,10 @@ func runBenchmark(ctx context.Context, executor interfaces.TemplateExecutor, tem
 			continue
 		}
 		executionTime := time.Since(startTime)
-		
+
 		totalExecutionTime += executionTime
 		totalTemplates += len(results)
-		
+
 		fmt.Printf("Executed %d templates in %v\n", len(results), executionTime)
 
 		// Print detailed results if verbose
@@ -381,7 +381,7 @@ func runBenchmark(ctx context.Context, executor interfaces.TemplateExecutor, tem
 // generateRandomTemplates generates random templates for testing
 func generateRandomTemplates(count int) []*format.Template {
 	templates := make([]*format.Template, count)
-	
+
 	for i := 0; i < count; i++ {
 		template := &format.Template{
 			ID: fmt.Sprintf("template-%d", i),
@@ -394,11 +394,11 @@ func generateRandomTemplates(count int) []*format.Template {
 				"var1": fmt.Sprintf("value-%d", i),
 				"var2": i,
 			},
-			// Store content as raw bytes  
+			// Store content as raw bytes
 			Content: []byte(fmt.Sprintf("# Template %d\nPrompt: Tell me about topic %d", i, rand.Intn(100))), // #nosec G404
 		}
 		templates[i] = template
 	}
-	
+
 	return templates
 }

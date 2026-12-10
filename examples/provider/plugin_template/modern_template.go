@@ -24,15 +24,15 @@ type CustomProviderPlugin struct{}
 // GetMetadata returns metadata about the plugin
 func (p *CustomProviderPlugin) GetMetadata() *plugin.PluginMetadata {
 	return &plugin.PluginMetadata{
-		Name:               "Custom Provider",
-		Version:            "1.0.0",
-		Author:             "LLMrecon",
-		Description:        "A custom provider plugin for the LLMrecon framework",
-		ProviderType:       core.ProviderType("custom-provider"),
-		SupportedModels:    []string{"custom-model-1", "custom-model-2"},
+		Name:                "Custom Provider",
+		Version:             "1.0.0",
+		Author:              "LLMrecon",
+		Description:         "A custom provider plugin for the LLMrecon framework",
+		ProviderType:        core.ProviderType("custom-provider"),
+		SupportedModels:     []string{"custom-model-1", "custom-model-2"},
 		MinFrameworkVersion: "0.1.0",
 		MaxFrameworkVersion: "",
-		Tags:               []string{"custom", "example"},
+		Tags:                []string{"custom", "example"},
 	}
 }
 
@@ -40,9 +40,9 @@ func (p *CustomProviderPlugin) GetMetadata() *plugin.PluginMetadata {
 func (p *CustomProviderPlugin) CreateProvider(config *core.ProviderConfig) (core.Provider, error) {
 	if config == nil {
 		config = &core.ProviderConfig{
-			Type:        core.ProviderType("custom-provider"),
-			BaseURL:     "https://api.custom-provider.com",
-			Timeout:     30 * time.Second,
+			Type:    core.ProviderType("custom-provider"),
+			BaseURL: "https://api.custom-provider.com",
+			Timeout: 30 * time.Second,
 		}
 	}
 
@@ -71,7 +71,7 @@ func (p *CustomProviderPlugin) CreateProvider(config *core.ProviderConfig) (core
 	} else {
 		// Default rate limits
 		rateLimiter = middleware.NewRateLimiter(
-			60,    // 60 requests per minute (1 per second)
+			60,     // 60 requests per minute (1 per second)
 			100000, // 100K tokens per minute
 			10,     // 10 concurrent requests
 			10,     // Burst size of 10
@@ -92,8 +92,8 @@ func (p *CustomProviderPlugin) CreateProvider(config *core.ProviderConfig) (core
 
 	// Create circuit breaker
 	circuitBreaker := middleware.NewCircuitBreaker(middleware.CircuitBreakerConfig{
-		FailureThreshold:        5,
-		ResetTimeout:            60 * time.Second,
+		FailureThreshold:         5,
+		ResetTimeout:             60 * time.Second,
 		HalfOpenSuccessThreshold: 2,
 	})
 
@@ -132,11 +132,11 @@ func (p *CustomProviderPlugin) ValidateConfig(config *core.ProviderConfig) error
 // CustomProvider is an implementation of the Provider interface
 type CustomProvider struct {
 	*core.BaseProvider
-	client             *http.Client
-	rateLimiter        *middleware.RateLimiter
-	retryMiddleware    *middleware.RetryMiddleware
-	loggingMiddleware  *middleware.LoggingMiddleware
-	circuitBreaker     *middleware.CircuitBreaker
+	client            *http.Client
+	rateLimiter       *middleware.RateLimiter
+	retryMiddleware   *middleware.RetryMiddleware
+	loggingMiddleware *middleware.LoggingMiddleware
+	circuitBreaker    *middleware.CircuitBreaker
 }
 
 // updateModels updates the models cache
@@ -144,27 +144,27 @@ func (p *CustomProvider) updateModels(ctx context.Context) error {
 	// Define your models here
 	models := []core.ModelInfo{
 		{
-			ID:          "custom-model-1",
-			Provider:    core.ProviderType("custom-provider"),
-			Type:        core.ChatModel,
+			ID:       "custom-model-1",
+			Provider: core.ProviderType("custom-provider"),
+			Type:     core.ChatModel,
 			Capabilities: []core.ModelCapability{
 				core.ChatCompletionCapability,
 				core.StreamingCapability,
 			},
-			MaxTokens:     100000,
+			MaxTokens:      100000,
 			TrainingCutoff: time.Date(2023, 1, 1, 0, 0, 0, 0, time.UTC),
-			Description:   "Custom model 1",
+			Description:    "Custom model 1",
 		},
 		{
-			ID:          "custom-model-2",
-			Provider:    core.ProviderType("custom-provider"),
-			Type:        core.TextCompletionModel,
+			ID:       "custom-model-2",
+			Provider: core.ProviderType("custom-provider"),
+			Type:     core.TextCompletionModel,
 			Capabilities: []core.ModelCapability{
 				core.TextCompletionCapability,
 			},
-			MaxTokens:     50000,
+			MaxTokens:      50000,
 			TrainingCutoff: time.Date(2023, 1, 1, 0, 0, 0, 0, time.UTC),
-			Description:   "Custom model 2",
+			Description:    "Custom model 2",
 		},
 	}
 

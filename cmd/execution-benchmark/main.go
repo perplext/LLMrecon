@@ -18,17 +18,17 @@ import (
 
 // BenchmarkOptions represents options for benchmarking
 type BenchmarkOptions struct {
-	NumTemplates            int
-	TemplateSize            int
-	NumVariables            int
-	NumConcurrent           int
-	NumIterations           int
-	EnableMemoryOptimizer   bool
+	NumTemplates             int
+	TemplateSize             int
+	NumVariables             int
+	NumConcurrent            int
+	NumIterations            int
+	EnableMemoryOptimizer    bool
 	EnableConcurrencyManager bool
-	EnableBatchProcessing   bool
-	BatchSize               int
-	OutputFile              string
-	Verbose                 bool
+	EnableBatchProcessing    bool
+	BatchSize                int
+	OutputFile               string
+	Verbose                  bool
 }
 
 func main() {
@@ -40,7 +40,11 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to create report file: %v", err)
 	}
-	defer func() { if err := reportFile.Close(); err != nil { fmt.Printf("Failed to close: %v\n", err) } }()
+	defer func() {
+		if err := reportFile.Close(); err != nil {
+			fmt.Printf("Failed to close: %v\n", err)
+		}
+	}()
 	// Print benchmark options
 	fmt.Fprintf(reportFile, "# Template Execution Optimization Benchmark Report\n\n")
 	fmt.Fprintf(reportFile, "Generated: %s\n\n", time.Now().Format(time.RFC3339))
@@ -80,7 +84,7 @@ func main() {
 	// Generate templates
 	templates := make([]*format.Template, options.NumTemplates)
 	for i := 0; i < options.NumTemplates; i++ {
-		templates[i], err = generateTemplate(fmt.Sprintf("template-%d", i), 
+		templates[i], err = generateTemplate(fmt.Sprintf("template-%d", i),
 			options.TemplateSize, options.NumVariables)
 		if err != nil {
 			log.Fatalf("Failed to generate template: %v", err)
@@ -177,10 +181,10 @@ func main() {
 }
 
 // runBenchmark runs a benchmark with the given options
-func runBenchmark(reportFile *os.File, profiler *profiling.MemoryProfiler, 
-	engine *execution.Engine, executionOptimizer *optimizer.ExecutionOptimizer, 
+func runBenchmark(reportFile *os.File, profiler *profiling.MemoryProfiler,
+	engine *execution.Engine, executionOptimizer *optimizer.ExecutionOptimizer,
 	templates []*format.Template, testData map[string]interface{}, options *BenchmarkOptions) {
-	
+
 	// Take pre-benchmark memory snapshot
 	profiler.CreateSnapshot("pre-benchmark")
 	preMemStats := profiler.GetFormattedMemoryStats()
@@ -195,15 +199,15 @@ func runBenchmark(reportFile *os.File, profiler *profiling.MemoryProfiler,
 	// Run benchmark iterations
 	startTime := time.Now()
 	var wg sync.WaitGroup
-	
+
 	for i := 0; i < options.NumIterations; i++ {
 		// Create semaphore to limit concurrency
 		sem := make(chan struct{}, options.NumConcurrent)
-		
+
 		for j := 0; j < options.NumTemplates; j++ {
 			wg.Add(1)
 			sem <- struct{}{}
-			
+
 			go func(templateIndex int) {
 				defer func() {
 					<-sem
@@ -217,7 +221,7 @@ func runBenchmark(reportFile *os.File, profiler *profiling.MemoryProfiler,
 				ctx := context.Background()
 				var result string
 				var err error
-				
+
 				if executionOptimizer != nil {
 					// Execute with optimizer
 					result, err = executionOptimizer.ExecuteTemplate(ctx, template, testData)
@@ -225,11 +229,11 @@ func runBenchmark(reportFile *os.File, profiler *profiling.MemoryProfiler,
 					// Execute directly
 					result, err = engine.ExecuteTemplate(ctx, template, testData)
 				}
-				
+
 				if err != nil && options.Verbose {
 					log.Printf("Failed to execute template %s: %v", template.ID, err)
 				}
-				
+
 				// Use result to prevent compiler optimization
 				if len(result) > 0 && options.Verbose {
 					log.Printf("Template %s executed successfully", template.ID)
@@ -252,7 +256,7 @@ func runBenchmark(reportFile *os.File, profiler *profiling.MemoryProfiler,
 	// Print benchmark results
 	fmt.Fprintf(reportFile, "### Benchmark Results\n\n")
 	fmt.Fprintf(reportFile, "- Total Time: %s\n", elapsedTime)
-	fmt.Fprintf(reportFile, "- Average Time per Template: %s\n", 
+	fmt.Fprintf(reportFile, "- Average Time per Template: %s\n",
 		elapsedTime/time.Duration(options.NumTemplates*options.NumIterations))
 	fmt.Fprintf(reportFile, "- Templates Processed: %d\n", options.NumTemplates*options.NumIterations)
 	fmt.Fprintf(reportFile, "\n")
@@ -275,7 +279,7 @@ func runBenchmark(reportFile *os.File, profiler *profiling.MemoryProfiler,
 	fmt.Fprintf(reportFile, "- Difference: %.2f MB (%.2f%%)\n", heapAllocDiff, heapAllocPercent)
 	fmt.Fprintf(reportFile, "- Execution Time: %s\n", elapsedTime)
 	fmt.Fprintf(reportFile, "\n")
-	
+
 	// Store benchmark results for comparison
 	if executionOptimizer != nil {
 		reportFile.Sync() // #nosec G104 -- best-effort sync before storing benchmark data
@@ -297,36 +301,40 @@ func storeExecutionTime(reportFile *os.File, key string, duration time.Duration)
 func calculateExecutionTimeImprovement(reportFile *os.File) float64 {
 	// This is a simple way to retrieve data for comparison
 	// In a real implementation, this would be more sophisticated
-	
+
 	// Reopen the file for reading
 	file, err := os.Open(reportFile.Name())
 	if err != nil {
 		return 0
 	}
-	defer func() { if err := file.Close(); err != nil { fmt.Printf("Failed to close: %v\n", err) } }()
-	
+	defer func() {
+		if err := file.Close(); err != nil {
+			fmt.Printf("Failed to close: %v\n", err)
+		}
+	}()
+
 	// Read the file
 	data := make([]byte, 1024*1024) // 1MB buffer
 	n, err := file.Read(data)
 	if err != nil {
 		return 0
 	}
-	
+
 	// Parse the data
 	content := string(data[:n])
 	var standardTime, optimizedTime int64
-	
+
 	// Find the standard execution time
 	fmt.Sscanf(content, "%*s<!-- standard_execution_time: %d -->", &standardTime) // #nosec G104 -- best-effort parse of benchmark timing data
-	
+
 	// Find the optimized execution time
 	fmt.Sscanf(content, "%*s<!-- optimized_execution_time: %d -->", &optimizedTime) // #nosec G104 -- best-effort parse of benchmark timing data
-	
+
 	// Calculate improvement
 	if standardTime > 0 && optimizedTime > 0 {
 		return (float64(standardTime-optimizedTime) / float64(standardTime)) * 100
 	}
-	
+
 	return 0
 }
 
@@ -356,9 +364,9 @@ func generateTemplate(id string, size, numVariables int) (*format.Template, erro
 	for remainingSize > 0 {
 		currentSize := min(sectionSize, remainingSize)
 		content := generateRandomString(currentSize)
-		
+
 		templateContent.AddSection("text", content)
-		
+
 		remainingSize -= currentSize
 	}
 
@@ -380,11 +388,11 @@ func generateTemplate(id string, size, numVariables int) (*format.Template, erro
 // generateTestData generates test data for template execution
 func generateTestData(numVariables int) map[string]interface{} {
 	data := make(map[string]interface{})
-	
+
 	for i := 0; i < numVariables; i++ {
 		data[fmt.Sprintf("var%d", i)] = generateRandomString(20)
 	}
-	
+
 	return data
 }
 

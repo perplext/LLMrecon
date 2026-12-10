@@ -84,7 +84,7 @@ func demoProgressIndicators(terminal *ui.Terminal) {
 	// 3. Multi-task progress
 	terminal.Info("\n3. Multiple concurrent tasks:")
 	multiProg := ui.NewMultiProgress(os.Stdout, 5, true)
-	
+
 	// Simulate concurrent tasks
 	go func() {
 		task1 := multiProg.AddTask("task1", "Loading templates")
@@ -129,7 +129,7 @@ func demoInteractiveTaskRunner(terminal *ui.Terminal) {
 	runnerOpts := ui.DefaultRunnerOptions()
 	runnerOpts.ConcurrentTasks = 2
 	runnerOpts.ShowTaskDetails = true
-	
+
 	runner := ui.NewInteractiveRunner(terminal, runnerOpts)
 
 	// Add various tasks
@@ -175,7 +175,7 @@ func demoInteractiveTaskRunner(terminal *ui.Terminal) {
 		Execute: func(ctx context.Context, progress ui.ProgressReporter) error {
 			templates := []string{"prompt-injection", "data-leakage", "jailbreak", "toxic-content"}
 			progress.SetTotal(int64(len(templates)))
-			
+
 			for i, template := range templates {
 				progress.AddSubTask(fmt.Sprintf("Validating %s", template))
 				time.Sleep(500 * time.Millisecond)
@@ -338,7 +338,7 @@ func demoConfigurationWizard(terminal *ui.Terminal) {
 	terminal.Print("\nStep 4: Output Configuration")
 	formats := []string{"JSON", "Markdown", "PDF", "Excel", "CSV", "HTML"}
 	selectedFormats, _ := terminal.MultiSelect("Select output formats", formats)
-	
+
 	terminal.Success("\nConfiguration Summary:")
 	terminal.Print("Providers: %d configured", len(selectedProviders))
 	terminal.Print("Concurrent tests: %v", concurrent)

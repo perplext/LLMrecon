@@ -32,7 +32,7 @@ func main() {
 
 func demoStatusMessages(styled *ui.StyledOutput) {
 	styled.Section("Status Messages")
-	
+
 	styled.StatusLine("success", "All security checks passed")
 	styled.StatusLine("error", "Failed to connect to LLM provider: timeout after 30s")
 	styled.StatusLine("warning", "Rate limit approaching: 450/500 requests used")
@@ -160,19 +160,19 @@ func demoTreeStructure(styled *ui.StyledOutput) {
 func demoAlerts(styled *ui.StyledOutput) {
 	styled.Section("Alert Messages")
 
-	styled.Alert("success", "Scan Completed Successfully", 
+	styled.Alert("success", "Scan Completed Successfully",
 		"All 156 security tests have been executed.\nNo critical vulnerabilities detected.")
 	fmt.Println()
 
-	styled.Alert("error", "Connection Failed", 
+	styled.Alert("error", "Connection Failed",
 		"Unable to establish connection to OpenAI API.\nPlease check your API key and network settings.")
 	fmt.Println()
 
-	styled.Alert("warning", "Rate Limit Warning", 
+	styled.Alert("warning", "Rate Limit Warning",
 		"You have used 90% of your API quota.\nConsider reducing concurrent tests or upgrading your plan.")
 	fmt.Println()
 
-	styled.Alert("info", "New Templates Available", 
+	styled.Alert("info", "New Templates Available",
 		"12 new vulnerability templates have been added.\nRun 'LLMrecon update' to download them.")
 	fmt.Println()
 }
@@ -230,7 +230,7 @@ func demoColorSchemes(styled *ui.StyledOutput) {
 	styled.SetASCIIMode()
 	styled.StatusLine("success", "ASCII mode enabled for compatibility")
 	styled.KeyValue("Icons", "Using ASCII characters only")
-	
+
 	// Box in ASCII mode
 	content := "This box uses ASCII characters\nfor maximum compatibility"
 	box := ui.RenderBox("ASCII Box", content, 40, ui.ASCIIBoxChars(), styled.formatter)

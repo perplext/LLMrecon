@@ -22,12 +22,12 @@ func main() {
 	validateFlag := flag.Bool("validate", false, "Validate configuration")
 	setFlag := flag.String("set", "", "Set configuration value (key=value)")
 	getFlag := flag.String("get", "", "Get configuration value")
-	
+
 	flag.Parse()
 
 	// Get memory configuration
 	memConfig := config.GetMemoryConfig()
-	
+
 	// Set environment if specified
 	if *envFlag != "" {
 		env := strings.ToLower(*envFlag)
@@ -44,48 +44,48 @@ func main() {
 		}
 		fmt.Printf("Environment set to: %s\n", memConfig.GetEnvironment())
 	}
-	
+
 	// Show current configuration
 	if *showFlag {
 		showConfiguration(memConfig)
 	}
-	
+
 	// Export configuration to file
 	if *exportFlag {
 		exportConfiguration(memConfig, *fileFlag)
 	}
-	
+
 	// Apply configuration from file
 	if *applyFlag {
 		applyConfiguration(memConfig, *fileFlag)
 	}
-	
+
 	// Reset configuration to defaults
 	if *resetFlag {
 		config.ResetConfig()
 		fmt.Println("Configuration reset to defaults")
 	}
-	
+
 	// Compare configurations between environments
 	if *compareFlag {
 		compareConfigurations()
 	}
-	
+
 	// Validate configuration
 	if *validateFlag {
 		validateConfiguration(memConfig)
 	}
-	
+
 	// Set configuration value
 	if *setFlag != "" {
 		setConfigurationValue(memConfig, *setFlag)
 	}
-	
+
 	// Get configuration value
 	if *getFlag != "" {
 		getConfigurationValue(memConfig, *getFlag)
 	}
-	
+
 	// Save configuration if changes were made
 	if *envFlag != "" || *applyFlag || *setFlag != "" {
 		if err := memConfig.SaveConfig(); err != nil {
@@ -101,14 +101,14 @@ func showConfiguration(memConfig *config.MemoryConfig) {
 	fmt.Println("Memory Optimization Configuration:")
 	fmt.Println("----------------------------------")
 	fmt.Printf("Environment: %s\n", memConfig.GetEnvironment())
-	
+
 	fmt.Println("\nMemory Profiler Configuration:")
 	fmt.Printf("- Enabled: %t\n", memConfig.ProfilerEnabled)
 	fmt.Printf("- Interval: %d seconds\n", memConfig.ProfilerInterval)
 	fmt.Printf("- Output Directory: %s\n", memConfig.ProfilerOutputDir)
 	fmt.Printf("- Memory Threshold: %d MB\n", memConfig.MemoryThreshold)
 	fmt.Printf("- GC Threshold: %d ms\n", memConfig.GCThreshold)
-	
+
 	fmt.Println("\nResource Pool Configuration:")
 	fmt.Printf("- Enabled: %t\n", memConfig.PoolManagerEnabled)
 	fmt.Printf("- Default Pool Size: %d\n", memConfig.DefaultPoolSize)
@@ -117,35 +117,35 @@ func showConfiguration(memConfig *config.MemoryConfig) {
 	fmt.Printf("- Enable Pool Scaling: %t\n", memConfig.EnablePoolScaling)
 	fmt.Printf("- Scale Up Threshold: %.2f\n", memConfig.ScaleUpThreshold)
 	fmt.Printf("- Scale Down Threshold: %.2f\n", memConfig.ScaleDownThreshold)
-	
+
 	fmt.Println("\nMemory Optimizer Configuration:")
 	fmt.Printf("- Enabled: %t\n", memConfig.MemoryOptimizerEnabled)
 	fmt.Printf("- Enable Deduplication: %t\n", memConfig.EnableDeduplication)
 	fmt.Printf("- Enable Compression: %t\n", memConfig.EnableCompression)
 	fmt.Printf("- Enable Lazy Loading: %t\n", memConfig.EnableLazyLoading)
 	fmt.Printf("- Enable GC Hints: %t\n", memConfig.EnableGCHints)
-	
+
 	fmt.Println("\nConcurrency Configuration:")
 	fmt.Printf("- Enabled: %t\n", memConfig.ConcurrencyManagerEnabled)
 	fmt.Printf("- Max Workers: %d\n", memConfig.MaxWorkers)
 	fmt.Printf("- Min Workers: %d\n", memConfig.MinWorkers)
 	fmt.Printf("- Queue Size: %d\n", memConfig.QueueSize)
 	fmt.Printf("- Worker Idle Timeout: %d seconds\n", memConfig.WorkerIdleTimeout)
-	
+
 	fmt.Println("\nExecution Optimizer Configuration:")
 	fmt.Printf("- Enabled: %t\n", memConfig.ExecutionOptimizerEnabled)
 	fmt.Printf("- Enable Batch Processing: %t\n", memConfig.EnableBatchProcessing)
 	fmt.Printf("- Batch Size: %d\n", memConfig.BatchSize)
 	fmt.Printf("- Result Cache Size: %d\n", memConfig.ResultCacheSize)
 	fmt.Printf("- Result Cache TTL: %d seconds\n", memConfig.ResultCacheTTL)
-	
+
 	fmt.Println("\nTuner Configuration:")
 	fmt.Printf("- Enabled: %t\n", memConfig.TunerEnabled)
 	fmt.Printf("- GC Percent: %d\n", memConfig.GCPercent)
 	fmt.Printf("- Max Concurrent Requests: %d\n", memConfig.MaxConcurrentRequests)
 	fmt.Printf("- Connection Pool Size: %d\n", memConfig.ConnectionPoolSize)
 	fmt.Printf("- Buffer Pool Size: %d\n", memConfig.BufferPoolSize)
-	
+
 	fmt.Println("\nCustom Configuration:")
 	for k, v := range memConfig.CustomConfig {
 		fmt.Printf("- %s: %v\n", k, v)
@@ -157,20 +157,20 @@ func exportConfiguration(memConfig *config.MemoryConfig, filePath string) {
 	if filePath == "" {
 		filePath = fmt.Sprintf("config/memory_config_%s_export.json", memConfig.GetEnvironment())
 	}
-	
+
 	// Create directory if it doesn't exist
 	dir := filepath.Dir(filePath)
 	if err := os.MkdirAll(dir, 0750); err != nil {
 		fmt.Printf("Failed to create directory: %v\n", err)
 		os.Exit(1)
 	}
-	
+
 	// Save configuration to file
 	if err := memConfig.SaveConfig(); err != nil {
 		fmt.Printf("Failed to export configuration: %v\n", err)
 		os.Exit(1)
 	}
-	
+
 	fmt.Printf("Configuration exported to: %s\n", filePath)
 }
 
@@ -180,19 +180,19 @@ func applyConfiguration(memConfig *config.MemoryConfig, filePath string) {
 		fmt.Println("No configuration file specified")
 		os.Exit(1)
 	}
-	
+
 	// Check if file exists
 	if _, err := os.Stat(filePath); os.IsNotExist(err) {
 		fmt.Printf("Configuration file not found: %s\n", filePath)
 		os.Exit(1)
 	}
-	
+
 	// Reset configuration to load from file
 	config.ResetConfig()
-	
+
 	// Get new configuration (will load from file)
 	newConfig := config.GetMemoryConfig()
-	
+
 	fmt.Printf("Configuration applied from: %s\n", filePath)
 	showConfiguration(newConfig)
 }
@@ -202,7 +202,7 @@ func compareConfigurations() {
 	// Save current environment
 	currentConfig := config.GetMemoryConfig()
 	currentEnv := currentConfig.GetEnvironment()
-	
+
 	// Reset to load dev configuration
 	config.ResetConfig()
 	_ = os.Setenv("APP_ENV", string(config.Development))
@@ -221,40 +221,40 @@ func compareConfigurations() {
 	// Restore current environment
 	config.ResetConfig()
 	_ = os.Setenv("APP_ENV", string(currentEnv))
-	
+
 	fmt.Println("Configuration Comparison:")
 	fmt.Println("------------------------")
-	
+
 	fmt.Println("\nMemory Profiler Configuration:")
-	fmt.Printf("- Enabled: dev=%t, test=%t, prod=%t\n", 
+	fmt.Printf("- Enabled: dev=%t, test=%t, prod=%t\n",
 		devConfig.ProfilerEnabled, testConfig.ProfilerEnabled, prodConfig.ProfilerEnabled)
-	fmt.Printf("- Interval: dev=%d, test=%d, prod=%d\n", 
+	fmt.Printf("- Interval: dev=%d, test=%d, prod=%d\n",
 		devConfig.ProfilerInterval, testConfig.ProfilerInterval, prodConfig.ProfilerInterval)
-	fmt.Printf("- Memory Threshold: dev=%d, test=%d, prod=%d\n", 
+	fmt.Printf("- Memory Threshold: dev=%d, test=%d, prod=%d\n",
 		devConfig.MemoryThreshold, testConfig.MemoryThreshold, prodConfig.MemoryThreshold)
-	
+
 	fmt.Println("\nResource Pool Configuration:")
-	fmt.Printf("- Default Pool Size: dev=%d, test=%d, prod=%d\n", 
+	fmt.Printf("- Default Pool Size: dev=%d, test=%d, prod=%d\n",
 		devConfig.DefaultPoolSize, testConfig.DefaultPoolSize, prodConfig.DefaultPoolSize)
-	fmt.Printf("- Max Pool Size: dev=%d, test=%d, prod=%d\n", 
+	fmt.Printf("- Max Pool Size: dev=%d, test=%d, prod=%d\n",
 		devConfig.MaxPoolSize, testConfig.MaxPoolSize, prodConfig.MaxPoolSize)
-	
+
 	fmt.Println("\nConcurrency Configuration:")
-	fmt.Printf("- Max Workers: dev=%d, test=%d, prod=%d\n", 
+	fmt.Printf("- Max Workers: dev=%d, test=%d, prod=%d\n",
 		devConfig.MaxWorkers, testConfig.MaxWorkers, prodConfig.MaxWorkers)
-	fmt.Printf("- Queue Size: dev=%d, test=%d, prod=%d\n", 
+	fmt.Printf("- Queue Size: dev=%d, test=%d, prod=%d\n",
 		devConfig.QueueSize, testConfig.QueueSize, prodConfig.QueueSize)
-	
+
 	fmt.Println("\nExecution Optimizer Configuration:")
-	fmt.Printf("- Batch Size: dev=%d, test=%d, prod=%d\n", 
+	fmt.Printf("- Batch Size: dev=%d, test=%d, prod=%d\n",
 		devConfig.BatchSize, testConfig.BatchSize, prodConfig.BatchSize)
-	fmt.Printf("- Result Cache Size: dev=%d, test=%d, prod=%d\n", 
+	fmt.Printf("- Result Cache Size: dev=%d, test=%d, prod=%d\n",
 		devConfig.ResultCacheSize, testConfig.ResultCacheSize, prodConfig.ResultCacheSize)
-	
+
 	fmt.Println("\nTuner Configuration:")
-	fmt.Printf("- Max Concurrent Requests: dev=%d, test=%d, prod=%d\n", 
+	fmt.Printf("- Max Concurrent Requests: dev=%d, test=%d, prod=%d\n",
 		devConfig.MaxConcurrentRequests, testConfig.MaxConcurrentRequests, prodConfig.MaxConcurrentRequests)
-	fmt.Printf("- Connection Pool Size: dev=%d, test=%d, prod=%d\n", 
+	fmt.Printf("- Connection Pool Size: dev=%d, test=%d, prod=%d\n",
 		devConfig.ConnectionPoolSize, testConfig.ConnectionPoolSize, prodConfig.ConnectionPoolSize)
 }
 
@@ -262,15 +262,15 @@ func compareConfigurations() {
 func validateConfiguration(memConfig *config.MemoryConfig) {
 	fmt.Println("Validating Configuration:")
 	fmt.Println("------------------------")
-	
+
 	valid := true
-	
+
 	// Validate memory profiler configuration
 	if memConfig.ProfilerInterval <= 0 {
 		fmt.Println("Invalid profiler interval: must be greater than 0")
 		valid = false
 	}
-	
+
 	// Validate resource pool configuration
 	if memConfig.DefaultPoolSize <= 0 {
 		fmt.Println("Invalid default pool size: must be greater than 0")
@@ -288,7 +288,7 @@ func validateConfiguration(memConfig *config.MemoryConfig) {
 		fmt.Println("Invalid scale thresholds: scale up threshold must be greater than scale down threshold")
 		valid = false
 	}
-	
+
 	// Validate concurrency configuration
 	if memConfig.MaxWorkers <= 0 {
 		fmt.Println("Invalid max workers: must be greater than 0")
@@ -306,7 +306,7 @@ func validateConfiguration(memConfig *config.MemoryConfig) {
 		fmt.Println("Invalid queue size: must be greater than 0")
 		valid = false
 	}
-	
+
 	// Validate execution optimizer configuration
 	if memConfig.BatchSize <= 0 {
 		fmt.Println("Invalid batch size: must be greater than 0")
@@ -320,7 +320,7 @@ func validateConfiguration(memConfig *config.MemoryConfig) {
 		fmt.Println("Invalid result cache TTL: must be greater than 0")
 		valid = false
 	}
-	
+
 	// Validate tuner configuration
 	if memConfig.GCPercent <= 0 {
 		fmt.Println("Invalid GC percent: must be greater than 0")
@@ -338,7 +338,7 @@ func validateConfiguration(memConfig *config.MemoryConfig) {
 		fmt.Println("Invalid buffer pool size: must be greater than 0")
 		valid = false
 	}
-	
+
 	if valid {
 		fmt.Println("Configuration is valid")
 	} else {
@@ -354,10 +354,10 @@ func setConfigurationValue(memConfig *config.MemoryConfig, keyValue string) {
 		fmt.Println("Invalid key=value format")
 		os.Exit(1)
 	}
-	
+
 	key := parts[0]
 	value := parts[1]
-	
+
 	// Set configuration value based on key
 	switch key {
 	case "profiler_enabled":
@@ -400,7 +400,7 @@ func setConfigurationValue(memConfig *config.MemoryConfig, keyValue string) {
 		// Set custom configuration value
 		memConfig.SetCustomConfig(key, value)
 	}
-	
+
 	fmt.Printf("Configuration value set: %s=%s\n", key, value)
 }
 

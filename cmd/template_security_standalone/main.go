@@ -134,7 +134,7 @@ func verifyTemplate(ctx context.Context, verifier security.TemplateVerifier, opt
 		fmt.Printf("Verification result saved to %s\n", verificationResultPath)
 
 		// Save compliance result
-		complianceResultPath := filepath.Join(outputDir, fmt.Sprintf("compliance_result_%s.json", 
+		complianceResultPath := filepath.Join(outputDir, fmt.Sprintf("compliance_result_%s.json",
 			strings.ReplaceAll(templateComplianceResult.TemplateID, "/", "_")))
 		complianceResultJSON, err := json.MarshalIndent(templateComplianceResult, "", "  ")
 		if err != nil {
@@ -192,7 +192,7 @@ func printVerificationResult(result *security.VerificationResult) {
 	fmt.Printf("Path: %s\n", result.TemplatePath)
 	fmt.Printf("Passed: %t\n", result.Passed)
 	fmt.Printf("Score: %.2f/%.2f\n", result.Score, result.MaxScore)
-	
+
 	if len(result.Issues) > 0 {
 		fmt.Printf("Issues (%d):\n", len(result.Issues))
 		for i, issue := range result.Issues {
@@ -213,7 +213,7 @@ func printComplianceResult(result *compliance.TemplateComplianceResult) {
 	fmt.Printf("Template: %s (%s)\n", result.TemplateName, result.TemplateID)
 	fmt.Printf("Path: %s\n", result.TemplatePath)
 	fmt.Printf("Overall Compliance: %t\n", result.OverallCompliance)
-	
+
 	fmt.Println("Compliance by Standard:")
 	for standard, compliant := range result.ComplianceByStandard {
 		fmt.Printf("  %s: %t\n", standard, compliant)

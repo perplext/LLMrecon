@@ -113,7 +113,7 @@ func main() {
 	} else {
 		// In a real application, you would save this to a file or serve it via HTTP
 		fmt.Printf("Generated HTML report (%d bytes)\n", len(reportData))
-		
+
 		// Save report to file for demonstration
 		err = os.WriteFile(filepath.Clean("template_execution_report.html"), reportData, 0644)
 		if err != nil {

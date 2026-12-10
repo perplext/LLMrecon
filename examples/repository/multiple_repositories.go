@@ -237,7 +237,11 @@ func (l *templateLoader) LoadFromFile(ctx context.Context, filePath string, opti
 	if err != nil {
 		return nil, fmt.Errorf("failed to get file: %w", err)
 	}
-	defer func() { if err := reader.Close(); err != nil { fmt.Printf("Failed to close: %v\n", err) } }()
+	defer func() {
+		if err := reader.Close(); err != nil {
+			fmt.Printf("Failed to close: %v\n", err)
+		}
+	}()
 
 	// Get file size
 	fileInfo, err := l.repo.GetLastModified(ctx, filePath)

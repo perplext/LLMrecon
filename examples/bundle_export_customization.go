@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log"
 	"strings"
-	
+
 	"github.com/perplext/LLMrecon/src/bundle"
 )
 
@@ -18,8 +18,8 @@ type EnvironmentVariableTransformer struct {
 
 func (t *EnvironmentVariableTransformer) Transform(path string, content []byte) ([]byte, error) {
 	// Replace environment-specific variables
-	result := strings.ReplaceAll(string(content), 
-		fmt.Sprintf("${%s_", t.sourceEnv), 
+	result := strings.ReplaceAll(string(content),
+		fmt.Sprintf("${%s_", t.sourceEnv),
 		fmt.Sprintf("${%s_", t.targetEnv))
 	return []byte(result), nil
 }
@@ -37,12 +37,12 @@ func (s *CredentialSanitizer) Sanitize(path string, content []byte) ([]byte, err
 	// Remove potential credentials
 	lines := strings.Split(string(content), "\n")
 	var sanitized []string
-	
+
 	for _, line := range lines {
 		// Simple credential detection
-		if strings.Contains(line, "password") || 
-		   strings.Contains(line, "api_key") ||
-		   strings.Contains(line, "secret") {
+		if strings.Contains(line, "password") ||
+			strings.Contains(line, "api_key") ||
+			strings.Contains(line, "secret") {
 			// Replace value with placeholder
 			parts := strings.SplitN(line, ":", 2)
 			if len(parts) == 2 {
@@ -54,7 +54,7 @@ func (s *CredentialSanitizer) Sanitize(path string, content []byte) ([]byte, err
 			sanitized = append(sanitized, line)
 		}
 	}
-	
+
 	return []byte(strings.Join(sanitized, "\n")), nil
 }
 
@@ -73,18 +73,18 @@ func (e *BuildMetadataEnricher) EnrichMetadata(path string, existing map[string]
 	if existing == nil {
 		existing = make(map[string]interface{})
 	}
-	
+
 	existing["build_number"] = e.buildNumber
 	existing["git_commit"] = e.gitCommit
 	existing["export_timestamp"] = time.Now().Format(time.RFC3339)
-	
+
 	return existing
 }
 
 func main() {
 	fmt.Println("Bundle Export Customization Example")
 	fmt.Println("===================================")
-	
+
 	// Create a comprehensive customization using the builder
 	customization := bundle.NewCustomizationBuilder().
 		// Configure scope options
@@ -149,14 +149,14 @@ func main() {
 			tf.ExcludeTags = []string{"beta", "unstable"}
 			tf.MinVersion = "1.0.0"
 			tf.MaxVersion = "3.0.0"
-			
+
 			// Add custom filter for OWASP templates
 			tf.CustomFilter = func(template *bundle.TemplateInfo) bool {
 				// Include only OWASP-compliant templates
-				return strings.Contains(template.Name, "owasp") || 
-				       contains(template.Tags, "owasp-compliant")
+				return strings.Contains(template.Name, "owasp") ||
+					contains(template.Tags, "owasp-compliant")
 			}
-			
+
 			fmt.Printf("   - Categories: %v\n", tf.Categories)
 			fmt.Printf("   - Tags: %v\n", tf.Tags)
 			fmt.Printf("   - Version range: %s - %s\n", tf.MinVersion, tf.MaxVersion)
@@ -173,7 +173,7 @@ func main() {
 			mf.MinVersion = "2.0.0"
 			mf.Platforms = []string{"linux", "darwin"}
 			mf.Architectures = []string{"amd64", "arm64"}
-			
+
 			fmt.Printf("   - Types: %v\n", mf.Types)
 			fmt.Printf("   - Providers: %v\n", mf.Providers)
 			fmt.Printf("   - Platforms: %v\n", mf.Platforms)
@@ -197,11 +197,11 @@ func main() {
 			}
 			ff.MaxSize = 50 * 1024 * 1024 // 50MB
 			ff.FileTypes = []string{".go", ".yaml", ".json", ".md"}
-			
+
 			// Only include files modified in the last 30 days
 			thirtyDaysAgo := time.Now().Add(-30 * 24 * time.Hour)
 			ff.ModifiedAfter = &thirtyDaysAgo
-			
+
 			fmt.Printf("   - Include patterns: %v\n", ff.IncludePatterns)
 			fmt.Printf("   - Max file size: %d MB\n", ff.MaxSize/(1024*1024))
 			fmt.Println("   - Modified after: last 30 days")
@@ -209,13 +209,13 @@ func main() {
 		// Configure content transformations
 		WithTransformations(func(t *bundle.TransformationOptions) {
 			fmt.Println("\n7. Configuring Transformations:")
-			
+
 			// Path transformations
 			t.PathTransformations = map[string]string{
 				"configs/production/": "configs/staging/",
 				"logs/prod/":          "logs/staging/",
 			}
-			
+
 			// Content transformers
 			t.ContentTransformers = []bundle.ContentTransformer{
 				&EnvironmentVariableTransformer{
@@ -223,18 +223,18 @@ func main() {
 					targetEnv: "STAGING",
 				},
 			}
-			
+
 			// Content sanitizers
 			t.Sanitizers = []bundle.ContentSanitizer{
 				&CredentialSanitizer{},
 			}
-			
+
 			// Metadata enrichment
 			t.MetadataEnrichment = &BuildMetadataEnricher{
 				buildNumber: "2024.1.15",
 				gitCommit:   "abc123def",
 			}
-			
+
 			fmt.Printf("   - Path transformations: %v\n", t.PathTransformations)
 			fmt.Println("   - Content transformers: Environment variable replacer")
 			fmt.Println("   - Sanitizers: Credential remover")
@@ -248,7 +248,7 @@ func main() {
 			h.ScriptFormat = bundle.ScriptBash
 			h.IncludeRollback = true
 			h.TestMode = false
-			
+
 			fmt.Printf("   - Generate hotfix: %v\n", h.GenerateHotfix)
 			fmt.Printf("   - Target platforms: %v\n", h.TargetPlatforms)
 			fmt.Printf("   - Script format: %s\n", h.ScriptFormat)
@@ -265,24 +265,24 @@ func main() {
 			b.Verbose = true
 			b.ParallelExport = true
 			b.MaxParallelJobs = 4
-			
+
 			fmt.Printf("   - Continue on error: %v\n", b.ContinueOnError)
 			fmt.Printf("   - Validate content: %v\n", b.ValidateContent)
 			fmt.Printf("   - Generate checksums: %v\n", b.GenerateChecksums)
 			fmt.Printf("   - Parallel export: %v (max %d jobs)\n", b.ParallelExport, b.MaxParallelJobs)
 		}).
 		Build()
-	
+
 	// Validate the customization
 	fmt.Println("\n10. Validating Customization:")
 	if err := customization.Validate(); err != nil {
 		log.Fatalf("Customization validation failed: %v", err)
 	}
 	fmt.Println("    ✓ Customization validated successfully")
-	
+
 	// Demonstrate filtering
 	fmt.Println("\n11. Testing Filters:")
-	
+
 	// Test template filter
 	testTemplate := &bundle.TemplateInfo{
 		Name:     "owasp-prompt-injection",
@@ -291,27 +291,27 @@ func main() {
 		Tags:     []string{"production-ready", "owasp-compliant"},
 		Author:   "security-team",
 	}
-	
+
 	if customization.ApplyTemplateFilter(testTemplate) {
 		fmt.Printf("    ✓ Template '%s' passed filters\n", testTemplate.Name)
 	} else {
 		fmt.Printf("    ✗ Template '%s' filtered out\n", testTemplate.Name)
 	}
-	
+
 	// Test file filter
 	testFile := "src/security/scanner.go"
 	testFileInfo := bundle.FileInfo{
 		Path:     testFile,
-		Size:     1024 * 10, // 10KB
+		Size:     1024 * 10,                           // 10KB
 		Modified: time.Now().Add(-7 * 24 * time.Hour), // 7 days ago
 	}
-	
+
 	if customization.ApplyFileFilter(testFile, testFileInfo) {
 		fmt.Printf("    ✓ File '%s' passed filters\n", testFile)
 	} else {
 		fmt.Printf("    ✗ File '%s' filtered out\n", testFile)
 	}
-	
+
 	// Create export options with customization
 	fmt.Println("\n12. Creating Export with Customization:")
 	exportOpts := &bundle.ExportOptions{
@@ -337,11 +337,11 @@ func main() {
 			"export_date":           time.Now().Format(time.RFC3339),
 		},
 	}
-	
+
 	fmt.Printf("    - Output: %s\n", exportOpts.OutputPath)
 	fmt.Printf("    - Compression: %s\n", exportOpts.Compression)
 	fmt.Printf("    - Encryption: %s\n", exportOpts.Encryption.Algorithm)
-	
+
 	fmt.Println("\n✓ Customization example completed!")
 }
 

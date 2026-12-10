@@ -72,12 +72,12 @@ func main() {
 
 	// Create template profiler configuration
 	templateProfilerConfig := &profiling.TemplateProfilerConfig{
-		ProfilerConfig:           profilerConfig,
-		EnableDetailedProfiling:  *verboseFlag,
+		ProfilerConfig:             profilerConfig,
+		EnableDetailedProfiling:    *verboseFlag,
 		EnableContinuousMonitoring: *monitorFlag,
-		MonitoringInterval:       5 * time.Minute,
-		BaselineFilePath:         *baselineFileFlag,
-		ReportFilePath:           *reportFileFlag,
+		MonitoringInterval:         5 * time.Minute,
+		BaselineFilePath:           *baselineFileFlag,
+		ReportFilePath:             *reportFileFlag,
 	}
 
 	// Create template profiler

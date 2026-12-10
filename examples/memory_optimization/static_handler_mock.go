@@ -9,12 +9,12 @@ import (
 
 // MockFileHandlerOptions represents options for the mock file handler
 type MockFileHandlerOptions struct {
-	RootDir           string
-	EnableCache       bool
-	EnableCompression bool
-	MaxCacheSize      int64
-	CacheExpiration   time.Duration
-	MinCompressSize   int64
+	RootDir            string
+	EnableCache        bool
+	EnableCompression  bool
+	MaxCacheSize       int64
+	CacheExpiration    time.Duration
+	MinCompressSize    int64
 	CompressExtensions []string
 }
 
@@ -45,7 +45,7 @@ func NewMockFileHandler(options *MockFileHandlerOptions) *MockFileHandler {
 	if options == nil {
 		options = DefaultMockFileHandlerOptions()
 	}
-	
+
 	return &MockFileHandler{
 		options: options,
 		stats: MockFileHandlerStats{
@@ -65,20 +65,20 @@ func NewMockFileHandler(options *MockFileHandlerOptions) *MockFileHandler {
 func (h *MockFileHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.mutex.Lock()
 	defer h.mutex.Unlock()
-	
+
 	// Update stats
 	h.stats.FilesServed++
-	
+
 	if h.options.EnableCache {
 		h.stats.CacheHits++
 	} else {
 		h.stats.CacheMisses++
 	}
-	
+
 	if h.options.EnableCompression {
 		h.stats.CompressedFiles++
 	}
-	
+
 	// Simulate file serving
 	w.Header().Set("Content-Type", "text/plain")
 	_, _ = w.Write([]byte(fmt.Sprintf("Mock file content for %s", r.URL.Path))) // #nosec G104 -- error writing HTTP response is not recoverable
@@ -88,7 +88,7 @@ func (h *MockFileHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (h *MockFileHandler) GetStats() MockFileHandlerStats {
 	h.mutex.RLock()
 	defer h.mutex.RUnlock()
-	
+
 	return h.stats
 }
 
@@ -96,7 +96,7 @@ func (h *MockFileHandler) GetStats() MockFileHandlerStats {
 func (h *MockFileHandler) GetCacheSize() int64 {
 	h.mutex.RLock()
 	defer h.mutex.RUnlock()
-	
+
 	// Simulate cache size
 	return h.stats.FilesServed * 1024
 }
@@ -105,7 +105,7 @@ func (h *MockFileHandler) GetCacheSize() int64 {
 func (h *MockFileHandler) GetCacheItemCount() int64 {
 	h.mutex.RLock()
 	defer h.mutex.RUnlock()
-	
+
 	// Simulate cache item count
 	return h.stats.FilesServed
 }
@@ -114,7 +114,7 @@ func (h *MockFileHandler) GetCacheItemCount() int64 {
 func (h *MockFileHandler) ClearCache() {
 	h.mutex.Lock()
 	defer h.mutex.Unlock()
-	
+
 	fmt.Println("Mock cache cleared")
 }
 

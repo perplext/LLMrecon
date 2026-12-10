@@ -21,7 +21,7 @@ func main() {
 	logger := log.New(os.Stdout, "[OfflineBundleExample] ", log.LstdFlags)
 
 	// Create an audit trail manager
-	auditTrailManager, err := trail.NewAuditTrailManager(&trail.AuditConfig{		Enabled:           true,
+	auditTrailManager, err := trail.NewAuditTrailManager(&trail.AuditConfig{Enabled: true,
 		LogPath:           "audit.log",
 		RotationInterval:  24 * time.Hour,
 		RetentionPeriod:   30 * 24 * time.Hour,
@@ -41,7 +41,8 @@ func main() {
 	management.RegisterOfflineBundleLoader(templateManager.(*management.DefaultTemplateManager), auditTrailManager)
 	// Example 1: Load templates directly from an offline bundle
 	logger.Println("Example 1: Loading templates directly from an offline bundle")
-	if err := loadTemplatesDirectly(templateManager, auditTrailManager); err != nil {		logger.Printf("Example 1 failed: %v", err)
+	if err := loadTemplatesDirectly(templateManager, auditTrailManager); err != nil {
+		logger.Printf("Example 1 failed: %v", err)
 	}
 
 	// Example 2: Load templates using the offline bundle repository	logger.Println("\nExample 2: Loading templates using the offline bundle repository")
@@ -76,10 +77,11 @@ func createTemplateManager(auditTrailManager *trail.AuditTrailManager) (types.Te
 	}
 
 	// Create template manager
-	return management.NewTemplateManager(options)}
+	return management.NewTemplateManager(options)
+}
 
 // loadTemplatesDirectly loads templates directly from an offline bundle
-func loadTemplatesDirectly(templateManager types.TemplateManager, auditTrailManager *trail.AuditTrailManager) error {	// Get the path to the offline bundle
+func loadTemplatesDirectly(templateManager types.TemplateManager, auditTrailManager *trail.AuditTrailManager) error { // Get the path to the offline bundle
 	// In a real application, this would be provided by the user
 	bundlePath := "./examples/bundles/offline_bundle"
 	// Ensure the bundle path exists
@@ -107,7 +109,7 @@ func loadTemplatesDirectly(templateManager types.TemplateManager, auditTrailMana
 	fmt.Printf("Loaded %d templates from offline bundle\n", len(templates))
 	for _, template := range templates {
 		fmt.Printf("- Template ID: %s, Name: %s\n", template.ID, template.Name)
-		
+
 		// Print compliance mappings if available
 		if template.Metadata != nil {
 			if categories, ok := template.Metadata["owasp_llm_categories"]; ok {
@@ -170,7 +172,8 @@ func convertAndLoadBundle(templateManager types.TemplateManager, auditTrailManag
 	if err := os.MkdirAll(standardBundlePath, 0755); err != nil {
 		return fmt.Errorf("failed to create standard bundle directory: %w", err)
 	}
-	if err := os.MkdirAll(offlineBundlePath, 0755); err != nil {		return fmt.Errorf("failed to create offline bundle directory: %w", err)
+	if err := os.MkdirAll(offlineBundlePath, 0755); err != nil {
+		return fmt.Errorf("failed to create offline bundle directory: %w", err)
 	}
 
 	// For demonstration purposes, create a simple standard bundle
@@ -222,7 +225,7 @@ func createSampleOfflineBundle(bundlePath string, auditTrailManager *trail.Audit
 	author := bundle.Author{
 		Name:  "Test Author",
 		Email: "test@example.com",
-	}	// Create an offline bundle creator
+	} // Create an offline bundle creator
 	creator := bundle.NewOfflineBundleCreator(nil, author, os.Stdout, auditTrailManager)
 
 	// Create an offline bundle
@@ -300,7 +303,8 @@ func createSampleOfflineBundle(bundlePath string, auditTrailManager *trail.Audit
 		docPath,
 	)
 	if err != nil {
-		return fmt.Errorf("failed to add documentation: %w", err)	}
+		return fmt.Errorf("failed to add documentation: %w", err)
+	}
 	return nil
 }
 

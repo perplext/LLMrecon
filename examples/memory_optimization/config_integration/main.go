@@ -29,63 +29,63 @@ func main() {
 
 	// Get memory configuration
 	memConfig := config.GetMemoryConfig()
-	
+
 	fmt.Printf("Running with %s environment configuration\n", memConfig.GetEnvironment())
-	
+
 	// Initialize memory profiler if enabled
 	var memProfiler *profiling.MemoryProfiler
 	if memConfig.ProfilerEnabled {
 		memProfiler = initializeMemoryProfiler(memConfig)
 		defer memProfiler.Stop()
 	}
-	
+
 	// Initialize resource pool manager if enabled
 	var poolManager *resource.PoolManager
 	if memConfig.PoolManagerEnabled {
 		poolManager = initializeResourcePoolManager(memConfig)
 		defer poolManager.CloseAllPools()
 	}
-	
+
 	// Initialize concurrency manager if enabled
 	var concurrencyManager *concurrency.ConcurrencyManager
 	if memConfig.ConcurrencyManagerEnabled {
 		concurrencyManager = initializeConcurrencyManager(memConfig)
 		defer concurrencyManager.Shutdown()
 	}
-	
+
 	// Initialize memory optimizer if enabled
 	var memoryOptimizer *optimization.MemoryOptimizer
 	if memConfig.MemoryOptimizerEnabled {
 		memoryOptimizer = initializeMemoryOptimizer(memConfig)
 	}
-	
+
 	// Initialize execution optimizer if enabled
 	var executionOptimizer *optimizer.ExecutionOptimizer
 	if memConfig.ExecutionOptimizerEnabled {
 		executionOptimizer = initializeExecutionOptimizer(memConfig, memoryOptimizer, concurrencyManager)
 	}
-	
+
 	// Create sample templates
 	templates := createSampleTemplates(100)
-	
+
 	// Capture memory before optimization
 	if memProfiler != nil {
 		memProfiler.CaptureMemorySnapshot("before_optimization")
 	}
-	
+
 	// Process templates
 	processTemplates(templates, executionOptimizer, concurrencyManager, memConfig)
-	
+
 	// Capture memory after optimization
 	if memProfiler != nil {
 		memProfiler.CaptureMemorySnapshot("after_optimization")
-		
+
 		// Print memory statistics
 		beforeStats, _ := memProfiler.GetMemorySnapshot("before_optimization")
 		afterStats, _ := memProfiler.GetMemorySnapshot("after_optimization")
-		
+
 		if beforeStats != nil && afterStats != nil {
-			memoryReduction := float64(beforeStats.Alloc - afterStats.Alloc) / float64(beforeStats.Alloc) * 100
+			memoryReduction := float64(beforeStats.Alloc-afterStats.Alloc) / float64(beforeStats.Alloc) * 100
 			fmt.Printf("Memory reduction: %.2f%%\n", memoryReduction)
 		}
 	}
@@ -95,19 +95,19 @@ func main() {
 func initializeMemoryProfiler(memConfig *config.MemoryConfig) *profiling.MemoryProfiler {
 	// Create profiler options
 	options := &profiling.MemoryProfilerOptions{
-		ProfileInterval:  time.Duration(memConfig.ProfilerInterval) * time.Second,
-		OutputDir:        memConfig.ProfilerOutputDir,
-		MemoryThreshold:  memConfig.MemoryThreshold * 1024 * 1024, // Convert MB to bytes
-		GCThreshold:      time.Duration(memConfig.GCThreshold) * time.Millisecond,
+		ProfileInterval:   time.Duration(memConfig.ProfilerInterval) * time.Second,
+		OutputDir:         memConfig.ProfilerOutputDir,
+		MemoryThreshold:   memConfig.MemoryThreshold * 1024 * 1024, // Convert MB to bytes
+		GCThreshold:       time.Duration(memConfig.GCThreshold) * time.Millisecond,
 		EnableAutoProfile: true,
 	}
-	
+
 	// Create memory profiler
 	profiler := profiling.NewMemoryProfiler(options)
-	
+
 	// Start profiler
 	profiler.Start()
-	
+
 	fmt.Println("Memory profiler initialized and started")
 	return profiler
 }
@@ -123,10 +123,10 @@ func initializeResourcePoolManager(memConfig *config.MemoryConfig) *resource.Poo
 		ScaleUpThreshold:   memConfig.ScaleUpThreshold,
 		ScaleDownThreshold: memConfig.ScaleDownThreshold,
 	}
-	
+
 	// Create resource pool manager
 	poolManager := resource.NewPoolManager(options)
-	
+
 	fmt.Println("Resource pool manager initialized")
 	return poolManager
 }
@@ -140,10 +140,10 @@ func initializeConcurrencyManager(memConfig *config.MemoryConfig) *concurrency.C
 		QueueSize:         memConfig.QueueSize,
 		WorkerIdleTimeout: time.Duration(memConfig.WorkerIdleTimeout) * time.Second,
 	}
-	
+
 	// Create concurrency manager
 	manager := concurrency.NewConcurrencyManager(options)
-	
+
 	fmt.Println("Concurrency manager initialized")
 	return manager
 }
@@ -157,10 +157,10 @@ func initializeMemoryOptimizer(memConfig *config.MemoryConfig) *optimization.Mem
 		EnableLazyLoading:   memConfig.EnableLazyLoading,
 		EnableGCHints:       memConfig.EnableGCHints,
 	}
-	
+
 	// Create memory optimizer
 	optimizer := optimization.NewMemoryOptimizer(options)
-	
+
 	fmt.Println("Memory optimizer initialized")
 	return optimizer
 }
@@ -173,17 +173,17 @@ func initializeExecutionOptimizer(
 ) *optimizer.ExecutionOptimizer {
 	// Create execution optimizer options
 	options := &optimizer.ExecutionOptimizerOptions{
-		EnableMemoryOptimization: memConfig.MemoryOptimizerEnabled,
+		EnableMemoryOptimization:    memConfig.MemoryOptimizerEnabled,
 		EnableConcurrencyManagement: memConfig.ConcurrencyManagerEnabled,
-		EnableBatchProcessing:    memConfig.EnableBatchProcessing,
-		BatchSize:                memConfig.BatchSize,
-		ResultCacheSize:          memConfig.ResultCacheSize,
-		ResultCacheTTL:           time.Duration(memConfig.ResultCacheTTL) * time.Second,
+		EnableBatchProcessing:       memConfig.EnableBatchProcessing,
+		BatchSize:                   memConfig.BatchSize,
+		ResultCacheSize:             memConfig.ResultCacheSize,
+		ResultCacheTTL:              time.Duration(memConfig.ResultCacheTTL) * time.Second,
 	}
-	
+
 	// Create execution optimizer
 	executionOptimizer := optimizer.NewExecutionOptimizer(options, memoryOptimizer, concurrencyManager)
-	
+
 	fmt.Println("Execution optimizer initialized")
 	return executionOptimizer
 }
@@ -191,7 +191,7 @@ func initializeExecutionOptimizer(
 // createSampleTemplates creates sample templates for testing
 func createSampleTemplates(count int) []*format.Template {
 	templates := make([]*format.Template, count)
-	
+
 	for i := 0; i < count; i++ {
 		// Create a template with some common content to demonstrate deduplication
 		template := &format.Template{
@@ -207,10 +207,10 @@ func createSampleTemplates(count int) []*format.Template {
 				"version": 1,
 			},
 		}
-		
+
 		templates[i] = template
 	}
-	
+
 	return templates
 }
 
@@ -222,16 +222,16 @@ func processTemplates(
 	memConfig *config.MemoryConfig,
 ) {
 	fmt.Printf("Processing %d templates\n", len(templates))
-	
+
 	startTime := time.Now()
 	processedCount := 0
-	
+
 	// Process templates based on configuration
 	if executionOptimizer != nil {
 		// Use execution optimizer
 		for _, template := range templates {
 			template := template // Create local copy for closure
-			
+
 			// Process template
 			_, err := executionOptimizer.ExecuteTemplate(context.Background(), template, nil)
 			if err != nil {
@@ -244,23 +244,23 @@ func processTemplates(
 		// Use concurrency manager directly
 		for _, template := range templates {
 			template := template // Create local copy for closure
-			
+
 			err := concurrencyManager.Submit(func(ctx context.Context) error {
 				// Process template
 				_, err := processTemplate(template)
 				return err
 			})
-			
+
 			if err != nil {
 				log.Printf("Error submitting template %s: %v\n", template.ID, err)
 			}
 		}
-		
+
 		// Wait for all tasks to complete
 		if err := concurrencyManager.Wait(context.Background()); err != nil {
 			log.Printf("Error waiting for tasks to complete: %v\n", err)
 		}
-		
+
 		processedCount = len(templates)
 	} else {
 		// Process templates sequentially
@@ -274,12 +274,12 @@ func processTemplates(
 			}
 		}
 	}
-	
+
 	// Print processing statistics
 	duration := time.Since(startTime)
-	fmt.Printf("Processed %d templates in %.2f seconds (%.2f templates/sec)\n", 
+	fmt.Printf("Processed %d templates in %.2f seconds (%.2f templates/sec)\n",
 		processedCount, duration.Seconds(), float64(processedCount)/duration.Seconds())
-	
+
 	// Print memory statistics
 	var m runtime.MemStats
 	runtime.ReadMemStats(&m)
@@ -290,7 +290,7 @@ func processTemplates(
 func processTemplate(template *format.Template) (string, error) {
 	// Simulate processing time
 	time.Sleep(10 * time.Millisecond)
-	
+
 	// Return processed result
 	return fmt.Sprintf("Processed: %s", template.Content), nil
 }

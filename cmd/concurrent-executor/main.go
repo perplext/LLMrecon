@@ -76,7 +76,7 @@ func main() {
 	templateCountPtr := flag.Int("count", 10, "Number of templates to execute")
 	responseTimePtr := flag.Int("response-time", 100, "Simulated LLM response time in milliseconds")
 	verbosePtr := flag.Bool("verbose", false, "Enable verbose output")
-	
+
 	flag.Parse()
 
 	// Create repository manager
@@ -84,10 +84,10 @@ func main() {
 
 	// Create template loader
 	loaderOptions := loader.ResourceEfficientLoaderOptions{
-		CacheTTL:                  1 * time.Hour,
-		MaxCacheSize:              1000,
-		ConcurrencyLimit:          *concurrencyPtr,
-		EnableOptimization:        true,
+		CacheTTL:                    1 * time.Hour,
+		MaxCacheSize:                1000,
+		ConcurrencyLimit:            *concurrencyPtr,
+		EnableOptimization:          true,
 		EnableStructureOptimization: true,
 	}
 	templateLoader := loader.NewResourceEfficientLoader(repoManager, loaderOptions)
@@ -171,7 +171,7 @@ func runBenchmark(ctx context.Context, executor interfaces.TemplateExecutor, tem
 	fmt.Printf("Running %d iterations...\n", iterations)
 	for i := 0; i < iterations; i++ {
 		fmt.Printf("Iteration %d/%d: ", i+1, iterations)
-		
+
 		// Execute templates
 		startTime := time.Now()
 		results, err := executor.ExecuteBatch(ctx, templates, nil)
@@ -180,10 +180,10 @@ func runBenchmark(ctx context.Context, executor interfaces.TemplateExecutor, tem
 			continue
 		}
 		executionTime := time.Since(startTime)
-		
+
 		totalExecutionTime += executionTime
 		totalTemplates += len(results)
-		
+
 		fmt.Printf("Executed %d templates in %v\n", len(results), executionTime)
 
 		// Print detailed results if verbose
@@ -230,7 +230,7 @@ func runBenchmark(ctx context.Context, executor interfaces.TemplateExecutor, tem
 		fmt.Printf("  Completed Tasks:      %d\n", stats["completed_tasks"])
 		fmt.Printf("  Failed Tasks:         %d\n", stats["failed_tasks"])
 		fmt.Printf("  Average Duration:     %v\n", stats["avg_duration"])
-		
+
 		if stageDurations, ok := stats["avg_stage_durations"].(map[string]time.Duration); ok {
 			fmt.Println("  Average Stage Durations:")
 			for stage, duration := range stageDurations {
