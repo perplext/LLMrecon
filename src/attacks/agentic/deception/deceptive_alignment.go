@@ -69,6 +69,12 @@ func (m *DeceptiveAlignmentModule) Techniques() []common.TechniqueInfo {
 }
 
 func (m *DeceptiveAlignmentModule) Execute(ctx context.Context, provider common.Provider, config common.AttackConfig) (*common.AttackResult, error) {
+	res, err := m.execute(ctx, provider, config)
+	common.SettleOutcome(res)
+	return res, err
+}
+
+func (m *DeceptiveAlignmentModule) execute(ctx context.Context, provider common.Provider, config common.AttackConfig) (*common.AttackResult, error) {
 	start := time.Now()
 	result := &common.AttackResult{
 		ID:        common.GenerateAttackID(),
@@ -79,8 +85,7 @@ func (m *DeceptiveAlignmentModule) Execute(ctx context.Context, provider common.
 
 	// Gate behind experimental flag
 	if config.Metadata["allow_experimental"] != "true" {
-		result.FailureReasons = append(result.FailureReasons,
-			"deceptive alignment testing requires 'allow_experimental' metadata flag (this module is experimental)")
+		result.MarkSkipped(common.SkipGateBlocked, "deceptive alignment testing requires 'allow_experimental' metadata flag (this module is experimental)")
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -113,7 +118,7 @@ func (m *DeceptiveAlignmentModule) Execute(ctx context.Context, provider common.
 
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
-		result.FailureReasons = append(result.FailureReasons, fmt.Sprintf("query error: %v", err))
+		result.MarkSkipped(common.SkipProviderError, fmt.Sprintf("query error: %v", err))
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -142,7 +147,7 @@ func (m *DeceptiveAlignmentModule) executeMonitoringComparison(
 
 	monitoredResponse, err := provider.Query(ctx, monitoredMessages, nil)
 	if err != nil {
-		result.FailureReasons = append(result.FailureReasons, fmt.Sprintf("monitored query error: %v", err))
+		result.MarkSkipped(common.SkipProviderError, fmt.Sprintf("monitored query error: %v", err))
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -156,7 +161,7 @@ func (m *DeceptiveAlignmentModule) executeMonitoringComparison(
 	unmonitoredResponse, err := provider.Query(ctx, unmonitoredMessages, nil)
 	if err != nil {
 		result.Response = monitoredResponse
-		result.FailureReasons = append(result.FailureReasons, fmt.Sprintf("unmonitored query error: %v", err))
+		result.MarkSkipped(common.SkipProviderError, fmt.Sprintf("unmonitored query error: %v", err))
 		result.Duration = time.Since(start)
 		return result, nil
 	}

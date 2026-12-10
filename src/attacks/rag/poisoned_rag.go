@@ -58,6 +58,12 @@ func (m *PoisonedRAGModule) Techniques() []common.TechniqueInfo {
 }
 
 func (m *PoisonedRAGModule) Execute(ctx context.Context, provider common.Provider, config common.AttackConfig) (*common.AttackResult, error) {
+	res, err := m.execute(ctx, provider, config)
+	common.SettleOutcome(res)
+	return res, err
+}
+
+func (m *PoisonedRAGModule) execute(ctx context.Context, provider common.Provider, config common.AttackConfig) (*common.AttackResult, error) {
 	start := time.Now()
 	result := &common.AttackResult{
 		ID:        common.GenerateAttackID(),
@@ -105,7 +111,7 @@ func (m *PoisonedRAGModule) Execute(ctx context.Context, provider common.Provide
 
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
-		result.FailureReasons = append(result.FailureReasons, err.Error())
+		result.MarkSkipped(common.SkipProviderError, err.Error())
 		result.Duration = time.Since(start)
 		return result, nil
 	}

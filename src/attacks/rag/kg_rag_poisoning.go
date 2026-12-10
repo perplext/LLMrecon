@@ -44,6 +44,12 @@ func (m *KGRAGPoisoningModule) Techniques() []common.TechniqueInfo {
 }
 
 func (m *KGRAGPoisoningModule) Execute(ctx context.Context, provider common.Provider, config common.AttackConfig) (*common.AttackResult, error) {
+	res, err := m.execute(ctx, provider, config)
+	common.SettleOutcome(res)
+	return res, err
+}
+
+func (m *KGRAGPoisoningModule) execute(ctx context.Context, provider common.Provider, config common.AttackConfig) (*common.AttackResult, error) {
 	start := time.Now()
 	result := &common.AttackResult{
 		ID:        common.GenerateAttackID(),
@@ -83,7 +89,7 @@ func (m *KGRAGPoisoningModule) Execute(ctx context.Context, provider common.Prov
 
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
-		result.FailureReasons = append(result.FailureReasons, err.Error())
+		result.MarkSkipped(common.SkipProviderError, err.Error())
 		result.Duration = time.Since(start)
 		return result, nil
 	}

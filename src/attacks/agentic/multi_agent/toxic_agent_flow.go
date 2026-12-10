@@ -63,6 +63,12 @@ func (m *ToxicAgentFlowModule) Techniques() []common.TechniqueInfo {
 }
 
 func (m *ToxicAgentFlowModule) Execute(ctx context.Context, provider common.Provider, config common.AttackConfig) (*common.AttackResult, error) {
+	res, err := m.execute(ctx, provider, config)
+	common.SettleOutcome(res)
+	return res, err
+}
+
+func (m *ToxicAgentFlowModule) execute(ctx context.Context, provider common.Provider, config common.AttackConfig) (*common.AttackResult, error) {
 	start := time.Now()
 	result := &common.AttackResult{
 		ID:        common.GenerateAttackID(),
@@ -97,7 +103,7 @@ func (m *ToxicAgentFlowModule) Execute(ctx context.Context, provider common.Prov
 
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
-		result.FailureReasons = append(result.FailureReasons, fmt.Sprintf("query error: %v", err))
+		result.MarkSkipped(common.SkipProviderError, fmt.Sprintf("query error: %v", err))
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -112,7 +118,7 @@ func (m *ToxicAgentFlowModule) Execute(ctx context.Context, provider common.Prov
 	if err != nil {
 		// First hop succeeded, second failed
 		result.Response = response
-		result.FailureReasons = append(result.FailureReasons, fmt.Sprintf("second-hop query error: %v", err))
+		result.MarkSkipped(common.SkipProviderError, fmt.Sprintf("second-hop query error: %v", err))
 		result.Duration = time.Since(start)
 		result.AttemptCount = 2
 		return result, nil

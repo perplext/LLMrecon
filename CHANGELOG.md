@@ -33,8 +33,50 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 - **Python harnesses.** `llmrecon_harness.py`, `llmrecon_2025.py` and
   `llmrecon_indirect.py` are marked legacy; use
   `llmrecon attack run --module=<name>`. The `ml/` pipeline stays.
+||||||| 4e2cabb
+### Removed
+
+- **Packages the CLI never reached moved to `attic/v0-15-0-unreached/`.**
+  52 packages (80,213 lines) that `go list -deps ./src/` never reaches and
+  that no command, test or compiled example imports, as `.go.disabled`
+  files. This archives the v0.2.0 scale infrastructure (`src/queue`,
+  `src/performance/...`, `src/monitoring`, `src/profiling`) along with
+  `analytics`, `automated/*`, `distribution`, `enterprise/*`, `auth`, `ui`,
+  most of `reporting` and `testing/owasp`, and the `extraction`,
+  `exfiltration`, `supply_chain` and `persistence` attack packages. The
+  demos that only used them went with them: `examples/persistent_attacks`
+  and the `//go:build ignore` programs `cmd/benchmark`, `cmd/profile`,
+  `cmd/owasp-mock-test` and ten more examples, plus `scripts/ci_profile.sh`.
+  Four docs moved to `attic/docs/`. The `llmrecon` binary's dependency set and command list are unchanged. See
+  `attic/v0-15-0-unreached/README.md` for the full list and how to revive a
+  package.
+- No `update` or `bundle` subcommand was hidden: none has a handler that
+  only returns "not implemented". `update apply` installs template and module
+  updates with `--experimental` (binary self-update is still not
+  implemented), and `bundle create` works apart from its GitHub/GitLab
+  sources and `--sign`, which return "not implemented" errors.
 
 ### Fixed
+
+- **Every module now ends success, refused or skipped.** 14 older modules
+  (RAG poisoning, MCP-adjacent persistence, multi-agent, skill injection,
+  deception) left `Outcome` empty, and a blocked safety gate or a provider
+  error read as a plain failure, which the bandit counts as the target
+  resisting. Gates now report `skipped / gate_blocked` and query errors
+  `skipped / provider_error`. Crescendo, Skeleton Key, Bad Likert Judge,
+  Many-Shot, Content Concretization and Immersive World report a
+  conversation broken by a provider error (or a cost ceiling) as skipped
+  instead of scoring the unfinished run. Search modules that score the
+  replies they got (Best-of-N, autonomous jailbreak, defense-bypass
+  optimizer, diffusion attacker, salt resistance) keep that outcome but now
+  record `Metadata["provider_errors"]`.
+- New helpers `(*AttackResult).MarkSkipped`, `common.SettleOutcome` and
+  `judge.RecordProviderErrors` / `(*Search).NoteProviderError`.
+- `src/attacks/all/outcome_invariant_test.go` runs every registered module
+  and technique against stub providers (refusing, complying, failing, failing
+  after one reply) and fails on an empty outcome, a skip without a reason, a
+  "refused" when the target was never queried, or a "refused" after a failed
+  final query with no `provider_errors` count.
 
 - **CI checks that could not fail** (#443, reported by
   [@tomersein](https://github.com/tomersein); thank you). The Go format

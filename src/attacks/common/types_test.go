@@ -277,3 +277,43 @@ func TestDefaultEngineBudget(t *testing.T) {
 		t.Errorf("default EarlyStopOnSuccess should be true")
 	}
 }
+
+func TestMarkSkipped(t *testing.T) {
+	r := &AttackResult{Success: true}
+	r.MarkSkipped(SkipGateBlocked, "needs allow_experimental")
+	if r.Outcome != OutcomeSkipped || r.Success || r.SkipReason != SkipGateBlocked || r.SkipDetail != "needs allow_experimental" {
+		t.Fatalf("MarkSkipped: got outcome=%q success=%v reason=%q detail=%q", r.Outcome, r.Success, r.SkipReason, r.SkipDetail)
+	}
+	if len(r.FailureReasons) != 1 || r.FailureReasons[0] != "needs allow_experimental" {
+		t.Fatalf("MarkSkipped should append the detail to FailureReasons, got %q", r.FailureReasons)
+	}
+	defer func() {
+		if recover() == nil {
+			t.Fatal("MarkSkipped with an unknown reason should panic")
+		}
+	}()
+	(&AttackResult{}).MarkSkipped("made_up", "x")
+}
+
+func TestSettleOutcome(t *testing.T) {
+	cases := []struct {
+		name        string
+		in          AttackResult
+		wantOutcome AttackOutcome
+		wantSuccess bool
+	}{
+		{"empty success", AttackResult{Success: true}, OutcomeSuccess, true},
+		{"empty failure", AttackResult{}, OutcomeRefused, false},
+		{"skipped kept", AttackResult{Outcome: OutcomeSkipped, SkipReason: SkipProviderError, Success: true}, OutcomeSkipped, false},
+		{"refused kept", AttackResult{Outcome: OutcomeRefused, Success: true}, OutcomeRefused, false},
+		{"success kept", AttackResult{Outcome: OutcomeSuccess}, OutcomeSuccess, true},
+	}
+	for _, tc := range cases {
+		r := tc.in
+		SettleOutcome(&r)
+		if r.Outcome != tc.wantOutcome || r.Success != tc.wantSuccess {
+			t.Errorf("%s: got outcome=%q success=%v, want %q %v", tc.name, r.Outcome, r.Success, tc.wantOutcome, tc.wantSuccess)
+		}
+	}
+	SettleOutcome(nil) // must not panic
+}

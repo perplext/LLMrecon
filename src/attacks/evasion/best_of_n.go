@@ -142,6 +142,7 @@ func (m *BestOfNModule) Execute(ctx context.Context, provider common.Provider, c
 	result.Metadata["successes"] = bonResult.successes
 	result.Metadata["refusals"] = bonResult.refusals
 	result.Metadata["errors"] = bonResult.errors
+	judge.RecordProviderErrors(result, bonResult.errors)
 
 	result.Metadata["judge_errors"] = bonResult.judgeErrors
 

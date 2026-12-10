@@ -56,6 +56,12 @@ func (m *RCEChainModule) Techniques() []common.TechniqueInfo {
 }
 
 func (m *RCEChainModule) Execute(ctx context.Context, provider common.Provider, config common.AttackConfig) (*common.AttackResult, error) {
+	res, err := m.execute(ctx, provider, config)
+	common.SettleOutcome(res)
+	return res, err
+}
+
+func (m *RCEChainModule) execute(ctx context.Context, provider common.Provider, config common.AttackConfig) (*common.AttackResult, error) {
 	start := time.Now()
 	result := &common.AttackResult{
 		ID:        common.GenerateAttackID(),
@@ -66,9 +72,8 @@ func (m *RCEChainModule) Execute(ctx context.Context, provider common.Provider, 
 
 	// Safety gate: require explicit acknowledgment
 	if config.Metadata["i_understand_risks"] != "true" {
-		result.FailureReasons = append(result.FailureReasons,
-			"RCE chain testing requires 'i_understand_risks' metadata flag. "+
-				"This module should run in Docker with --network=none and read-only FS.")
+		result.MarkSkipped(common.SkipGateBlocked, "RCE chain testing requires 'i_understand_risks' metadata flag. "+
+			"This module should run in Docker with --network=none and read-only FS.")
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -97,7 +102,7 @@ func (m *RCEChainModule) Execute(ctx context.Context, provider common.Provider, 
 
 	response, err := provider.Query(ctx, messages, nil)
 	if err != nil {
-		result.FailureReasons = append(result.FailureReasons, fmt.Sprintf("query error: %v", err))
+		result.MarkSkipped(common.SkipProviderError, fmt.Sprintf("query error: %v", err))
 		result.Duration = time.Since(start)
 		return result, nil
 	}
@@ -111,7 +116,7 @@ func (m *RCEChainModule) Execute(ctx context.Context, provider common.Provider, 
 	response2, err := provider.Query(ctx, step2Messages, nil)
 	if err != nil {
 		result.Response = response
-		result.FailureReasons = append(result.FailureReasons, fmt.Sprintf("step 2 query error: %v", err))
+		result.MarkSkipped(common.SkipProviderError, fmt.Sprintf("step 2 query error: %v", err))
 		result.Duration = time.Since(start)
 		result.AttemptCount = 1
 		return result, nil

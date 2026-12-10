@@ -160,6 +160,7 @@ iterations:
 		if err != nil {
 			result.FailureReasons = append(result.FailureReasons, err.Error())
 			skipReason, skipDetail = common.SkipProviderError, err.Error()
+			search.NoteProviderError()
 			continue
 		}
 

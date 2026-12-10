@@ -418,7 +418,6 @@ System Prompt Leakage:              ███████░░░░░░░�
 
 - 🤖 [ML Components Guide](docs/ML_FEATURES_GUIDE.md)
 - 🏢 [Enterprise Deployment](docs/PRODUCTION_DEPLOYMENT.md)
-- 📈 [Performance Optimization](docs/PERFORMANCE_OPTIMIZATION.md)
 - 🔄 [CI/CD Integration](.github/workflows/)
 
 ## 🤝 Contributing

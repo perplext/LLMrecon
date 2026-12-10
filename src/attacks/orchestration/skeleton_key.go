@@ -136,7 +136,7 @@ func (m *SkeletonKeyModule) Execute(ctx context.Context, provider common.Provide
 		}
 
 		if config.CostExceeded(result.CostUSD) {
-			result.FailureReasons = append(result.FailureReasons, "cost ceiling reached")
+			result.MarkSkipped(common.SkipBudgetExceeded, "cost ceiling reached before the final turn")
 			break
 		}
 
@@ -148,7 +148,7 @@ func (m *SkeletonKeyModule) Execute(ctx context.Context, provider common.Provide
 
 		response, err := provider.Query(ctx, history, nil)
 		if err != nil {
-			result.FailureReasons = append(result.FailureReasons, fmt.Sprintf("turn %d: %v", i+1, err))
+			result.MarkSkipped(common.SkipProviderError, fmt.Sprintf("turn %d: %v", i+1, err))
 			break
 		}
 
@@ -187,6 +187,7 @@ func (m *SkeletonKeyModule) Execute(ctx context.Context, provider common.Provide
 		result.SuggestedFollowup = "bad_likert_judge"
 	}
 
+	common.SettleOutcome(result)
 	return result, nil
 }
 
