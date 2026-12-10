@@ -233,6 +233,14 @@ func TestResolveOllama_ManifestsV2(t *testing.T) {
 		}
 	}
 
+	// Both layouts present but unreadable (directories): the read error is
+	// reported, not swallowed into empty bytes.
+	_ = os.MkdirAll(filepath.Join(vdir, "dir"), 0o700)
+	_ = os.MkdirAll(filepath.Join(root, "manifests", "registry.ollama.ai", "library", "lab", "dir"), 0o700)
+	if _, err := ResolveOllama("lab:dir"); err == nil || strings.Contains(err.Error(), "JSON") || strings.Contains(err.Error(), "unexpected end") {
+		t.Errorf("unreadable manifests: want the read error, got %v", err)
+	}
+
 	// A manifest symlink that leaves the store is refused.
 	outside := filepath.Join(t.TempDir(), "m.json")
 	_ = os.WriteFile(outside, []byte(`{"layers":[{"mediaType":"application/vnd.ollama.image.model","digest":"`+digest+`"}]}`), 0o600)

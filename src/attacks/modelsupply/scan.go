@@ -268,10 +268,11 @@ func readOllamaManifest(root string, parts []string, tag string) (string, []byte
 			if rel, rerr := filepath.Rel(absRoot, real); rerr != nil || strings.HasPrefix(rel, "..") {
 				return "", nil, fmt.Errorf("manifest %s points outside %s", c, root)
 			}
-			raw, err := os.ReadFile(real) // #nosec G304 -- path built from validated name parts, resolved inside root
-			if err == nil {
+			raw, rerr := os.ReadFile(real) // #nosec G304 -- path built from validated name parts, resolved inside root
+			if rerr == nil {
 				return c, raw, nil
 			}
+			err = rerr // keep the read error, then try the other layout
 		}
 		if firstErr == nil {
 			firstErr = err
