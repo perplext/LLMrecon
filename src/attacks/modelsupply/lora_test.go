@@ -36,9 +36,9 @@ func TestSpectrumMatchesExplicitSVD(t *testing.T) {
 	for _, dims := range [][3]int{{4, 9, 7}, {8, 30, 20}, {1, 5, 6}} {
 		r, in, out := dims[0], dims[1], dims[2]
 		a, b := randMat(rng, r, in), randMat(rng, out, r)
-		got := Spectrum(mustGram(t, b, false), mustGram(t, a, true))
+		got, _ := Spectrum(context.Background(), mustGram(t, b, false), mustGram(t, a, true))
 		w := matMul(b, a) // out × in
-		ev, _ := jacobiEigen(matMul(transpose(w), w))
+		ev, _, _ := jacobiEigen(context.Background(), matMul(transpose(w), w))
 		sort.Sort(sort.Reverse(sort.Float64Slice(ev)))
 		for i := 0; i < r; i++ {
 			want := math.Sqrt(math.Max(ev[i], 0))
@@ -111,7 +111,7 @@ func TestSpectrum_TinyScaleRankOne(t *testing.T) {
 	a := [][]float64{{1, 0}, {0, 1}}
 	e := math.Pow(2, -24)
 	b := [][]float64{{e, e}}
-	sig := Spectrum(mustGram(t, b, false), mustGram(t, a, true))
+	sig, _ := Spectrum(context.Background(), mustGram(t, b, false), mustGram(t, a, true))
 	if sig[1] > 1e-6*sig[0] {
 		t.Errorf("rank-one update at 2^-24 scale: σ = %v", sig)
 	}
@@ -122,5 +122,12 @@ func TestGram_Cancelled(t *testing.T) {
 	cancel()
 	if _, err := gram(ctx, make([][]float64, 10, 10), false); err == nil {
 		t.Error("cancelled gram returned no error")
+	}
+	a := [][]float64{{1, 2}, {3, 4}}
+	if _, err := gram(ctx, a, true); err == nil {
+		t.Error("cancelled rank-row gram returned no error")
+	}
+	if _, err := Spectrum(ctx, a, a); err == nil {
+		t.Error("cancelled Spectrum returned no error")
 	}
 }

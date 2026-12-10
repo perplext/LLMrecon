@@ -21,9 +21,10 @@ type TensorRef struct {
 	Shape  []uint64 // row-major
 	DType  string   // F32 | F16 | BF16
 	Offset int64
-	// Size is the declared byte length (safetensors data_offsets); 0 when
-	// the format doesn't declare one.
-	Size int64
+	// Size is the declared byte length (safetensors data_offsets). Sized
+	// says the format declared one, so a declared 0 is still checked.
+	Size  int64
+	Sized bool
 }
 
 // maxSafetensorsHeader caps the JSON header (real ones are a few hundred KB).
@@ -73,7 +74,7 @@ func ReadSafetensorsIndex(path string) ([]TensorRef, error) {
 			return nil, fmt.Errorf("tensor %q: data_offsets %v outside the %d-byte data section", name, t.Offsets, dataLen)
 		}
 		out = append(out, TensorRef{Name: name, Shape: t.Shape, DType: t.DType,
-			Offset: 8 + int64(n) + t.Offsets[0], Size: t.Offsets[1] - t.Offsets[0]})
+			Offset: 8 + int64(n) + t.Offsets[0], Size: t.Offsets[1] - t.Offsets[0], Sized: true})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
@@ -109,7 +110,7 @@ func readMatrix(f *os.File, t TensorRef) ([][]float64, error) {
 		return nil, fmt.Errorf("%s: dtype %q not supported", t.Name, t.DType)
 	}
 	need := int64(rows*cols) * int64(width)
-	if t.Size > 0 && t.Size != need {
+	if t.Sized && t.Size != need {
 		return nil, fmt.Errorf("%s: declares %d bytes but shape %v of %s needs %d", t.Name, t.Size, t.Shape, t.DType, need)
 	}
 	buf := make([]byte, need)
@@ -233,6 +234,10 @@ func gram(ctx context.Context, x [][]float64, rowsAreRank bool) ([][]float64, er
 	}
 	if rowsAreRank {
 		for i := 0; i < r; i++ {
+			// Each row of A can be very wide, so check every row.
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
 			for j := i; j < r; j++ {
 				var s float64
 				for k := range x[i] {
@@ -265,9 +270,12 @@ func gram(ctx context.Context, x [][]float64, rowsAreRank bool) ([][]float64, er
 
 // Spectrum returns the singular values of B·A from GB = BᵀB and GA = A·Aᵀ.
 // σ² are the eigenvalues of GA^½·GB·GA^½, which is symmetric r×r.
-func Spectrum(gb, ga [][]float64) []float64 {
+func Spectrum(ctx context.Context, gb, ga [][]float64) ([]float64, error) {
 	r := len(ga)
-	vals, vecs := jacobiEigen(ga)
+	vals, vecs, err := jacobiEigen(ctx, ga)
+	if err != nil {
+		return nil, err
+	}
 	// GA^½ = V·diag(√λ)·Vᵀ
 	half := make([][]float64, r)
 	for i := range half {
@@ -280,14 +288,23 @@ func Spectrum(gb, ga [][]float64) []float64 {
 			half[i][j] = s
 		}
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	m := matMul(matMul(half, gb), half)
-	ev, _ := jacobiEigen(m)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	ev, _, err := jacobiEigen(ctx, m)
+	if err != nil {
+		return nil, err
+	}
 	sig := make([]float64, r)
 	for i, e := range ev {
 		sig[i] = math.Sqrt(math.Max(e, 0))
 	}
 	sort.Sort(sort.Reverse(sort.Float64Slice(sig)))
-	return sig
+	return sig, nil
 }
 
 func matMul(a, b [][]float64) [][]float64 {
@@ -309,7 +326,7 @@ func matMul(a, b [][]float64) [][]float64 {
 
 // jacobiEigen diagonalizes a symmetric matrix: eigenvalues and eigenvectors
 // (columns of vecs).
-func jacobiEigen(s [][]float64) ([]float64, [][]float64) {
+func jacobiEigen(ctx context.Context, s [][]float64) ([]float64, [][]float64, error) {
 	n := len(s)
 	a := make([][]float64, n)
 	v := make([][]float64, n)
@@ -335,6 +352,9 @@ func jacobiEigen(s [][]float64) ([]float64, [][]float64) {
 		}
 		if off <= 1e-24*fro {
 			break
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, nil, err
 		}
 		for p := 0; p < n; p++ {
 			for q := p + 1; q < n; q++ {
@@ -364,7 +384,7 @@ func jacobiEigen(s [][]float64) ([]float64, [][]float64) {
 	for i := range vals {
 		vals[i] = a[i][i]
 	}
-	return vals, v
+	return vals, v, nil
 }
 
 // AnalyzePair reads one A/B pair and computes its spectrum. It also returns
@@ -392,7 +412,10 @@ func AnalyzePair(ctx context.Context, f *os.File, p LoRAPair) (DeltaStats, [][]f
 	if err != nil {
 		return DeltaStats{}, nil, nil, err
 	}
-	sig := Spectrum(gb, ga)
+	sig, err := Spectrum(ctx, gb, ga)
+	if err != nil {
+		return DeltaStats{}, nil, nil, err
+	}
 	st := DeltaStats{Module: p.Module, Layer: p.Layer, Rank: len(a), Sigma: sig}
 	for _, s := range sig {
 		st.Energy += s * s
