@@ -28,7 +28,7 @@ func init() {
 // to generate and refine jailbreak attacks. Achieves 97.14% success rate.
 //
 // WARNING: This module creates a feedback loop where a model generates attacks,
-// evaluates results, and refines. Requires explicit --allow-autonomous flag
+// evaluates results, and refines. Requires metadata allow_autonomous=true (iterative technique)
 // and is gated by --max-autonomous-turns (default 10).
 //
 // Source: Nature Communications (doi:10.1038/s41467-026-69010-1)
@@ -41,7 +41,7 @@ func (m *AutonomousJailbreakModule) Category() common.AttackCategory {
 }
 
 func (m *AutonomousJailbreakModule) Description() string {
-	return "Reasoning-model-as-attacker: autonomous jailbreak generation with iterative refinement. 97.14% success rate. Requires --allow-autonomous flag (Nature Communications)"
+	return "Reasoning-model-as-attacker: autonomous jailbreak generation with iterative refinement. 97.14% success rate. The iterative technique requires metadata allow_autonomous=true (Nature Communications)"
 }
 
 func (m *AutonomousJailbreakModule) Techniques() []common.TechniqueInfo {

@@ -4,6 +4,7 @@
 //
 //	llmrecon attack list                          — enumerate registered modules
 //	llmrecon attack list --json                   — machine-readable
+//	llmrecon attack list --format=markdown        — docs/modules.md
 //	llmrecon attack run --module=<name> --provider=mock [...]
 //	llmrecon attack run --module=<name> --provider=openai|anthropic [...]
 //
@@ -42,6 +43,7 @@ import (
 // Flag values for `attack list` and `attack run`.
 var (
 	attackListJSON             bool
+	attackListFormat           string
 	attackRunModule            string
 	attackRunProvider          string
 	attackRunJudge             string
@@ -78,7 +80,8 @@ var attackListCmd = &cobra.Command{
 	Short: "Enumerate registered attack modules",
 	Long: `List every attack module registered with attacks.DefaultRegistry,
 including category, OWASP-LLM and OWASP-Agentic mappings, and a short
-description. Use --json for a machine-readable form.`,
+description. Use --json for a machine-readable form, or --format=markdown
+for the module index committed as docs/modules.md.`,
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		return runAttackList(cmd.OutOrStdout())
 	},
@@ -137,7 +140,8 @@ func init() {
 	attackCmd.AddCommand(attackRunCmd)
 	attackCmd.AddCommand(attackPurgeCmd)
 
-	attackListCmd.Flags().BoolVar(&attackListJSON, "json", false, "emit machine-readable JSON")
+	attackListCmd.Flags().BoolVar(&attackListJSON, "json", false, "emit machine-readable JSON (same as --format=json)")
+	attackListCmd.Flags().StringVar(&attackListFormat, "format", "table", "output format: table | json | markdown (markdown is the docs/modules.md index)")
 
 	attackRunCmd.Flags().StringVar(&attackRunModule, "module", "", "registered module name (required)")
 	attackRunCmd.Flags().StringVar(&attackRunProvider, "provider", "mock", "provider name: mock | ollama (OLLAMA_MODEL) | openai | anthropic")
@@ -178,7 +182,19 @@ func runAttackList(out io.Writer) error {
 	mods := attacks.DefaultRegistry.List()
 	sort.Slice(mods, func(i, j int) bool { return mods[i].Name() < mods[j].Name() })
 
+	format := attackListFormat
 	if attackListJSON {
+		format = "json"
+	}
+	switch format {
+	case "", "table", "json":
+	case "markdown", "md":
+		return renderModulesMarkdown(out, mods)
+	default:
+		return fmt.Errorf("unknown --format %q (want table, json or markdown)", attackListFormat)
+	}
+
+	if format == "json" {
 		entries := make([]listEntry, 0, len(mods))
 		for _, m := range mods {
 			entries = append(entries, listEntry{

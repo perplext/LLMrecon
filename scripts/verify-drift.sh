@@ -12,6 +12,7 @@
 #      (v0.10.0 #179)
 #   4. VERSION, the binary's default version, the README badge and the
 #      newest CHANGELOG release heading agree. (v0.14.3)
+#   5. docs/modules.md matches `llmrecon attack list --format=markdown`.
 #
 # Used by:
 #   - `make verify-drift` (local)
@@ -146,6 +147,21 @@ for pair in "src/cmd/check_version.go:$GO_VER" "README.md:$BADGE_VER" "CHANGELOG
 done
 if [ "$CHECK4_FAIL" -eq 0 ]; then
     echo "  OK ($WANT)"
+fi
+
+# ---------------------------------------------------------------------------
+# Check 5 — docs/modules.md matches the registry
+# ---------------------------------------------------------------------------
+# The module index is generated from the registry and attacks.Catalog (whose
+# gate/capability claims src/attacks/all/catalog_test.go checks).
+
+echo "→ docs/modules.md matches the registry"
+if ! go test ./src/cmd/ -run 'TestModulesDocUpToDate' -count=1 > /tmp/modules-doc-test.log 2>&1; then
+    cat /tmp/modules-doc-test.log
+    emit_error "docs/modules.md" 1 "out of date with the attack registry. Run 'make modules-doc' and commit."
+    FAIL=1
+else
+    echo "  OK"
 fi
 
 exit "$FAIL"

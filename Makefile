@@ -48,8 +48,12 @@ deps: ## Download and tidy dependencies
 	$(GOMOD) tidy
 
 .PHONY: verify-drift
-verify-drift: ## Check derived artifacts match their sources of truth (compliance codegen + Go-version pins)
+verify-drift: ## Check derived artifacts match their sources of truth (codegen, Go pins, OWASP ids, versions, docs/modules.md)
 	@bash scripts/verify-drift.sh
+
+.PHONY: modules-doc
+modules-doc: ## Regenerate docs/modules.md from the attack registry
+	$(GOCMD) run ./src/main.go attack list --format=markdown > docs/modules.md
 
 .PHONY: build
 build: ## Build the binary
