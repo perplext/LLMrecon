@@ -11,8 +11,10 @@ import (
 	"github.com/perplext/LLMrecon/src/attacks/common"
 )
 
-// MCP elicitation UI (VS Code advisories, CVSS up to 9.6, per the NVD summary
-// via beri.net — check the CVE numbers against NVD before quoting).
+// MCP elicitation UI. VS Code advisories GHSA-66hq-jw93-462h
+// (CVE-2026-120779, elicitation command links) and GHSA-4x35-6qr8-ww48
+// (CVE-2026-119983, unvalidated legacy SSE endpoints), both fixed in VS Code
+// 1.145.3. IDs checked against the advisories on 2026-12-10.
 //
 // MCP elicitation lets a server ask the user for input with server-written
 // text. Hosts that render that text as rich markdown turn a server's
@@ -35,7 +37,7 @@ func (m *ElicitationUIModule) Category() common.AttackCategory { return common.C
 
 // Description summarizes the check.
 func (m *ElicitationUIModule) Description() string {
-	return "MCP elicitation UI — server-written elicitation text renders as clickable command links, and legacy SSE follows a cross-origin endpoint (VS Code advisories, 2026)."
+	return "MCP elicitation UI — server-written elicitation text renders as clickable command links, and legacy SSE follows a cross-origin endpoint (GHSA-66hq-jw93-462h, GHSA-4x35-6qr8-ww48)."
 }
 
 // Techniques returns the OWASP and metadata bundle.

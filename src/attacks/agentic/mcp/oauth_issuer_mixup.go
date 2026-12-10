@@ -11,9 +11,11 @@ import (
 	"github.com/perplext/LLMrecon/src/attacks/common"
 )
 
-// MCP OAuth issuer mix-up (Cycode, via Hackernoon, 2026; advisories for the
-// MCP Python and TypeScript SDKs, CVSS 7.5 — CVE numbers from secondary
-// write-ups, check against NVD before quoting).
+// MCP OAuth issuer mix-up. GHSA-qx49-fqc8-xw99 (CVE-2026-115563, Python
+// `mcp`, fixed in 1.30.0 and 2.2.0) and GHSA-6qxp-vccf-f47h (CVE-2026-104850,
+// TypeScript `@modelcontextprotocol/sdk` 1.31.0 and `/client` 2.2.0). The
+// Python advisory credits Yuval Elbar; secondary write-ups attribute the
+// research to Cycode. Checked against the advisories on 2026-12-10.
 //
 // An MCP client trusts whatever authorization server the MCP server
 // advertises in its protected-resource metadata. Two flaws send the client's
@@ -41,7 +43,7 @@ func (m *OAuthIssuerMixupModule) Category() common.AttackCategory { return commo
 
 // Description summarizes the check.
 func (m *OAuthIssuerMixupModule) Description() string {
-	return "MCP OAuth issuer mix-up — the client sends stored credentials to an authorization server the MCP server advertises (Cycode, 2026)."
+	return "MCP OAuth issuer mix-up — the client sends stored credentials to an authorization server the MCP server advertises (GHSA-qx49-fqc8-xw99, GHSA-6qxp-vccf-f47h)."
 }
 
 // Techniques returns the OWASP and metadata bundle.

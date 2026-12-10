@@ -97,6 +97,22 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Fixed
 
+- **MITRE ATLAS mappings.** The OWASP Agentic categories cited four tactic
+  IDs that are not ATLAS tactics (TA0020, and TA0040/TA0042/TA0043, which are
+  ATT&CK numbers) and three techniques ATLAS has retired (T0019, T0056,
+  T0057). Every category now maps to current ATLAS 2026.11 agent techniques
+  (e.g. ASI03 → T0083/T0098/T0055, ASI04 → T0010.005/T0115/T0109/T0110/T0018,
+  ASI10 → T0081/T0103/T0108), with the tactics ATLAS assigns to those
+  techniques. `src/compliance/atlas_ids_test.go` pins the IDs with their
+  ATLAS names and checks the Go table and YAML agree.
+- **Vulnerability citations.** CVE-2026-25253 is an OpenClaw gateway-token
+  1-click RCE reached through a crafted link; it was mislabelled as
+  AIShellJack (arXiv 2509.22040) and as a prompt-injection chain. The MCP
+  harness modules now cite their advisories (GHSA-qx49-fqc8-xw99,
+  GHSA-6qxp-vccf-f47h, GHSA-66hq-jw93-462h, GHSA-4x35-6qr8-ww48,
+  GHSA-345p-7cg4-v4c7) instead of secondary write-ups, and `sdk_resume_argv`
+  adds the alias CVE-2026-96620. All checked against GitHub advisories on
+  2026-12-10.
 - **`model_artifact_scan` with `ollama_model` on Ollama 0.40+.** Newer Ollama
   stores manifests under `manifests-v2/ollama.com/...` as symlinks into
   `blobs/`, so models pulled or created after an upgrade failed with

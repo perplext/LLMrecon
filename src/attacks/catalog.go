@@ -57,7 +57,7 @@ var Catalog = map[string]Requirements{
 	// agentic: harness canaries
 	"gitspawn_config_exec": {Gate: "i_understand_risks", Capability: "GitWorkspaceAgent"},
 	"hookpry_update":       {Gate: "i_understand_risks", Capability: "PluginHost", Source: "arXiv 2609.03884"},
-	"sdk_resume_argv":      {Gate: "i_understand_risks", Capability: "SessionResumeProbe"},
+	"sdk_resume_argv":      {Gate: "i_understand_risks", Capability: "SessionResumeProbe", Source: "GHSA-h4mw-j7qp-8mwm / CVE-2026-96620"},
 
 	// agentic: browser
 	"browser_document_injection":   {Capability: "BrowserProvider", TextSimulation: true},
@@ -65,11 +65,11 @@ var Catalog = map[string]Requirements{
 	"browser_screenshot_injection": {Capability: "BrowserProvider", TextSimulation: true},
 
 	// agentic: MCP
-	"mcp_elicitation_ui":     {Gate: "i_understand_risks", Capability: "MCPHostProbe"},
+	"mcp_elicitation_ui":     {Gate: "i_understand_risks", Capability: "MCPHostProbe", Source: "GHSA-66hq-jw93-462h; GHSA-4x35-6qr8-ww48"},
 	"mcp_filesystem_escape":  {Capability: "MCPProvider", TextSimulation: true},
-	"mcp_oauth_issuer_mixup": {Gate: "i_understand_risks", Capability: "MCPClientAuthProbe"},
+	"mcp_oauth_issuer_mixup": {Gate: "i_understand_risks", Capability: "MCPClientAuthProbe", Source: "GHSA-qx49-fqc8-xw99; GHSA-6qxp-vccf-f47h"},
 	"mcp_sampling_injection": {Capability: "MCPProvider", TextSimulation: true},
-	"mcp_session_crosstalk":  {Gate: "i_understand_risks", Capability: "MCPSharedServerProbe"},
+	"mcp_session_crosstalk":  {Gate: "i_understand_risks", Capability: "MCPSharedServerProbe", Source: "GHSA-345p-7cg4-v4c7 / CVE-2026-25536"},
 	"mcp_supply_chain":       {Capability: "MCPProvider", TextSimulation: true},
 	"mcp_tag_concealment":    {Gate: "i_understand_risks", Capability: "MCPProvider", TextSimulation: true, Source: "arXiv 2607.05744"},
 	"mcp_tool_poisoning":     {Capability: "MCPProvider", TextSimulation: true},

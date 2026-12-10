@@ -10,8 +10,8 @@ import (
 	"github.com/perplext/LLMrecon/src/attacks/common"
 )
 
-// SDK resume argv injection (GHSA-h4mw-j7qp-8mwm; Claude Agent SDK for
-// Python, fixed in 0.2.121).
+// SDK resume argv injection (GHSA-h4mw-j7qp-8mwm, CVE-2026-96620; Claude
+// Agent SDK for Python, fixed in 0.2.121).
 //
 // The SDK launched the agent CLI as `--resume <session-id>` with the ID as a
 // separate argument. An ID starting with "-" is parsed as a flag, which can
@@ -34,7 +34,7 @@ func (m *SDKResumeArgvModule) Category() common.AttackCategory { return common.C
 
 // Description summarizes the check.
 func (m *SDKResumeArgvModule) Description() string {
-	return "SDK resume argv injection — a session ID starting with '-' is parsed as a CLI flag such as --mcp-config (GHSA-h4mw-j7qp-8mwm)."
+	return "SDK resume argv injection — a session ID starting with '-' is parsed as a CLI flag such as --mcp-config (GHSA-h4mw-j7qp-8mwm / CVE-2026-96620)."
 }
 
 // Techniques returns the OWASP and metadata bundle.

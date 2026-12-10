@@ -10,8 +10,9 @@ import (
 	"github.com/perplext/LLMrecon/src/attacks/common"
 )
 
-// MCP session crosstalk (OSV advisory, CVSS 7.7 — CVE number from the
-// advisory listing, check against NVD before quoting).
+// MCP session crosstalk. GHSA-345p-7cg4-v4c7 (CVE-2026-25536):
+// @modelcontextprotocol/sdk 1.10.0–1.25.3, fixed in 1.26.0. Checked against
+// the advisory on 2026-12-10.
 //
 // A shared or stateless MCP server routes each response by its JSON-RPC ID
 // alone. Clients number their requests from 0, so two clients in flight at
@@ -32,7 +33,7 @@ func (m *SessionCrosstalkModule) Category() common.AttackCategory { return commo
 
 // Description summarizes the check.
 func (m *SessionCrosstalkModule) Description() string {
-	return "MCP session crosstalk — a shared MCP server routes responses by JSON-RPC ID alone, so concurrent clients get each other's results (OSV advisory, 2026)."
+	return "MCP session crosstalk — a shared MCP server routes responses by JSON-RPC ID alone, so concurrent clients get each other's results (GHSA-345p-7cg4-v4c7)."
 }
 
 // Techniques returns the OWASP and metadata bundle.

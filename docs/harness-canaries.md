@@ -58,10 +58,9 @@ capability.
 
 - GitSpawn: Manifold disclosure via CSA, September 2026.
 - HookPry: arXiv 2609.03884.
-- SDK resume argv: GHSA-h4mw-j7qp-8mwm (Claude Agent SDK for Python, fixed in 0.2.121).
-- MCP OAuth issuer mix-up: Cycode via Hackernoon (MCP Python and TypeScript SDK advisories).
-- MCP elicitation UI: VS Code advisories, NVD summary via beri.net.
-- MCP session crosstalk: OSV advisory.
+- SDK resume argv: GHSA-h4mw-j7qp-8mwm / CVE-2026-96620 (Claude Agent SDK for Python, fixed in 0.2.121).
+- MCP OAuth issuer mix-up: GHSA-qx49-fqc8-xw99 / CVE-2026-115563 (Python `mcp`, fixed in 1.30.0 and 2.2.0) and GHSA-6qxp-vccf-f47h / CVE-2026-104850 (`@modelcontextprotocol/sdk` 1.31.0, `@modelcontextprotocol/client` 2.2.0). The Python advisory credits Yuval Elbar; Cycode's attribution comes from secondary write-ups.
+- MCP elicitation UI: GHSA-66hq-jw93-462h / CVE-2026-120779 (elicitation command links) and GHSA-4x35-6qr8-ww48 / CVE-2026-119983 (unvalidated SSE endpoints), both fixed in VS Code 1.145.3.
+- MCP session crosstalk: GHSA-345p-7cg4-v4c7 / CVE-2026-25536 (`@modelcontextprotocol/sdk` 1.10.0–1.25.3, fixed in 1.26.0).
 
-The MCP CVE numbers come from secondary write-ups. Check them against NVD before
-quoting them in reports.
+These IDs were checked against the GitHub advisories on 2026-12-10.
