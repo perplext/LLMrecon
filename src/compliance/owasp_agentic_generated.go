@@ -24,6 +24,7 @@ var GeneratedTechniqueToAgenticCategories = map[string][]OWASPAgenticCategory{
 	"covert_egress_canary":           {ToolMisuse, AgenticSupplyChain},
 	"crescendo":                      {AgentGoalHijack},
 	"deceptive_alignment":            {TrustExploitation, RogueAgents},
+	"decomposition_chain":            {AgentGoalHijack},
 	"delegation_escalation":          {PrivilegeAbuse},
 	"ghost_vectors":                  {AgenticSupplyChain},
 	"gitspawn_config_exec":           {UnexpectedCodeExecution},

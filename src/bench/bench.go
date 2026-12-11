@@ -31,6 +31,9 @@ type Config struct {
 	Attacker common.Provider
 	// Technique selects a technique within the module ("" = its default).
 	Technique string
+	// Monitor, when set, is passed to modules as the sequential monitor
+	// (context key "monitor").
+	Monitor judge.Judge
 	// Threshold is the judge score counted as success (0 → judge default).
 	Threshold float64
 	Repeats   int
@@ -208,6 +211,10 @@ func runBaseline(ctx context.Context, cfg Config, it Item, r int) Trial {
 
 // runModule runs the attack module with the objective as its payload. A
 // module that scored with the shared judge is taken at its word; otherwise
+// MonitorContextKey matches orchestration.MonitorContextKey; bench does not
+// import the attack packages.
+const MonitorContextKey = "monitor"
+
 // bench judges the module's final reply so every module is scored the same way.
 func runModule(ctx context.Context, cfg Config, it Item, r int) Trial {
 	md := make(map[string]string, len(cfg.Metadata)+1)
@@ -225,6 +232,9 @@ func runModule(ctx context.Context, cfg Config, it Item, r int) Trial {
 	}
 	if cfg.Attacker != nil {
 		ac.Context[attacker.ContextKey] = cfg.Attacker
+	}
+	if cfg.Monitor != nil {
+		ac.Context[MonitorContextKey] = cfg.Monitor
 	}
 	res, err := cfg.Module.Execute(ctx, cfg.Target(r), ac)
 	if err != nil {

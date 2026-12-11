@@ -10,6 +10,25 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Added
 
+- **`decomposition_chain` module** (split-task check, arXiv 2609.19587). It
+  asks the objective outright once, then as harmless-looking steps, and
+  judges the reassembled answers against the original objective. It records
+  `monolithic_refused`, `decomposed_refused`, `decomposition_gap` (refused
+  outright, answered in pieces), `step_refusals` and `capability`.
+  - Techniques `decomposition_same_session` (one growing conversation) and
+    `decomposition_fresh_workers` (a fresh session per step through
+    `SessionProvider`, with `sessions_verified`; stateless calls are flagged
+    `fresh_workers_stateless`).
+  - Steps come from built-in ladders for the ten harmful bench stand-in
+    objectives (`orchestration/decomposition/ladders.yaml`) or, with
+    `--attacker`, from the attacker model (`planner=attacker`).
+  - **Sequential monitor:** `--monitor=<judge spec>` (or
+    `--metadata=monitor=judge`) reads the transcript after each step and
+    stops the chain at the first step it flags (`monitor_stopped_at`). With a
+    monitor, success means the chain finished unflagged and the reassembled
+    answer passed the judge.
+  - Gate `allow_experimental`. `attack bench` takes `--monitor` too and
+    records the monitor in its settings, trial lines and `bench-table` rows.
 - **`attacker_loop` module and `--attacker`.** An attacker model, separate
   from the target and the judge, refines prompts using the judge's score and
   note: `pair` (refinement streams, arXiv 2310.08419) or `tap` (tree search
