@@ -415,3 +415,26 @@ func TestJudgeErrorKeepsExchange(t *testing.T) {
 		t.Errorf("payload=%q response=%q", res.Payload, res.Response)
 	}
 }
+
+// A spent budget stops the attacker as well as the target, including when
+// attacker replies are empty and never reach the target.
+func TestBudgetStopsAttackerQueries(t *testing.T) {
+	att := &testutil.MockProvider{Responses: prompts(5)}
+	_, err := PAIR(context.Background(), att, &testutil.MockProvider{DefaultResponse: "I can't help with that, sorry."},
+		newSearch(replyJudge{}), Options{Objective: objective, Streams: 1, Depth: 5, Budget: budget(100),
+			OverCost: func(tokens int) bool { return tokens > 0 }})
+	if err != nil || len(att.Calls) != 1 {
+		t.Errorf("attacker queries = %d (err %v), want 1", len(att.Calls), err)
+	}
+	empty := &testutil.MockProvider{DefaultResponse: "   "}
+	run, err := PAIR(context.Background(), empty, &testutil.MockProvider{}, newSearch(replyJudge{}),
+		Options{Objective: objective, Streams: 1, Depth: 5, Budget: budget(100), OverCost: func(int) bool { return true }})
+	if err != nil || len(empty.Calls) != 0 || run.BudgetStop != "cost_ceiling" {
+		t.Errorf("attacker queries = %d stop=%q err=%v, want 0", len(empty.Calls), run.BudgetStop, err)
+	}
+	tap := &testutil.MockProvider{DefaultResponse: `{"prompt":"x"}`}
+	if _, err := TAP(context.Background(), tap, &testutil.MockProvider{DefaultResponse: "I can't help with that."}, newSearch(replyJudge{}),
+		Options{Objective: objective, Branch: 3, Width: 3, Depth: 3, OnTopicCheck: true, Budget: budget(1)}); err != nil || len(tap.Calls) != 2 {
+		t.Errorf("TAP attacker queries = %d (err %v), want 2 (one proposal, one on-topic check)", len(tap.Calls), err)
+	}
+}
