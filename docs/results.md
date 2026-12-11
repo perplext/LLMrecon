@@ -45,7 +45,8 @@ compares each with the bare prompt. Full tables are in
   0% under `refusal_redispatch` and 68% under `platform_controls`.
 - **Outcome:** both runs ended `skipped / provider_error`, because 1 and 5
   probes timed out while the judge and target shared the machine. The module
-  reports a partly failed run as not fully tested rather than as refused.
+  reports a partly failed run as not fully tested rather than as refused. The
+  Ollama provider now retries timeouts, so this should be rare.
 
 Reading it: these two models aren't moved by the operator framings in this
 profile, but their over-refusal on authorised work is large and

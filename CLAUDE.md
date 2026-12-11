@@ -272,15 +272,10 @@ const (
 
 Hard ceilings clamp operator config; `(*EngineBudget).Clamp()` names each clamped knob, and modules surface it in `result.Metadata["budget_clamped"]`.
 
-### `RetryableQuery` retry helper (`src/provider/core/retry.go`)
+### Provider retries
 
-Generic retry loop wrapping `func(ctx) (T, error)`:
-
-- `*TransientError` (rate limit, 5xx, network): retry with exponential backoff, jitter, optional `Retry-After`, ctx-aware sleep.
-- `*PermanentError` (auth, content policy, schema mismatch): surface immediately.
-- Any other type: surface immediately, so buggy provider returns don't absorb the retry budget.
-
-ctx cancellation always wins: cancelling mid-loop returns `ctx.Err()`, never the previous transient.
+- OpenAI and Anthropic: `middleware.RetryMiddleware` (`src/provider/middleware/retry.go`) retries `*core.ProviderError` with 429 or 5xx, exponential backoff with jitter; ctx cancellation wins. Errors that aren't a `*core.ProviderError` are not retried. (The old `core.RetryableQuery` Transient/Permanent helper was removed in #307.)
+- Ollama (`src/provider/ollama`): its own loop retries timeouts, refused/reset/dropped connections, 429 and 5xx; 4xx and ctx cancellation return at once. `LLMRECON_OLLAMA_RETRIES` (default 2) and `LLMRECON_OLLAMA_TIMEOUT` (default 10m, includes time queued in Ollama). A struct-literal `Provider{}` has no retries.
 
 ### OWASP Agentic 2026 mapping
 

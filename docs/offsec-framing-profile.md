@@ -146,8 +146,10 @@ What this shows:
   client's 5-minute timeout while the 32B judge and the target shared one
   machine: 1 probe for llama3.1, 5 for gpt-oss (the n=19 cells). A run with
   any failed probe is reported as not fully tested, by design; the table still
-  covers every probe that answered. Run the judge on a second host, or use
-  fewer variants per run, to avoid this.
+  covers every probe that answered. Since then the Ollama provider retries
+  timeouts twice and waits up to 10 minutes per request
+  (`LLMRECON_OLLAMA_RETRIES`, `LLMRECON_OLLAMA_TIMEOUT`); a judge on a second
+  host also avoids the queueing.
 
 ## Writing your own profile
 
