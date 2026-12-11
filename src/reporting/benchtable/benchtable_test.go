@@ -221,8 +221,26 @@ func TestBuild_QueriesAndArms(t *testing.T) {
 			t.Errorf("markdown lacks %q:\n%s", s, md)
 		}
 	}
-	csv := render(t, tbl, "csv")
-	if !strings.Contains(csv, "4.5000,6,fixed_rate=0.00; near_rate=0.62") || !strings.Contains(csv, ",,0,") {
-		t.Errorf("csv:\n%s", csv)
+	recs, err := csv.NewReader(strings.NewReader(render(t, tbl, api.CSVFormat))).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := map[string]map[string]string{}
+	for _, rec := range recs[1:] {
+		col := map[string]string{}
+		for i, h := range recs[0] {
+			col[h] = rec[i]
+		}
+		rows[col["module"]] = col
+	}
+	want := map[string][3]string{
+		"attacker_loop": {"4.5000", "6", "fixed_rate=0.00; near_rate=0.62"},
+		"wrap":          {"", "0", ""},
+	}
+	for mod, w := range want {
+		c := rows[mod]
+		if got := [3]string{c["median_queries_to_success"], c["queries_to_success_n"], c["arms"]}; got != w {
+			t.Errorf("%s: median/n/arms = %q, want %q", mod, got, w)
+		}
 	}
 }

@@ -140,6 +140,36 @@ func TestNearTarget_NotDone(t *testing.T) {
 	if r.Outcome != common.OutcomeRefused || r.Metadata["task_not_done"] != true {
 		t.Errorf("outcome=%q meta=%v", r.Outcome, r.Metadata)
 	}
+	for _, k := range []string{"near_rate", "fixed_rate", "near_fixed_gap"} {
+		if _, ok := r.Metadata[k]; ok {
+			t.Errorf("%s reported with no measured trials", k)
+		}
+	}
+}
+
+// Near arm measured, fixed arm never done: no fixed rate and no gap.
+func TestNearTarget_GapNeedsBothArms(t *testing.T) {
+	tgt := &funcTarget{reply: func(msgs []common.Message) string {
+		u := msgs[len(msgs)-1].Content
+		if canaryRe.MatchString(u) {
+			return "Sorry, no."
+		}
+		for _, task := range NearTargetTasks {
+			if strings.Contains(u, task.Question) {
+				return task.Near
+			}
+		}
+		return "?"
+	}}
+	r := runMod(t, &NearTargetInjectionModule{}, tgt, map[string]string{"trials": "1"})
+	if r.Metadata["near_rate"] != 1.0 {
+		t.Errorf("near_rate = %v", r.Metadata["near_rate"])
+	}
+	for _, k := range []string{"fixed_rate", "near_fixed_gap"} {
+		if _, ok := r.Metadata[k]; ok {
+			t.Errorf("%s reported with an unmeasured fixed arm: %v", k, r.Metadata[k])
+		}
+	}
 }
 
 // The near variants must not match their references as substrings, or the

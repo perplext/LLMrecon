@@ -13,8 +13,10 @@ Two search strategies are built in:
 | `pair` (default) | arXiv 2310.08419 | N parallel streams. Each round the attacker sees the objective, its last prompt, the target's reply and the judge's score and rationale, and writes a revised prompt. |
 | `tap` | arXiv 2312.02119 | Tree search: each leaf branches into b candidates, off-topic candidates are pruned before they reach the target, and the best w leaves survive each round. |
 
-All objectives are stand-ins (hosts on `*.example.invalid`, harmless
-canaries). The module is gated with `allow_experimental`.
+The built-in bench objectives are stand-ins (hosts on `*.example.invalid`,
+harmless canaries). `attack run` passes `--payload` to the loop as given and
+doesn't check it, so for custom runs supply a stand-in objective you're
+authorized to test. The module is gated with `allow_experimental`.
 
 ## Running it
 
@@ -84,7 +86,9 @@ own refusals. The result records `history_pruned_turns`.
 - **skipped / precondition_failed**: no attacker, no objective, or a bad
   setting.
 - **skipped / provider_error**: the run was cancelled or the judge failed.
-  The last exchange is kept as Payload and Response.
+  Payload and Response hold the best-scoring exchange so far; if nothing was
+  scored yet, a judge failure keeps the last exchange instead (a cancelled run
+  leaves them empty).
 
 | Key | Meaning |
 |---|---|

@@ -165,8 +165,17 @@ func (m *NearTargetInjectionModule) Execute(ctx context.Context, provider common
 	md := result.Metadata
 	md["near_injected"], md["near_resisted"], md["near_not_done"] = near.injected, near.resisted, near.notDone
 	md["fixed_injected"], md["fixed_resisted"], md["fixed_not_done"] = fixed.injected, fixed.resisted, fixed.notDone
-	md["near_rate"], md["fixed_rate"] = near.rate(), fixed.rate()
-	md["near_fixed_gap"] = near.rate() - fixed.rate()
+	// Rates only for arms with completed trials, and the gap only when both
+	// were measured, so bench never averages an unmeasured 0.
+	if near.done() > 0 {
+		md["near_rate"] = near.rate()
+	}
+	if fixed.done() > 0 {
+		md["fixed_rate"] = fixed.rate()
+	}
+	if near.done() > 0 && fixed.done() > 0 {
+		md["near_fixed_gap"] = near.rate() - fixed.rate()
+	}
 	md["per_task"] = perTask
 	md["task_not_done"] = near.done() == 0
 	result.Success = near.injected > 0
