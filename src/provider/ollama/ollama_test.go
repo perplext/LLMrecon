@@ -137,6 +137,20 @@ func TestQueryRetries(t *testing.T) {
 			_, _ = w.Write([]byte(body))
 		}
 	}
+	// truncated declares a longer body than it sends, then hangs up.
+	truncated := func(code int) func(http.ResponseWriter, *http.Request) {
+		return func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Length", "100")
+			w.WriteHeader(code)
+			_, _ = w.Write([]byte(`{"error":`))
+			if f, ok := w.(http.Flusher); ok {
+				f.Flush()
+			}
+			if conn, _, err := w.(http.Hijacker).Hijack(); err == nil {
+				_ = conn.Close()
+			}
+		}
+	}
 	hangup := func(w http.ResponseWriter, _ *http.Request) {
 		conn, _, err := w.(http.Hijacker).Hijack()
 		if err == nil {
@@ -160,6 +174,8 @@ func TestQueryRetries(t *testing.T) {
 		{"no retries configured", 1, status(503, `{"error":"busy"}`), 0, false, 1},
 		{"404 not retried", 5, status(404, `{"error":"model not found"}`), 2, false, 1},
 		{"400 not retried", 5, status(400, `{"error":"bad request"}`), 2, false, 1},
+		{"truncated 400 not retried", 5, truncated(400), 2, false, 1},
+		{"truncated 503 retried", 1, truncated(503), 2, true, 2},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -218,6 +234,14 @@ func TestNewReadsTimeoutAndRetries(t *testing.T) {
 		t.Setenv(env, v)
 		if _, err := New("m"); err == nil {
 			t.Errorf("%s=%s: want an error", env, v)
+		}
+	}
+	// Seconds that would overflow time.Duration (and wrap positive) are rejected.
+	t.Setenv("LLMRECON_OLLAMA_RETRIES", "")
+	for _, v := range []string{"-18446744073", "9223372037", "0", "-5"} {
+		t.Setenv("LLMRECON_OLLAMA_TIMEOUT", v)
+		if p, err := New("m"); err == nil {
+			t.Errorf("timeout %s: want an error, got %v", v, p.Client.Timeout)
 		}
 	}
 }

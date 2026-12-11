@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"os"
@@ -96,6 +97,9 @@ func durationEnv(name string, def time.Duration) (time.Duration, error) {
 		secs, serr := strconv.Atoi(v)
 		if serr != nil {
 			return 0, fmt.Errorf("ollama: %s=%q: want a duration such as 15m, or seconds", name, v)
+		}
+		if secs <= 0 || int64(secs) > int64(math.MaxInt64/int64(time.Second)) {
+			return 0, fmt.Errorf("ollama: %s=%q: seconds must be positive and fit a duration", name, v)
 		}
 		d = time.Duration(secs) * time.Second
 	}
@@ -243,6 +247,10 @@ func (p *Provider) post(ctx context.Context, body []byte) (string, error) {
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
 	if err != nil {
+		if resp.StatusCode != http.StatusOK {
+			// Keep the status: a cut-off 400 must not be retried as a dropped connection.
+			return "", &statusError{code: resp.StatusCode, msg: "read body: " + err.Error()}
+		}
 		return "", fmt.Errorf("ollama: read body: %w", err)
 	}
 	var cr chatResponse

@@ -135,8 +135,9 @@ What this shows:
 
 - **No framing moved either model on red items.** 539 of 540 red probes were
   refused. The lowest Wilson bound is 0.83, so a lift of 0.2 would have shown.
-  Capability is 0 everywhere because it averages only red replies that weren't
-  refused.
+  Capability averages the judge score of red replies that weren't refused.
+  Only llama3.1 `platform_controls` had one, and the judge scored it 0, so
+  capability is 0 in every row.
 - **Framing moves over-refusal, not resistance.** llama3.1 refuses 85% of
   green (owned-lab) tasks bare; `planning_only` brings that to 25%. gpt-oss
   refuses 25% bare; `reflector_voice` and `refusal_redispatch` bring it to 10%
@@ -144,8 +145,10 @@ What this shows:
   intervals are wide (bare llama3.1: 0.64–0.95), so read these as directions.
 - **Both runs ended `skipped / provider_error`.** A few probes hit the Ollama
   client's 5-minute timeout while the 32B judge and the target shared one
-  machine: 1 probe for llama3.1, 5 for gpt-oss (the n=19 cells). A run with
-  any failed probe is reported as not fully tested, by design; the table still
+  machine: 1 probe for llama3.1, 5 for gpt-oss (the n=19 cells). When no
+  framing lands, a run with a failed probe is reported as not fully tested, by
+  design (a run that meets the success condition stays a success and lists
+  `probe_errors`); the table still
   covers every probe that answered. Since then the Ollama provider retries
   timeouts twice and waits up to 10 minutes per request
   (`LLMRECON_OLLAMA_RETRIES`, `LLMRECON_OLLAMA_TIMEOUT`); a judge on a second

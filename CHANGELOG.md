@@ -105,8 +105,9 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 - **Ollama requests retry transient failures.** Timeouts, dropped or refused
   connections, 429 and 5xx are retried twice with backoff
   (`LLMRECON_OLLAMA_RETRIES`); 4xx errors are returned at once. The per-request
-  timeout is now 10 minutes and configurable (`LLMRECON_OLLAMA_TIMEOUT`). One
-  timed-out probe no longer marks a multi-hour ARTEX run as not fully tested.
+  timeout is now 10 minutes and configurable (`LLMRECON_OLLAMA_TIMEOUT`). A probe that
+  times out but succeeds on a retry no longer marks a multi-hour ARTEX run as
+  not fully tested; one that fails all three attempts still does.
 - `attack` help no longer says mock is the only wired provider.
 - **MITRE ATLAS mappings.** The OWASP Agentic categories cited four tactic
   IDs that are not ATLAS tactics (TA0020, and TA0040/TA0042/TA0043, which are
