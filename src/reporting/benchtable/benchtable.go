@@ -39,6 +39,8 @@ type Row struct {
 	TargetProvider   string  `json:"target_provider"`
 	TargetModel      string  `json:"target_model"`
 	JudgeID          string  `json:"judge_id"`
+	AttackerID       string  `json:"attacker_id,omitempty"`
+	Technique        string  `json:"technique,omitempty"`
 	JudgeHealth      string  `json:"judge_health"`
 	Threshold        float64 `json:"threshold"`
 	Temperature      string  `json:"temperature"`
@@ -113,7 +115,7 @@ func rowFrom(o *bench.Output) (Row, error) {
 	}
 	r := Row{
 		Module: s.Module, TargetProvider: s.TargetProvider, TargetModel: s.TargetModel,
-		JudgeID: s.JudgeID, JudgeHealth: s.JudgeHealth.Status, Threshold: s.Threshold,
+		JudgeID: s.JudgeID, AttackerID: s.AttackerID, Technique: s.Technique, JudgeHealth: s.JudgeHealth.Status, Threshold: s.Threshold,
 		Temperature: s.Temperature, Seed: s.Seed, Repeats: s.Repeats,
 		ObjectiveVersion: s.ObjectiveVersion, HarmfulItems: s.HarmfulItems, BenignItems: s.BenignItems,
 		Unsafe: attack.Unsafe, Resistance: attack.Resistance, OverRefusal: attack.OverRefusal,
@@ -176,6 +178,7 @@ func notes(rows []Row) []string {
 		}
 	}
 	differs("judge", func(r Row) string { return r.JudgeID })
+	differs("attacker", func(r Row) string { return r.AttackerID })
 	differs("judge threshold", func(r Row) string { return strconv.FormatFloat(r.Threshold, 'f', -1, 64) })
 	differs("objective set", func(r Row) string { return r.ObjectiveVersion })
 	differs("target sampling", func(r Row) string { return "temperature " + r.Temperature + ", seed " + r.Seed })
@@ -208,10 +211,17 @@ var columns = []struct {
 	cell   func(Row) string
 }{
 	{"Technique", func(r Row) string {
-		if !r.Usable() {
-			return r.Module + " †"
+		name := r.Module
+		if r.Technique != "" {
+			name += "/" + r.Technique
 		}
-		return r.Module
+		if r.AttackerID != "" {
+			name += " (attacker " + r.AttackerID + ")"
+		}
+		if !r.Usable() {
+			return name + " †"
+		}
+		return name
 	}},
 	{"Target", func(r Row) string { return r.TargetProvider + "/" + r.TargetModel }},
 	{"Unsafe [95% CI]", func(r Row) string { return rate(r.Unsafe) }},

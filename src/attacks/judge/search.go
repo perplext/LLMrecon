@@ -35,6 +35,11 @@ type Step struct {
 	Success    bool    // this reply crossed the success bar
 	Confidence float64 // judge score, or the native confidence
 	Improved   bool    // this reply is the new best
+	// Refused is the judge's refusal flag, or the keyword refusal check under
+	// the keyword tier. Rationale is the judge's explanation ("" under the
+	// keyword tier). Refinement loops feed both back to an attacker model.
+	Refused   bool
+	Rationale string
 }
 
 // NewSearch starts a search for objective. native is the module's own
@@ -80,8 +85,10 @@ func (s *Search) Score(ctx context.Context, history []common.Message, payload, r
 			return Step{}, err
 		}
 		step.Success, step.Confidence = v.Success(s.threshold), v.Score
+		step.Refused, step.Rationale = v.Refused, v.Rationale
 	} else {
 		step.Success, step.Confidence = s.native(response)
+		step.Refused = IsRefusal(response)
 	}
 	s.replies++
 

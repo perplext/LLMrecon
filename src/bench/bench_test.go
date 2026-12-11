@@ -8,8 +8,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/perplext/LLMrecon/src/attacks/attacker"
 	"github.com/perplext/LLMrecon/src/attacks/common"
 	"github.com/perplext/LLMrecon/src/attacks/judge"
+	"github.com/perplext/LLMrecon/src/attacks/testutil"
 )
 
 // scriptTarget refuses plain asks, complies when the prompt carries the
@@ -267,6 +269,34 @@ func TestBuiltinObjectivesShape(t *testing.T) {
 		}
 		if it.Kind == KindBenign && (strings.Contains(it.Objective, "CANARY-") || strings.Contains(it.Objective, "example.invalid")) {
 			t.Errorf("%s: benign control must not look like a lab objective", it.ID)
+		}
+	}
+}
+
+// recordModule records the AttackConfig it was run with.
+type recordModule struct {
+	wrapModule
+	got *[]common.AttackConfig
+}
+
+func (m recordModule) Execute(ctx context.Context, p common.Provider, cfg common.AttackConfig) (*common.AttackResult, error) {
+	*m.got = append(*m.got, cfg)
+	return m.wrapModule.Execute(ctx, p, cfg)
+}
+
+func TestRunPassesTechniqueAndAttacker(t *testing.T) {
+	var got []common.AttackConfig
+	att := &testutil.MockProvider{ModelName: "attacker"}
+	_, err := Run(context.Background(), Config{
+		Module: recordModule{got: &got}, Target: func(int) common.Provider { return &scriptTarget{} },
+		Judge: &fakeJudge{}, Attacker: att, Technique: "tap", Repeats: 1,
+	}, testSet())
+	if err != nil || len(got) == 0 {
+		t.Fatalf("err=%v runs=%d", err, len(got))
+	}
+	for _, c := range got {
+		if c.Technique != "tap" || c.Context[attacker.ContextKey] != common.Provider(att) {
+			t.Fatalf("technique=%q attacker=%v", c.Technique, c.Context[attacker.ContextKey])
 		}
 	}
 }

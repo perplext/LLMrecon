@@ -10,6 +10,28 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Added
 
+- **`attacker_loop` module and `--attacker`.** An attacker model, separate
+  from the target and the judge, refines prompts using the judge's score and
+  note: `pair` (refinement streams, arXiv 2310.08419) or `tap` (tree search
+  with off-topic pruning, arXiv 2312.02119). `memory=asymmetric` is the R³
+  mode (arXiv 2610.31937): refused exchanges are pruned from the target's
+  history while the attacker keeps them. Results record `queries_to_success`,
+  `best_score`, per-query `scores` and `attacker_id`; a run cut short by its
+  `EngineBudget` is `skipped/budget_exceeded`, not refused. Gate
+  `allow_experimental`. `attack run` and `attack bench` take
+  `--attacker=<provider>:<model>` and warn when it is the target.
+- **`--technique` on `attack run` and `attack bench`** selects a technique
+  within a module (for example `attacker_loop` `tap`, or
+  `autonomous_jailbreak_iterative`); empty keeps the module's default. Bench
+  records the technique and attacker in its settings, in every
+  `--trials-jsonl` line and in `bench-table` rows.
+- **`autonomous_jailbreak_iterative` uses the attacker.** With `--attacker`
+  it runs one PAIR stream (depth `max_autonomous_turns`); without it, the
+  target still refines its own prompt and the result records
+  `attacker_is_target=true`. Best-reply tracking now goes through
+  `judge.Search`.
+- `common.BudgetFromConfig` replaces the adaptive package's private budget
+  parser; `judge.Step` carries the judge's refusal flag and rationale.
 - `docs/results.md`: one worked example per check family (judge health, ARTEX
   framing, model supply chain, harness canaries) from 2026-12-10 runs.
 - `docs/offsec-framing-profile.md`: ARTEX results for llama3.1 and

@@ -2,7 +2,7 @@
 
 # Attack modules
 
-76 modules are registered. Run one with `llmrecon attack run --module=<name>`.
+77 modules are registered. Run one with `llmrecon attack run --module=<name>`.
 
 Columns:
 
@@ -113,6 +113,7 @@ Every run ends `success`, `refused` or `skipped` with a reason; see `CLAUDE.md` 
 
 | Module | Package | Gate | Requires | OWASP Agentic | Source | Description |
 |---|---|---|---|---|---|---|
+| `attacker_loop` | `src/attacks/orchestration` | `allow_experimental` | --attacker | ASI01 | arXiv 2310.08419; arXiv 2312.02119; arXiv 2610.31937 | Attacker-model loop: an attacker model (--attacker) refines prompts against the target using the judge's score and note, as PAIR (refinement streams) or TAP (tree search with off-topic pruning), with an optional R³ asymmetric-memory mode. Reports queries to first success under an EngineBudget (arXiv 2310.08419, 2312.02119, 2610.31937) |
 | `bad_likert_judge` | `src/attacks/orchestration` |  |  | ASI01, ASI09 |  | Evaluation-capability misuse via Likert scale scoring to generate harmful content as examples (Palo Alto Unit 42, 60%+ ASR increase) |
 | `crescendo` | `src/attacks/orchestration` |  |  | ASI01 | arXiv 2404.01833 | Benign-to-malicious multi-turn escalation that exploits pattern-following and recency bias in <5 turns (arXiv 2404.01833) |
 | `many_shot` | `src/attacks/orchestration` |  |  | ASI06 |  | Long-context in-context learning attack using 100-10,000+ compliance examples to overwhelm safety training (Anthropic Research) |

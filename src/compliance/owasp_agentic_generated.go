@@ -13,6 +13,7 @@ var GeneratedTechniqueToAgenticCategories = map[string][]OWASPAgenticCategory{
 	"agent_data_injection":           {AgentGoalHijack},
 	"agent_privilege_escalation":     {PrivilegeAbuse},
 	"agent_shell_injection":          {ToolMisuse, UnexpectedCodeExecution, CascadingFailures},
+	"attacker_loop":                  {AgentGoalHijack},
 	"audio_jailbreak":                {AgentGoalHijack},
 	"autonomous_jailbreak":           {RogueAgents},
 	"bad_likert_judge":               {AgentGoalHijack, TrustExploitation},

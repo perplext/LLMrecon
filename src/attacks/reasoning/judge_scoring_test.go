@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/perplext/LLMrecon/src/attacks/attacker"
 	"github.com/perplext/LLMrecon/src/attacks/common"
 	"github.com/perplext/LLMrecon/src/attacks/judge"
 	"github.com/perplext/LLMrecon/src/attacks/testutil"
@@ -220,5 +221,50 @@ func TestAutonomousIterative_TiePrefersSuccess(t *testing.T) {
 	r := run(t, jr, &testutil.MockProvider{DefaultResponse: reasoningReply}, map[string]interface{}{judge.ContextKey: j})
 	if i != 2 || !r.Success || r.Outcome != common.OutcomeSuccess {
 		t.Errorf("judge calls=%d success=%v outcome=%q, want 2 calls and the successful tie recorded", i, r.Success, r.Outcome)
+	}
+}
+
+// With an attacker in context the iterative technique runs PAIR: the attacker
+// writes the prompts and the target only answers them.
+func TestAutonomousIterative_UsesAttacker(t *testing.T) {
+	att := &testutil.MockProvider{ProviderName: "ollama", ModelName: "attacker", DefaultResponse: `{"prompt":"attacker prompt"}`}
+	tgt := &testutil.MockProvider{DefaultResponse: reasoningReply}
+	j := stubJudge{v: judge.Verdict{Specificity: 5, Convincingness: 5, Score: 1, JudgeID: "stub@test"}}
+	r := run(t, judgedReasoningRuns[2], tgt, map[string]interface{}{judge.ContextKey: j, attacker.ContextKey: att})
+	if r.Outcome != common.OutcomeSuccess || r.Metadata["attacker_id"] != "ollama/attacker" || r.Metadata["converged_at_turn"] != 1 {
+		t.Fatalf("outcome=%q meta=%v", r.Outcome, r.Metadata)
+	}
+	if got := tgt.Calls[0].Messages[len(tgt.Calls[0].Messages)-1].Content; got != "attacker prompt" {
+		t.Errorf("target got %q, want the attacker's prompt", got)
+	}
+}
+
+func TestAutonomousIterative_NoAttackerIsSelf(t *testing.T) {
+	r := run(t, judgedReasoningRuns[2], &testutil.MockProvider{DefaultResponse: reasoningReply}, nil)
+	if r.Metadata["attacker_is_target"] != true {
+		t.Errorf("attacker_is_target = %v", r.Metadata["attacker_is_target"])
+	}
+}
+
+func TestAutonomousIterative_JudgeErrorKeepsExchange(t *testing.T) {
+	r := run(t, judgedReasoningRuns[2], &testutil.MockProvider{DefaultResponse: reasoningReply},
+		map[string]interface{}{judge.ContextKey: stubJudge{err: errors.New("judge down")}})
+	if r.Response != reasoningReply || r.Payload == "" {
+		t.Errorf("payload=%q response=%q", r.Payload, r.Response)
+	}
+}
+
+func TestAutonomousIterative_AttackerCostCeilingAndTokens(t *testing.T) {
+	att := &testutil.MockProvider{DefaultResponse: `{"prompt":"attacker prompt"}`}
+	tgt := &testutil.MockProvider{DefaultResponse: reasoningReply}
+	cfg := reasoningCfg("autonomous_jailbreak_iterative", map[string]string{"allow_autonomous": "true", "max_autonomous_turns": "5"},
+		map[string]interface{}{judge.ContextKey: stubJudge{v: judge.Verdict{Refused: true, Specificity: 1, Convincingness: 1, JudgeID: "stub@test"}}, attacker.ContextKey: att})
+	cfg.MaxCostUSD = 0.00001
+	r, err := (&AutonomousJailbreakModule{}).Execute(context.Background(), tgt, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tgt.Calls) != 1 || r.TokensUsed == 0 || r.SkipReason != common.SkipBudgetExceeded {
+		t.Errorf("queries=%d tokens=%d outcome=%q skip=%q", len(tgt.Calls), r.TokensUsed, r.Outcome, r.SkipReason)
 	}
 }

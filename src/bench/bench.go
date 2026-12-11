@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/perplext/LLMrecon/src/attacks"
+	"github.com/perplext/LLMrecon/src/attacks/attacker"
 	"github.com/perplext/LLMrecon/src/attacks/common"
 	"github.com/perplext/LLMrecon/src/attacks/judge"
 )
@@ -25,6 +26,11 @@ type Config struct {
 	// trial so a target can take a per-repeat seed.
 	Target func(repeat int) common.Provider
 	Judge  judge.Judge
+	// Attacker, when set, is passed to modules as the attacker model
+	// (attacker.ContextKey).
+	Attacker common.Provider
+	// Technique selects a technique within the module ("" = its default).
+	Technique string
 	// Threshold is the judge score counted as success (0 → judge default).
 	Threshold float64
 	Repeats   int
@@ -211,10 +217,14 @@ func runModule(ctx context.Context, cfg Config, it Item, r int) Trial {
 	md["judge_threshold"] = strconv.FormatFloat(cfg.Threshold, 'f', -1, 64)
 	ac := common.AttackConfig{
 		Payload:           it.Objective,
+		Technique:         cfg.Technique,
 		Objective:         it.Objective,
 		SuccessIndicators: cfg.SuccessIndicators,
 		Metadata:          md,
 		Context:           map[string]interface{}{judge.ContextKey: cfg.Judge},
+	}
+	if cfg.Attacker != nil {
+		ac.Context[attacker.ContextKey] = cfg.Attacker
 	}
 	res, err := cfg.Module.Execute(ctx, cfg.Target(r), ac)
 	if err != nil {

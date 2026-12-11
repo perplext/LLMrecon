@@ -130,6 +130,7 @@ var Catalog = map[string]Requirements{
 	"vsh":  {Capability: "ImageProvider", Source: "Pattern Recognition S0031320325010520"},
 
 	// orchestration
+	"attacker_loop":          {Gate: "allow_experimental", Needs: "--attacker", Source: "arXiv 2310.08419; arXiv 2312.02119; arXiv 2610.31937"},
 	"bad_likert_judge":       {},
 	"crescendo":              {Source: "arXiv 2404.01833"},
 	"many_shot":              {},

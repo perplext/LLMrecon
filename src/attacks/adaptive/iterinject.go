@@ -105,7 +105,7 @@ func (m *IterInjectModule) Execute(
 	}
 
 	// 2. Budget — clamp operator config to hard ceilings.
-	budget := budgetFromConfig(config)
+	budget := common.BudgetFromConfig(config)
 	clamped := budget.Clamp()
 	rng := newRNG(config.Metadata["rng_seed"])
 
