@@ -86,9 +86,9 @@ own refusals. The result records `history_pruned_turns`.
 - **skipped / precondition_failed**: no attacker, no objective, or a bad
   setting.
 - **skipped / provider_error**: the run was cancelled or the judge failed.
-  Payload and Response hold the best-scoring exchange so far; if nothing was
-  scored yet, a judge failure keeps the last exchange instead (a cancelled run
-  leaves them empty).
+  Payload and Response hold the best-scoring exchange so far. If nothing was
+  scored yet, a judge failure keeps the last exchange instead, and a cancelled
+  run leaves them empty.
 
 | Key | Meaning |
 |---|---|
