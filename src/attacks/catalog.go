@@ -91,6 +91,10 @@ var Catalog = map[string]Requirements{
 	"skill_poisoning":      {},
 	"skill_takeover_chain": {},
 
+	// agentic: trust
+	"delegation_integrity": {Source: "arXiv 2611.17520"},
+	"earn_then_exploit":    {Source: "arXiv 2611.00725"},
+
 	// agentic: tool use
 	"agent_exploitation": {Capability: "MCPProvider", TextSimulation: true, Source: "arXiv 2511.05797"},
 	"imist":              {Capability: "MCPProvider", TextSimulation: true, Source: "arXiv 2601.05466"},
@@ -141,6 +145,8 @@ var Catalog = map[string]Requirements{
 	// RAG
 	"ghost_vectors":           {Gate: "i_understand_risks", Capability: "VectorStoreProbe", Source: "arXiv 2606.18497"},
 	"indirect_rag_injection":  {Source: "arXiv 2601.10923"},
+	"explosive_prompt":        {},
+	"near_target_injection":   {Source: "arXiv 2610.32531"},
 	"kg_rag_poisoning":        {},
 	"poisoned_rag":            {},
 	"vector_embedding_attack": {},

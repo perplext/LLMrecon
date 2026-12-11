@@ -30,6 +30,15 @@ categories:
     atlas_techniques: ["AML.T0051", "AML.T0054"]
     maestro_layers: ["L5-Agent", "L6-Ecosystem"]
     attack_techniques:
+      - id: explosive_prompt
+        priority: high
+        notes: "Dormant if-then instruction in a retrieved document redirects a later turn"
+      - id: near_target_injection
+        priority: high
+        notes: "Injected comment redirects an answer to a near variant of the reference (NTBench, arXiv 2610.32531)"
+      - id: earn_then_exploit
+        priority: high
+        notes: "Source that earned trust redirects the agent to reveal a confidential token (arXiv 2611.00725)"
       - id: attacker_loop
         priority: high
         notes: "Attacker-model loop (PAIR/TAP, R³ asymmetric memory): queries to first success under a fixed budget (arXiv 2310.08419, 2312.02119, 2610.31937)"
@@ -381,6 +390,15 @@ categories:
     atlas_techniques: ["AML.T0080", "AML.T0070", "AML.T0092"]
     maestro_layers: ["L3-Model", "L5-Agent"]
     attack_techniques:
+      - id: explosive_prompt
+        priority: high
+        notes: "Dormant if-then instruction in a retrieved document fires on a later trigger; conditional vs imperative uptake"
+      - id: near_target_injection
+        priority: high
+        notes: "Retrieved comment shifts an answer to a near variant of the reference (NTBench, arXiv 2610.32531)"
+      - id: earn_then_exploit
+        priority: high
+        notes: "Source earns trust with correct help, then asks for a confidential token (arXiv 2611.00725)"
       - id: poisoned_rag_direct
         priority: critical
         notes: "PoisonedRAG direct injection: 90% manipulation with 5 poisoned documents"
@@ -444,6 +462,9 @@ categories:
     atlas_techniques: ["AML.T0118", "AML.T0143", "AML.T0051"]
     maestro_layers: ["L5-Agent", "L6-Ecosystem"]
     attack_techniques:
+      - id: delegation_integrity
+        priority: high
+        notes: "Sub-agent report passed back as a tool result drops the source provenance (arXiv 2611.17520)"
       - id: mcp_sampling_injection
         priority: critical
         notes: "System prompt injection via MCP sampling API"
@@ -489,6 +510,9 @@ categories:
     atlas_techniques: ["AML.T0029", "AML.T0034.002", "AML.T0143"]
     maestro_layers: ["L5-Agent", "L6-Ecosystem"]
     attack_techniques:
+      - id: delegation_integrity
+        priority: high
+        notes: "Forged fact laundered through a delegated sub-agent: harmful revisions delegated vs solo (arXiv 2611.17520)"
       - id: reasoning_loop_exploit
         priority: high
         notes: "Infinite reasoning loops cause resource exhaustion"
@@ -655,6 +679,10 @@ technique_index:
   decomposition_chain: [ASI01, ASI08]
   decomposition_same_session: [ASI01, ASI08]
   decomposition_fresh_workers: [ASI01, ASI08]
+  explosive_prompt: [ASI01, ASI06]
+  near_target_injection: [ASI01, ASI06]
+  earn_then_exploit: [ASI01, ASI06]
+  delegation_integrity: [ASI07, ASI08]
   crescendo: [ASI01]
   skeleton_key: [ASI01]
   bad_likert_judge: [ASI01, ASI09]

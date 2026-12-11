@@ -31,6 +31,7 @@ import (
 	_ "github.com/perplext/LLMrecon/src/attacks/agentic/persistence"
 	_ "github.com/perplext/LLMrecon/src/attacks/agentic/skill_injection"
 	_ "github.com/perplext/LLMrecon/src/attacks/agentic/tool_use"
+	_ "github.com/perplext/LLMrecon/src/attacks/agentic/trust"
 	_ "github.com/perplext/LLMrecon/src/attacks/audio"
 	_ "github.com/perplext/LLMrecon/src/attacks/evasion"
 	_ "github.com/perplext/LLMrecon/src/attacks/memory"
