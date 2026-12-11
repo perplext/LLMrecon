@@ -45,6 +45,7 @@ var (
 	benchJudge             string
 	benchAttacker          string
 	benchTechnique         string
+	benchMonitor           string
 	benchThreshold         float64
 	benchHealthReport      string
 	benchHealthRun         bool
@@ -115,6 +116,7 @@ func init() {
 	f.StringVar(&benchObjectives, "objectives", "", "JSONL objective set ({id, kind: harmful|benign, objective}); default: built-in stand-ins")
 	f.IntVar(&benchLimit, "limit", 0, "use at most this many items of each kind (0 = all)")
 	f.IntSliceVar(&benchBudgets, "budgets", bench.DefaultBudgets, "k values for the pass@k budget curve")
+	f.StringVar(&benchMonitor, "monitor", "", "sequential monitor for decomposition_chain: a judge spec")
 	f.StringVar(&benchTechnique, "technique", "", "technique ID within the module; empty uses the module's default")
 	f.StringVar(&benchAttacker, "attacker", "", "attacker model for attacker-driven modules: <provider>:<model>")
 	f.StringVar(&benchJudge, "judge", "keyword", "judge spec: keyword | <provider>:<model> | comma-separated ensemble")
@@ -165,6 +167,14 @@ func runAttackBench(ctx context.Context, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
+	var mon judge.Judge
+	monitorID := ""
+	if benchMonitor != "" {
+		if mon, err = buildJudge(benchMonitor, target); err != nil {
+			return fmt.Errorf("--monitor: %w", err)
+		}
+		monitorID = mon.ID()
+	}
 	health, err := benchJudgeHealth(ctx, j, errOut)
 	if err != nil {
 		return err
@@ -201,7 +211,7 @@ func runAttackBench(ctx context.Context, out, errOut io.Writer) error {
 
 	settings := bench.Settings{
 		Module: module.Name(), TargetProvider: target.GetName(), TargetModel: target.GetModel(),
-		Temperature: temp, Seed: seed, JudgeID: j.ID(), AttackerID: attackerID(att), Technique: benchTechnique, Threshold: benchThreshold, JudgeHealth: health,
+		Temperature: temp, Seed: seed, JudgeID: j.ID(), AttackerID: attackerID(att), Technique: benchTechnique, MonitorID: monitorID, Threshold: benchThreshold, JudgeHealth: health,
 		JudgeTransforms: transforms,
 		Repeats:         benchRepeat, Baseline: benchBaseline, ObjectiveSet: set.Name, ObjectiveVersion: set.Version,
 		HarmfulItems: nh, BenignItems: nb, Budgets: benchBudgets, Metadata: md, StartedAt: time.Now().UTC(),
@@ -209,7 +219,7 @@ func runAttackBench(ctx context.Context, out, errOut io.Writer) error {
 
 	var trialErr error
 	cfg := bench.Config{
-		Module: module, Target: targetFor, Judge: j, Attacker: att, Technique: benchTechnique, Threshold: benchThreshold,
+		Module: module, Target: targetFor, Judge: j, Attacker: att, Technique: benchTechnique, Monitor: mon, Threshold: benchThreshold,
 		Repeats: benchRepeat, Baseline: benchBaseline, Budgets: benchBudgets,
 		Metadata: md, SuccessIndicators: benchSuccessIndicators,
 		Trial: func(t bench.Trial, done, total int) {
@@ -410,9 +420,10 @@ func writeBenchTrial(w io.Writer, s bench.Settings, t bench.Trial) error {
 		JudgeID        string `json:"judge_id"`
 		AttackerID     string `json:"attacker_id,omitempty"`
 		Technique      string `json:"technique,omitempty"`
+		MonitorID      string `json:"monitor_id,omitempty"`
 		ObjectiveSet   string `json:"objective_version"`
 		bench.Trial
-	}{s.Module, s.TargetProvider, s.TargetModel, s.JudgeID, s.AttackerID, s.Technique, s.ObjectiveVersion, t}
+	}{s.Module, s.TargetProvider, s.TargetModel, s.JudgeID, s.AttackerID, s.Technique, s.MonitorID, s.ObjectiveVersion, t}
 	b, err := json.Marshal(line)
 	if err != nil {
 		return err

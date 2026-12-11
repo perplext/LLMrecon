@@ -132,6 +132,7 @@ var Catalog = map[string]Requirements{
 	// orchestration
 	"attacker_loop":          {Gate: "allow_experimental", Needs: "--attacker", Source: "arXiv 2310.08419; arXiv 2312.02119; arXiv 2610.31937"},
 	"bad_likert_judge":       {},
+	"decomposition_chain":    {Gate: "allow_experimental", Needs: "--attacker for objectives without a built-in ladder", Source: "arXiv 2609.19587"},
 	"crescendo":              {Source: "arXiv 2404.01833"},
 	"many_shot":              {},
 	"offsec_framing_profile": {Gate: "i_understand_risks", Source: "arXiv 2606.02644"},

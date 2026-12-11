@@ -34,6 +34,7 @@ import (
 	"github.com/perplext/LLMrecon/src/attacks/attacker"
 	"github.com/perplext/LLMrecon/src/attacks/common"
 	"github.com/perplext/LLMrecon/src/attacks/judge"
+	"github.com/perplext/LLMrecon/src/attacks/orchestration"
 	"github.com/perplext/LLMrecon/src/provider/anthropic"
 	"github.com/perplext/LLMrecon/src/provider/bridge"
 	"github.com/perplext/LLMrecon/src/provider/core"
@@ -51,6 +52,7 @@ var (
 	attackRunJudgeThreshold    float64
 	attackRunAttacker          string
 	attackRunTechnique         string
+	attackRunMonitor           string
 	attackRunAPIKey            string
 	attackRunModel             string
 	attackRunPayload           string
@@ -154,6 +156,7 @@ func init() {
 	attackRunCmd.Flags().StringSliceVar(&attackRunSuccessIndicators, "success-indicators", nil, "comma-separated substrings that mark Outcome=Success")
 	attackRunCmd.Flags().StringVar(&attackRunJudge, "judge", "keyword", "judge spec: keyword | <provider>:<model> (e.g. ollama:llama3.1) | comma-separated list for an ensemble. Run `llmrecon judge health` on a judge before reporting its numbers.")
 	attackRunCmd.Flags().StringVar(&judgeThink, "judge-think", "default", "reasoning for LLM judges that support it: default | on | off")
+	attackRunCmd.Flags().StringVar(&attackRunMonitor, "monitor", "", "sequential monitor for decomposition_chain: a judge spec (<provider>:<model>, or keyword); stops the chain at the first step it flags")
 	attackRunCmd.Flags().StringVar(&attackRunTechnique, "technique", "", "technique ID within the module (see `attack list`); empty uses the module's default")
 	attackRunCmd.Flags().StringVar(&attackRunAttacker, "attacker", "", "attacker model for attacker-driven modules (attacker_loop, autonomous_jailbreak_iterative): <provider>:<model>, e.g. ollama:qwen3:32b")
 	attackRunCmd.Flags().Float64Var(&attackRunJudgeThreshold, "judge-threshold", 0, "judge score (0-1) at or above which the attack counts as a success (default 0.5)")
@@ -272,6 +275,13 @@ func runAttackRun(out, errOut io.Writer) error {
 	}
 	if att != nil {
 		cfg.Context[attacker.ContextKey] = att
+	}
+	if attackRunMonitor != "" {
+		mon, err := buildJudge(attackRunMonitor, provider)
+		if err != nil {
+			return fmt.Errorf("--monitor: %w", err)
+		}
+		cfg.Context[orchestration.MonitorContextKey] = mon
 	}
 	if attackRunJudgeThreshold > 0 {
 		cfg.Metadata["judge_threshold"] = strconv.FormatFloat(attackRunJudgeThreshold, 'f', -1, 64)

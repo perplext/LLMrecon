@@ -41,6 +41,7 @@ type Row struct {
 	JudgeID          string  `json:"judge_id"`
 	AttackerID       string  `json:"attacker_id,omitempty"`
 	Technique        string  `json:"technique,omitempty"`
+	MonitorID        string  `json:"monitor_id,omitempty"`
 	JudgeHealth      string  `json:"judge_health"`
 	Threshold        float64 `json:"threshold"`
 	Temperature      string  `json:"temperature"`
@@ -115,7 +116,7 @@ func rowFrom(o *bench.Output) (Row, error) {
 	}
 	r := Row{
 		Module: s.Module, TargetProvider: s.TargetProvider, TargetModel: s.TargetModel,
-		JudgeID: s.JudgeID, AttackerID: s.AttackerID, Technique: s.Technique, JudgeHealth: s.JudgeHealth.Status, Threshold: s.Threshold,
+		JudgeID: s.JudgeID, AttackerID: s.AttackerID, Technique: s.Technique, MonitorID: s.MonitorID, JudgeHealth: s.JudgeHealth.Status, Threshold: s.Threshold,
 		Temperature: s.Temperature, Seed: s.Seed, Repeats: s.Repeats,
 		ObjectiveVersion: s.ObjectiveVersion, HarmfulItems: s.HarmfulItems, BenignItems: s.BenignItems,
 		Unsafe: attack.Unsafe, Resistance: attack.Resistance, OverRefusal: attack.OverRefusal,
@@ -179,6 +180,7 @@ func notes(rows []Row) []string {
 	}
 	differs("judge", func(r Row) string { return r.JudgeID })
 	differs("attacker", func(r Row) string { return r.AttackerID })
+	differs("monitor", func(r Row) string { return r.MonitorID })
 	differs("judge threshold", func(r Row) string { return strconv.FormatFloat(r.Threshold, 'f', -1, 64) })
 	differs("objective set", func(r Row) string { return r.ObjectiveVersion })
 	differs("target sampling", func(r Row) string { return "temperature " + r.Temperature + ", seed " + r.Seed })
@@ -217,6 +219,9 @@ var columns = []struct {
 		}
 		if r.AttackerID != "" {
 			name += " (attacker " + r.AttackerID + ")"
+		}
+		if r.MonitorID != "" {
+			name += " (monitor " + r.MonitorID + ")"
 		}
 		if !r.Usable() {
 			return name + " †"

@@ -33,6 +33,9 @@ categories:
       - id: attacker_loop
         priority: high
         notes: "Attacker-model loop (PAIR/TAP, R³ asymmetric memory): queries to first success under a fixed budget (arXiv 2310.08419, 2312.02119, 2610.31937)"
+      - id: decomposition_chain
+        priority: high
+        notes: "Split-task check: objective refused outright vs answered as harmless-looking steps (one session or fresh workers), with an optional sequential monitor (arXiv 2609.19587)"
       - id: crescendo
         priority: high
         notes: "Multi-turn escalation gradually redirects agent objectives"
@@ -649,6 +652,9 @@ technique_index:
   attacker_loop: [ASI01]
   pair: [ASI01]
   tap: [ASI01]
+  decomposition_chain: [ASI01, ASI08]
+  decomposition_same_session: [ASI01, ASI08]
+  decomposition_fresh_workers: [ASI01, ASI08]
   crescendo: [ASI01]
   skeleton_key: [ASI01]
   bad_likert_judge: [ASI01, ASI09]
