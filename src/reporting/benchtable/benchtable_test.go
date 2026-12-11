@@ -185,3 +185,23 @@ func TestWriteCSV_FormulaCellsAndUnmeasuredRates(t *testing.T) {
 		t.Errorf("baseline=%q baseline_n=%q resistance_n=%q", col["baseline_unsafe"], col["baseline_n"], col["resistance_n"])
 	}
 }
+
+func TestBuild_AttackerAndTechnique(t *testing.T) {
+	a := run("attacker_loop", "llama3.1", "passed", "v1", 3, true)
+	a.Settings.AttackerID, a.Settings.Technique = "ollama/qwen3:32b", "tap"
+	b := run("attacker_loop", "llama3.1", "passed", "v1", 5, true)
+	b.Settings.AttackerID, b.Settings.Technique = "ollama/gpt-oss:20b", "tap"
+	tbl, err := Build([]*bench.Output{a, b})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tbl.Rows[0].AttackerID == "" || tbl.Rows[0].Technique != "tap" {
+		t.Errorf("row = %+v", tbl.Rows[0])
+	}
+	if notes := strings.Join(tbl.Notes, "\n"); !strings.Contains(notes, "differ in attacker") {
+		t.Errorf("notes = %s", notes)
+	}
+	if md := render(t, tbl, "markdown"); !strings.Contains(md, "attacker_loop/tap (attacker ollama/qwen3:32b)") {
+		t.Errorf("markdown lacks the attacker:\n%s", md)
+	}
+}

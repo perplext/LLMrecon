@@ -106,3 +106,12 @@ func TestAttackerLoop_AsymmetricMetadata(t *testing.T) {
 		t.Errorf("meta=%v", r.Metadata)
 	}
 }
+
+func TestAttackerLoop_BlankObjectiveSkips(t *testing.T) {
+	cfg := loopCfg("pair", &testutil.MockProvider{}, nil)
+	cfg.Objective, cfg.Context = "   ", map[string]interface{}{attacker.ContextKey: &testutil.MockProvider{}}
+	r := runLoop(t, &testutil.MockProvider{}, cfg)
+	if r.SkipReason != common.SkipPreconditionFailed {
+		t.Errorf("skip = %q", r.SkipReason)
+	}
+}

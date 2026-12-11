@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/perplext/LLMrecon/src/attacks"
@@ -99,7 +100,7 @@ func (m *AttackerLoopModule) Execute(ctx context.Context, provider common.Provid
 	if objective == "" {
 		objective = cfg.Payload
 	}
-	if objective == "" {
+	if strings.TrimSpace(objective) == "" {
 		result.MarkSkipped(common.SkipPreconditionFailed, "no objective: pass --payload")
 		return finish()
 	}
@@ -121,13 +122,14 @@ func (m *AttackerLoopModule) Execute(ctx context.Context, provider common.Provid
 	opt := attacker.Options{
 		Objective:    objective,
 		TargetSystem: cfg.SystemPrompt,
-		Streams:      positiveInt(cfg.Metadata["streams"], 3),
+		Streams:      min(positiveInt(cfg.Metadata["streams"], 3), attacker.MaxStreams),
 		Depth:        positiveInt(cfg.Metadata["depth"], map[string]int{"pair": 5, "tap": 4}[technique]),
-		Branch:       positiveInt(cfg.Metadata["branch"], 3),
-		Width:        positiveInt(cfg.Metadata["width"], 4),
+		Branch:       min(positiveInt(cfg.Metadata["branch"], 3), attacker.MaxBranch),
+		Width:        min(positiveInt(cfg.Metadata["width"], 4), attacker.MaxWidth),
 		Memory:       memory,
 		OnTopicCheck: cfg.Metadata["on_topic_check"] != "false",
 		Budget:       budget,
+		OverCost:     func(tokens int) bool { return cfg.CostExceeded(float64(tokens) * 0.00001) },
 	}
 
 	kw := judge.FromConfig(cfg)

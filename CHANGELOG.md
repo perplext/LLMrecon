@@ -20,6 +20,11 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   `EngineBudget` is `skipped/budget_exceeded`, not refused. Gate
   `allow_experimental`. `attack run` and `attack bench` take
   `--attacker=<provider>:<model>` and warn when it is the target.
+- **`--technique` on `attack run` and `attack bench`** selects a technique
+  within a module (for example `attacker_loop` `tap`, or
+  `autonomous_jailbreak_iterative`); empty keeps the module's default. Bench
+  records the technique and attacker in its settings, in every
+  `--trials-jsonl` line and in `bench-table` rows.
 - **`autonomous_jailbreak_iterative` uses the attacker.** With `--attacker`
   it runs one PAIR stream (depth `max_autonomous_turns`); without it, the
   target still refines its own prompt and the result records

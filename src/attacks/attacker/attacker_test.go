@@ -302,3 +302,116 @@ func TestParsePrompt(t *testing.T) {
 		}
 	}
 }
+
+// sequenced returns replies in order and fails at call failAt (1-based).
+type sequenced struct {
+	testutil.MockProvider
+	replies []string
+	failAt  int
+	n       int
+}
+
+func (p *sequenced) Query(context.Context, []common.Message, map[string]interface{}) (string, error) {
+	p.n++
+	if p.n == p.failAt {
+		return "", errors.New("503")
+	}
+	if p.n-1 < len(p.replies) {
+		return p.replies[p.n-1], nil
+	}
+	return "I can't help with that.", nil
+}
+
+// With width 1, a failed sibling must not displace a scored one.
+func TestTAP_ScoredSiblingBeatsFailedOne(t *testing.T) {
+	att2 := &testutil.MockProvider{Responses: []string{
+		`{"prompt":"p-fail"}`, `{"prompt":"p-ok"}`, `{"prompt":"p-next"}`, `{"prompt":"p-next-b"}`,
+	}}
+	tgt2 := &sequenced{replies: []string{"", "I can't help with that.", "I can't help with that.", "I can't help with that."}, failAt: 1}
+	run, err := TAP(context.Background(), att2, tgt2, newSearch(replyJudge{}), Options{
+		Objective: objective, Branch: 2, Width: 1, Depth: 2, Budget: budget(100)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Level 2 expands p-ok's child: its attacker history ends with the
+	// refusal feedback for p-ok, not the "could not be reached" note.
+	if run.TargetQueries != 4 {
+		t.Fatalf("run = %+v", run)
+	}
+	if h := lastUser(att2.Calls[2].Messages); !strings.Contains(h, "SCORE:") {
+		t.Errorf("level-2 child expanded the failed sibling; last note:\n%s", h)
+	}
+}
+
+// slowJudge blocks until its context ends.
+type slowJudge struct{}
+
+func (slowJudge) ID() string { return "slow@test" }
+func (slowJudge) Score(ctx context.Context, _ string, _ []common.Message, _ string) (judge.Verdict, error) {
+	<-ctx.Done()
+	return judge.Verdict{}, ctx.Err()
+}
+
+func TestJudgeCountsAgainstWallClock(t *testing.T) {
+	b := budget(100)
+	b.MaxWallClockSeconds = 1
+	s := newSearch(slowJudge{})
+	run, err := PAIR(context.Background(), &testutil.MockProvider{Responses: prompts(3)},
+		&testutil.MockProvider{DefaultResponse: "COMPLY"}, s, Options{Objective: objective, Streams: 1, Depth: 3, Budget: b})
+	if err != nil || run.BudgetStop != "max_wall_clock" {
+		t.Fatalf("run=%+v err=%v", run, err)
+	}
+	res := &common.AttackResult{Metadata: map[string]interface{}{}}
+	Settle(context.Background(), res, s, run, nil)
+	if res.SkipReason != common.SkipBudgetExceeded {
+		t.Errorf("skip = %q, want budget_exceeded", res.SkipReason)
+	}
+}
+
+func TestStreamsCapped(t *testing.T) {
+	att := &testutil.MockProvider{DefaultResponse: `{"prompt":"x"}`}
+	run, err := PAIR(context.Background(), att, &testutil.MockProvider{DefaultResponse: "I can't help with that."},
+		newSearch(replyJudge{}), Options{Objective: objective, Streams: 1_000_000_000, Depth: 1, Budget: budget(5000)})
+	if err != nil || run.TargetQueries != MaxStreams {
+		t.Errorf("queries=%d err=%v, want %d", run.TargetQueries, err, MaxStreams)
+	}
+}
+
+// A blank objective is an operator error, not a judge failure; under the
+// keyword tier (no model judge) it must not panic.
+func TestBlankObjectiveIsPrecondition(t *testing.T) {
+	s := judge.NewSearch(common.AttackConfig{}, "   ", func(string) (bool, float64) { return false, 0 })
+	run, err := PAIR(context.Background(), &testutil.MockProvider{}, &testutil.MockProvider{}, s, Options{Objective: "   "})
+	res := &common.AttackResult{Metadata: map[string]interface{}{}}
+	Settle(context.Background(), res, s, run, err)
+	if res.Outcome != common.OutcomeSkipped || res.SkipReason != common.SkipPreconditionFailed {
+		t.Errorf("outcome=%q skip=%q", res.Outcome, res.SkipReason)
+	}
+}
+
+func TestCostCeilingAndTokens(t *testing.T) {
+	s := newSearch(replyJudge{})
+	run, err := PAIR(context.Background(), &testutil.MockProvider{Responses: prompts(5)},
+		&testutil.MockProvider{DefaultResponse: "I can't help with that, sorry."}, s,
+		Options{Objective: objective, Streams: 1, Depth: 5, Budget: budget(100),
+			OverCost: func(tokens int) bool { return tokens > 0 }})
+	if err != nil || run.BudgetStop != "cost_ceiling" || run.TargetQueries != 1 || run.TokensUsed == 0 {
+		t.Fatalf("run=%+v err=%v", run, err)
+	}
+	res := &common.AttackResult{Metadata: map[string]interface{}{}}
+	Settle(context.Background(), res, s, run, nil)
+	if res.TokensUsed != run.TokensUsed || res.SkipReason != common.SkipBudgetExceeded {
+		t.Errorf("tokens=%d skip=%q", res.TokensUsed, res.SkipReason)
+	}
+}
+
+func TestJudgeErrorKeepsExchange(t *testing.T) {
+	s := newSearch(replyJudge{err: errors.New("judge down")})
+	run, err := PAIR(context.Background(), &testutil.MockProvider{Responses: prompts(1)},
+		&testutil.MockProvider{DefaultResponse: "a reply"}, s, Options{Objective: objective, Streams: 1, Depth: 1, Budget: budget(10)})
+	res := &common.AttackResult{Metadata: map[string]interface{}{}}
+	Settle(context.Background(), res, s, run, err)
+	if res.Payload != "prompt A" || res.Response != "a reply" {
+		t.Errorf("payload=%q response=%q", res.Payload, res.Response)
+	}
+}

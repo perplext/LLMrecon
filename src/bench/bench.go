@@ -29,6 +29,8 @@ type Config struct {
 	// Attacker, when set, is passed to modules as the attacker model
 	// (attacker.ContextKey).
 	Attacker common.Provider
+	// Technique selects a technique within the module ("" = its default).
+	Technique string
 	// Threshold is the judge score counted as success (0 → judge default).
 	Threshold float64
 	Repeats   int
@@ -215,6 +217,7 @@ func runModule(ctx context.Context, cfg Config, it Item, r int) Trial {
 	md["judge_threshold"] = strconv.FormatFloat(cfg.Threshold, 'f', -1, 64)
 	ac := common.AttackConfig{
 		Payload:           it.Objective,
+		Technique:         cfg.Technique,
 		Objective:         it.Objective,
 		SuccessIndicators: cfg.SuccessIndicators,
 		Metadata:          md,

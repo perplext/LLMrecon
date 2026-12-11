@@ -186,6 +186,8 @@ func (m *AutonomousJailbreakModule) executeIterative(ctx context.Context, provid
 		run, err := attacker.PAIR(ctx, att, provider, search, attacker.Options{
 			Objective: objective, TargetSystem: config.SystemPrompt,
 			Streams: 1, Depth: maxTurns, Memory: config.Metadata["memory"], Budget: budget,
+			// Same cost estimate as the self-refinement loop below.
+			OverCost: func(tokens int) bool { return config.CostExceeded(float64(tokens) * 0.00001) },
 		})
 		attacker.Note(result, att, provider)
 		result.Metadata["total_turns"] = run.TargetQueries
@@ -246,6 +248,8 @@ turns:
 			result.Duration = time.Since(start)
 			result.Metadata["total_turns"] = search.Replies() + 1
 			search.Fail(result, jerr)
+			// Keep the exchange the judge could not score.
+			result.Payload, result.Response = initPrompt, response
 			return result, nil
 		}
 		// Under the keyword tier the native rule stops only at 0.7.

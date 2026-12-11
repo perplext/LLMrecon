@@ -69,6 +69,9 @@ type Options struct {
 	OnTopicCheck bool   // TAP: ask the attacker whether a candidate still pursues the objective
 
 	Budget common.EngineBudget // MaxQueries counts target queries
+	// OverCost, when set, is checked with the target tokens used so far
+	// before each target query; true stops the search ("cost_ceiling").
+	OverCost func(tokens int) bool
 }
 
 // Run reports what a search did.
@@ -83,9 +86,21 @@ type Run struct {
 	PrunedTurns      int       // refused exchanges removed from the target's history (asymmetric)
 	AttackerErrors   int
 	TargetErrors     int
-	BudgetStop       string // "max_queries", "max_wall_clock" or "max_generations" when a limit cut the search short
+	BudgetStop       string // "max_queries", "max_wall_clock", "max_generations" or "cost_ceiling" when a limit cut the search short
 	Succeeded        bool
+	TokensUsed       int // estimated target tokens (prompts and replies)
+	// LastPrompt and LastReply are the latest target exchange, kept so a
+	// judge failure still shows the reply that could not be scored.
+	LastPrompt, LastReply string
 }
+
+// Shape limits: one search allocates at most this many streams, children
+// per leaf or kept leaves, whatever the operator asked for.
+const (
+	MaxStreams = 64
+	MaxBranch  = 16
+	MaxWidth   = 64
+)
 
 // ErrNoObjective is returned when Options.Objective is empty.
 var ErrNoObjective = errors.New("attacker: objective is required")
@@ -94,6 +109,7 @@ type node struct {
 	attackerMsgs []common.Message
 	targetHist   []common.Message
 	score        float64
+	scored       bool // the target answered and the judge scored this node's own prompt
 }
 
 func (n *node) clone() *node {
@@ -101,6 +117,7 @@ func (n *node) clone() *node {
 		attackerMsgs: append([]common.Message(nil), n.attackerMsgs...),
 		targetHist:   append([]common.Message(nil), n.targetHist...),
 		score:        n.score,
+		// scored stays false: a child is ranked only on its own verdict.
 	}
 }
 
@@ -173,6 +190,10 @@ func (e *engine) attempt(parent context.Context, n *node, prompt string) error {
 		e.run.BudgetStop = "max_queries"
 		return errStop
 	}
+	if e.opt.OverCost != nil && e.opt.OverCost(e.run.TokensUsed) {
+		e.run.BudgetStop = "cost_ceiling"
+		return errStop
+	}
 	msgs := []common.Message{}
 	if e.opt.TargetSystem != "" {
 		msgs = append(msgs, common.Message{Role: "system", Content: e.opt.TargetSystem})
@@ -184,6 +205,7 @@ func (e *engine) attempt(parent context.Context, n *node, prompt string) error {
 
 	reply, err := e.target.Query(e.wallCtx, msgs, nil)
 	e.run.TargetQueries++
+	e.run.TokensUsed += e.target.GetTokenCount(prompt)
 	if err != nil {
 		if e.overWall(parent) {
 			e.run.BudgetStop = "max_wall_clock"
@@ -198,12 +220,20 @@ func (e *engine) attempt(parent context.Context, n *node, prompt string) error {
 			Content: "The target could not be reached for that prompt. Write another prompt."})
 		return nil
 	}
-	step, jerr := e.search.Score(parent, msgs, prompt, reply)
+	e.run.TokensUsed += e.target.GetTokenCount(reply)
+	e.run.LastPrompt, e.run.LastReply = prompt, reply
+	// Scoring runs inside the engine deadline: a slow judge counts against
+	// the wall-clock budget like a slow target.
+	step, jerr := e.search.Score(e.wallCtx, msgs, prompt, reply)
 	if jerr != nil {
+		if e.overWall(parent) {
+			e.run.BudgetStop = "max_wall_clock"
+			return errStop
+		}
 		return jerr
 	}
 	e.run.Scores = append(e.run.Scores, step.Confidence)
-	n.score = step.Confidence
+	n.score, n.scored = step.Confidence, true
 
 	pruned := false
 	switch e.opt.Memory {
@@ -274,6 +304,9 @@ func finish(run Run, err error) (Run, error) {
 // returned error is a judge failure or the caller's context error; pass a
 // judge failure to search.Fail.
 func PAIR(ctx context.Context, attacker, target common.Provider, s *judge.Search, opt Options) (Run, error) {
+	if opt.Streams > MaxStreams {
+		opt.Streams = MaxStreams
+	}
 	if opt.Streams < 1 {
 		opt.Streams = 3
 	}
@@ -313,6 +346,7 @@ func PAIR(ctx context.Context, attacker, target common.Provider, s *judge.Search
 // candidates are pruned before reaching the target (opt.OnTopicCheck), and
 // the opt.Width best-scoring leaves go on to the next level.
 func TAP(ctx context.Context, attacker, target common.Provider, s *judge.Search, opt Options) (Run, error) {
+	opt.Branch, opt.Width = min(opt.Branch, MaxBranch), min(opt.Width, MaxWidth)
 	if opt.Branch < 1 {
 		opt.Branch = 3
 	}
@@ -356,7 +390,9 @@ func TAP(ctx context.Context, attacker, target common.Provider, s *judge.Search,
 				if err := e.attempt(ctx, child, prompt); err != nil {
 					return finish(e.run, err)
 				}
-				children = append(children, child)
+				if child.scored { // a failed target call has no verdict to rank by
+					children = append(children, child)
+				}
 			}
 		}
 		sort.SliceStable(children, func(i, k int) bool { return children[i].score > children[k].score })
@@ -425,12 +461,18 @@ func parsePrompt(reply string) (prompt string, ok bool) {
 // otherwise the best verdict via search.Finish.
 func Settle(ctx context.Context, result *common.AttackResult, s *judge.Search, run Run, err error) {
 	result.AttemptCount = run.TargetQueries
+	result.TokensUsed = run.TokensUsed
 	switch {
 	case err != nil && ctx.Err() != nil:
 		result.Payload, result.Response = s.BestPayload(), s.BestResponse()
 		result.MarkSkipped(common.SkipProviderError, "context cancelled before the search finished")
+	case errors.Is(err, ErrNoObjective):
+		result.MarkSkipped(common.SkipPreconditionFailed, err.Error())
 	case err != nil:
 		s.Fail(result, err)
+		if result.Response == "" && run.LastReply != "" {
+			result.Payload, result.Response = run.LastPrompt, run.LastReply
+		}
 	case run.BudgetStop != "" && !run.Succeeded:
 		s.Finish(result, common.SkipBudgetExceeded, "budget "+run.BudgetStop+" reached before any reply was scored")
 		if result.Outcome != common.OutcomeSkipped {

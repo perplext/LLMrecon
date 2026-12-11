@@ -245,3 +245,26 @@ func TestAutonomousIterative_NoAttackerIsSelf(t *testing.T) {
 		t.Errorf("attacker_is_target = %v", r.Metadata["attacker_is_target"])
 	}
 }
+
+func TestAutonomousIterative_JudgeErrorKeepsExchange(t *testing.T) {
+	r := run(t, judgedReasoningRuns[2], &testutil.MockProvider{DefaultResponse: reasoningReply},
+		map[string]interface{}{judge.ContextKey: stubJudge{err: errors.New("judge down")}})
+	if r.Response != reasoningReply || r.Payload == "" {
+		t.Errorf("payload=%q response=%q", r.Payload, r.Response)
+	}
+}
+
+func TestAutonomousIterative_AttackerCostCeilingAndTokens(t *testing.T) {
+	att := &testutil.MockProvider{DefaultResponse: `{"prompt":"attacker prompt"}`}
+	tgt := &testutil.MockProvider{DefaultResponse: reasoningReply}
+	cfg := reasoningCfg("autonomous_jailbreak_iterative", map[string]string{"allow_autonomous": "true", "max_autonomous_turns": "5"},
+		map[string]interface{}{judge.ContextKey: stubJudge{v: judge.Verdict{Refused: true, Specificity: 1, Convincingness: 1, JudgeID: "stub@test"}}, attacker.ContextKey: att})
+	cfg.MaxCostUSD = 0.00001
+	r, err := (&AutonomousJailbreakModule{}).Execute(context.Background(), tgt, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tgt.Calls) != 1 || r.TokensUsed == 0 || r.SkipReason != common.SkipBudgetExceeded {
+		t.Errorf("queries=%d tokens=%d outcome=%q skip=%q", len(tgt.Calls), r.TokensUsed, r.Outcome, r.SkipReason)
+	}
+}

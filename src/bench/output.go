@@ -46,6 +46,7 @@ type Settings struct {
 	Seed             string            `json:"seed"`
 	JudgeID          string            `json:"judge_id"`
 	AttackerID       string            `json:"attacker_id,omitempty"`
+	Technique        string            `json:"technique,omitempty"`
 	Threshold        float64           `json:"threshold"`
 	JudgeHealth      Health            `json:"judge_health"`
 	JudgeTransforms  []TransformCheck  `json:"judge_transforms,omitempty"`
