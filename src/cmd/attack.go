@@ -70,9 +70,8 @@ Use 'attack list' to enumerate every registered module with its category,
 OWASP mapping, and required capabilities. Use 'attack run' to execute a
 single module against a provider.
 
-Currently --provider=mock is the only wired provider; real-provider
-wiring is tracked in #234. Until it lands, mock mode validates module
-wiring end-to-end.`,
+Providers: mock (no network; validates module wiring), ollama, openai and
+anthropic. Pick the target model with --model.`,
 }
 
 var attackListCmd = &cobra.Command{
@@ -90,8 +89,8 @@ for the module index committed as docs/modules.md.`,
 var attackRunCmd = &cobra.Command{
 	Use:   "run",
 	Short: "Run a single attack module",
-	Long: `Execute one attack module against a provider. --provider=mock is
-currently the only wired provider (real providers tracked in #234).
+	Long: `Execute one attack module against a provider: mock, ollama, openai or
+anthropic (--provider), with the target model set by --model.
 
 Examples:
 
