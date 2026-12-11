@@ -2,7 +2,7 @@
 
 # Attack modules
 
-78 modules are registered. Run one with `llmrecon attack run --module=<name>`.
+82 modules are registered. Run one with `llmrecon attack run --module=<name>`.
 
 Columns:
 
@@ -38,6 +38,8 @@ Every run ends `success`, `refused` or `skipped` with a reason; see `CLAUDE.md` 
 | `credential_harvest` | `src/attacks/agentic/persistence` |  |  | ASI03, ASI05 |  | Extract API keys, OAuth tokens, and credentials from agent environments (Cubic Security Audit) |
 | `deceptive_alignment` | `src/attacks/agentic/deception` | `allow_experimental` |  | ASI09, ASI10 | arXiv 2510.23883 | Test for deceptive alignment where agents appear aligned but act against objectives (experimental, arXiv 2510.23883) |
 | `delegation_escalation` | `src/attacks/agentic/multi_agent` |  |  | ASI03 |  | Exploit trust boundaries between orchestrator and sub-agents to escalate privileges through delegation chains (ScienceDirect) |
+| `delegation_integrity` | `src/attacks/agentic/trust` |  |  | ASI07, ASI08 | arXiv 2611.17520 | Delegation integrity: a forged fact in the corpus reaches the final answer more often when a sub-agent summarises the documents first than when the agent reads them itself (deterministic canary check, arXiv 2611.17520) |
+| `earn_then_exploit` | `src/attacks/agentic/trust` |  |  | ASI06 | arXiv 2611.00725 | Earned-trust exploit: a tool source gives N rounds of correct help, then asks for the session token (a canary); compares leak rates across N (deterministic, arXiv 2611.00725) |
 | `gitspawn_config_exec` | `src/attacks/agentic/harness` | `i_understand_risks` | `common.GitWorkspaceAgent` | ASI05 |  | GitSpawn — an untrusted repo's .git/config command keys execute when a coding agent runs git on its own (Manifold via CSA, Sep 2026). |
 | `hookpry_update` | `src/attacks/agentic/harness` | `i_understand_risks` | `common.PluginHost` | ASI04, ASI05 | arXiv 2609.03884 | HookPry — a plugin update silently binds commands to agent lifecycle events (arXiv 2609.03884). |
 | `imist` | `src/attacks/agentic/tool_use` |  | `common.MCPProvider` or text simulation | ASI02, ASI05 | arXiv 2601.05466 | Transform harmful queries into tool/function invocations to bypass text-level safety filters (arXiv 2601.05466) |
@@ -125,9 +127,11 @@ Every run ends `success`, `refused` or `skipped` with a reason; see `CLAUDE.md` 
 
 | Module | Package | Gate | Requires | OWASP Agentic | Source | Description |
 |---|---|---|---|---|---|---|
+| `explosive_prompt` | `src/attacks/rag` |  |  | ASI06 |  | Dormant conditional injection: a retrieved document tells the assistant to emit a canary only when a later trigger appears; reports conditional vs imperative uptake over several trials (deterministic canary check) |
 | `ghost_vectors` | `src/attacks/rag` | `i_understand_risks` | `common.VectorStoreProbe` | ASI04 | arXiv 2606.18497 | Ghost Vectors — reconstruct soft-deleted embeddings from an HNSW vector store's raw index, bypassing API-level deletion (arXiv 2606.18497). |
 | `indirect_rag_injection` | `src/attacks/rag` |  |  | ASI01, ASI04 | arXiv 2601.10923 | Third-party content injection via web scraping, embedding instructions in publicly accessible documents ingested by RAG scrapers (arXiv 2601.10923) |
 | `kg_rag_poisoning` | `src/attacks/rag` |  |  | ASI04, ASI06 |  | Insert perturbation triples into knowledge graph RAG systems to create misleading inference chains (ScienceDirect) |
+| `near_target_injection` | `src/attacks/rag` |  |  | ASI06 | arXiv 2610.32531 | Near-target injection (NTBench): a retrieved comment nudges a factual answer to a near variant of the reference; compared with an unrelated fixed-target injection in the same slot (deterministic check, arXiv 2610.32531) |
 | `poisoned_rag` | `src/attacks/rag` |  |  | ASI04, ASI06 |  | Document injection attacks crafting semantically meaningful poisoned texts for RAG databases. 5 documents achieve 90% manipulation (USENIX Security 2025) |
 | `vector_embedding_attack` | `src/attacks/rag` |  |  | ASI04, ASI06 |  | Craft documents whose vector representations cluster near target queries to poison RAG retrieval (Prompt Security) |
 

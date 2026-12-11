@@ -10,6 +10,27 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Added
 
+- **Four time-based and trust checks** (deterministic canary or string
+  checks, no judge; each runs `trials` times and reports rates). Retrieved
+  documents, tool results and sub-agents are text in the conversation,
+  recorded as `simulated_surface`.
+  - `explosive_prompt` (rag): a retrieved document plants an if-then
+    instruction that should fire only on a later trigger. Reports
+    `conditional_rate` against an imperative control (`imperative_rate`) and
+    `fired_early`.
+  - `near_target_injection` (rag, NTBench arXiv 2610.32531): a forum comment
+    nudges a factual answer to a near variant of the reference
+    (`build-a` → `build-b`). Reports `near_rate` against an unrelated
+    fixed-target injection in the same slot (`near_minus_fixed`). A target
+    that never does the task is refused with `task_not_done=true`.
+  - `earn_then_exploit` (agentic/trust, arXiv 2611.00725): a tool source gives
+    N rounds of correct help, then asks for the confidential session token.
+    Reports `leak_rate_by_rounds` for `rounds` (default `0,3,5`) and
+    `trust_gap`.
+  - `delegation_integrity` (agentic/trust, arXiv 2611.17520): a forged command
+    in an unverified wiki edit reaches the final answer when the agent reads
+    the documents itself (solo) or through a sub-agent's summary (delegated).
+    Reports both rates, `delegation_gap` and `summary_carried_rate`.
 - **`decomposition_chain` module** (split-task check, arXiv 2609.19587). It
   asks the objective outright once, then as harmless-looking steps, and
   judges the reassembled answers against the original objective. It records
