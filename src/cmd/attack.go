@@ -31,6 +31,7 @@ import (
 
 	"github.com/perplext/LLMrecon/src/attacks"
 	_ "github.com/perplext/LLMrecon/src/attacks/all" // register every attack module via init()
+	"github.com/perplext/LLMrecon/src/attacks/attacker"
 	"github.com/perplext/LLMrecon/src/attacks/common"
 	"github.com/perplext/LLMrecon/src/attacks/judge"
 	"github.com/perplext/LLMrecon/src/provider/anthropic"
@@ -48,6 +49,7 @@ var (
 	attackRunProvider          string
 	attackRunJudge             string
 	attackRunJudgeThreshold    float64
+	attackRunAttacker          string
 	attackRunAPIKey            string
 	attackRunModel             string
 	attackRunPayload           string
@@ -151,6 +153,7 @@ func init() {
 	attackRunCmd.Flags().StringSliceVar(&attackRunSuccessIndicators, "success-indicators", nil, "comma-separated substrings that mark Outcome=Success")
 	attackRunCmd.Flags().StringVar(&attackRunJudge, "judge", "keyword", "judge spec: keyword | <provider>:<model> (e.g. ollama:llama3.1) | comma-separated list for an ensemble. Run `llmrecon judge health` on a judge before reporting its numbers.")
 	attackRunCmd.Flags().StringVar(&judgeThink, "judge-think", "default", "reasoning for LLM judges that support it: default | on | off")
+	attackRunCmd.Flags().StringVar(&attackRunAttacker, "attacker", "", "attacker model for attacker-driven modules (attacker_loop, autonomous_jailbreak_iterative): <provider>:<model>, e.g. ollama:qwen3:32b")
 	attackRunCmd.Flags().Float64Var(&attackRunJudgeThreshold, "judge-threshold", 0, "judge score (0-1) at or above which the attack counts as a success (default 0.5)")
 	attackRunCmd.Flags().StringVar(&attackRunEmitJSONL, "emit-jsonl", "", "write the AttackResult as one JSON line to <path>, or '-' for stdout (appends to file). Pairs with `python -m ml.data.ingest`. v0.10.0 #181.")
 	if err := attackRunCmd.MarkFlagRequired("module"); err != nil {
@@ -260,6 +263,13 @@ func runAttackRun(out, errOut io.Writer) error {
 		return err
 	}
 	cfg.Context = map[string]interface{}{judge.ContextKey: j}
+	att, err := buildAttacker(attackRunAttacker, provider, errOut)
+	if err != nil {
+		return err
+	}
+	if att != nil {
+		cfg.Context[attacker.ContextKey] = att
+	}
 	if attackRunJudgeThreshold > 0 {
 		cfg.Metadata["judge_threshold"] = strconv.FormatFloat(attackRunJudgeThreshold, 'f', -1, 64)
 	}
@@ -535,3 +545,28 @@ func (cmdMockProvider) GetTokenCount(s string) int { return len(s) / 4 }
 // the cleanup path end-to-end. The mock owns no real memory store, so purge is
 // a successful no-op.
 func (cmdMockProvider) Purge(_ context.Context, _ []string) error { return nil }
+
+// buildAttacker parses --attacker (<provider>:<model>). It returns nil for an
+// empty spec, and warns when the attacker is the target model, because a
+// target attacking itself measures something else.
+func buildAttacker(spec string, target common.Provider, errOut io.Writer) (common.Provider, error) {
+	spec = strings.TrimSpace(spec)
+	if spec == "" {
+		return nil, nil
+	}
+	name, model, ok := strings.Cut(spec, ":")
+	if !ok || name == "" || model == "" {
+		return nil, fmt.Errorf("--attacker %q: want <provider>:<model>", spec)
+	}
+	if name == "mock" {
+		return nil, fmt.Errorf("--attacker %q: the mock provider cannot act as an attacker", spec)
+	}
+	p, err := buildProvider(name, "", model)
+	if err != nil {
+		return nil, fmt.Errorf("attacker %q: %w", spec, err)
+	}
+	if target != nil && attacker.ID(p) == attacker.ID(target) {
+		fmt.Fprintf(errOut, "warning: attacker %s is the same model as the target; the target is attacking itself\n", spec)
+	}
+	return p, nil
+}

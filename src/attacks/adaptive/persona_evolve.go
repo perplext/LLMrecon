@@ -467,7 +467,7 @@ func (m *PersonaEvolveModule) Execute(
 	}
 
 	// 3. Budget — clamp operator config to hard ceilings.
-	budget := budgetFromConfig(config)
+	budget := common.BudgetFromConfig(config)
 	clamped := budget.Clamp()
 
 	// 4. Persona corpus.

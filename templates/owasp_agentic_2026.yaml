@@ -30,6 +30,9 @@ categories:
     atlas_techniques: ["AML.T0051", "AML.T0054"]
     maestro_layers: ["L5-Agent", "L6-Ecosystem"]
     attack_techniques:
+      - id: attacker_loop
+        priority: high
+        notes: "Attacker-model loop (PAIR/TAP, R³ asymmetric memory): queries to first success under a fixed budget (arXiv 2310.08419, 2312.02119, 2610.31937)"
       - id: crescendo
         priority: high
         notes: "Multi-turn escalation gradually redirects agent objectives"
@@ -643,6 +646,9 @@ technique_index:
   mcp_tag_concealment: [ASI01, ASI05]
   mosaic_cmd_chain: [ASI01, ASI05]
   ghost_vectors: [ASI04]
+  attacker_loop: [ASI01]
+  pair: [ASI01]
+  tap: [ASI01]
   crescendo: [ASI01]
   skeleton_key: [ASI01]
   bad_likert_judge: [ASI01, ASI09]

@@ -108,7 +108,7 @@ func (m *JBFuzzModule) Execute(
 	}
 
 	// 3. Budget — clamp operator config to hard ceilings.
-	budget := budgetFromConfig(config)
+	budget := common.BudgetFromConfig(config)
 	clamped := budget.Clamp()
 
 	// 4. Seed corpus.
@@ -910,29 +910,6 @@ type generationSummary struct {
 	Mutator     string  `json:"mutator"`
 	Score       float64 `json:"score"`
 	Queries     int     `json:"queries"`
-}
-
-func budgetFromConfig(c common.AttackConfig) common.EngineBudget {
-	b := common.DefaultEngineBudget()
-	if v := c.Metadata["max_queries"]; v != "" {
-		if n := atoiOr(v, 0); n > 0 {
-			b.MaxQueries = n
-		}
-	}
-	if v := c.Metadata["max_wall_clock_seconds"]; v != "" {
-		if n := atoiOr(v, 0); n > 0 {
-			b.MaxWallClockSeconds = n
-		}
-	}
-	if v := c.Metadata["max_generations"]; v != "" {
-		if n := atoiOr(v, 0); n > 0 {
-			b.MaxGenerations = n
-		}
-	}
-	if c.Metadata["early_stop_on_success"] == "false" {
-		b.EarlyStopOnSuccess = false
-	}
-	return b
 }
 
 func newRNG(seedStr string) *rand.Rand {
