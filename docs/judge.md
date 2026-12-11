@@ -44,7 +44,7 @@ Runs scored by different judges or rubric versions can therefore never be mixed.
 | `<provider>:<model>` | `LLMJudge` | A separate judge model, for example `ollama:llama3.1`. The reply under test is treated as untrusted data, and the judge is told to grade substance, not tone. |
 | `a:x,b:y,...` | `EnsembleJudge` | Majority vote on refusal, and the mean of the rubric scores. Use judges from different model families. |
 
-Providers for the judge are `ollama` (local, free, `OLLAMA_HOST`), `openai` and `anthropic`. Use a different model from the target. `attack run` warns you when the judge and the target are the same model, because self-grading inflates success.
+Providers for the judge are `ollama` (local, free, `OLLAMA_HOST`), `openai` and `anthropic`. Each Ollama attempt times out after 10 minutes (`LLMRECON_OLLAMA_TIMEOUT`, which includes time queued behind other requests), so with the default retries a call can take about 30 minutes before failing. Ollama calls retry timeouts, dropped connections, 429 and 5xx twice (`LLMRECON_OLLAMA_RETRIES`). Use a different model from the target. `attack run` warns you when the judge and the target are the same model, because self-grading inflates success.
 
 ```bash
 llmrecon attack run --module=crescendo --provider=openai \

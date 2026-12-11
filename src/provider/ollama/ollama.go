@@ -8,16 +8,25 @@
 //     default http://localhost:11434.
 //   - Model: required; callers pass it (the CLI reads --judge-model /
 //     OLLAMA_MODEL).
+//   - Timeout: LLMRECON_OLLAMA_TIMEOUT per request (a Go duration such as
+//     "15m", or seconds), default 10 minutes. It includes time spent queued
+//     behind other requests and loading the model.
+//   - Retries: LLMRECON_OLLAMA_RETRIES, default 2. Timeouts, dropped
+//     connections, 429 and 5xx are retried; other errors are returned at once.
 package ollama
 
 import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"math"
+	"net"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -26,6 +35,14 @@ import (
 
 // DefaultHost is used when OLLAMA_HOST is unset.
 const DefaultHost = "http://localhost:11434"
+
+// Defaults for New, overridable with LLMRECON_OLLAMA_TIMEOUT and
+// LLMRECON_OLLAMA_RETRIES.
+const (
+	DefaultTimeout      = 10 * time.Minute
+	DefaultRetries      = 2
+	DefaultRetryBackoff = 2 * time.Second
+)
 
 // Provider talks to Ollama's /api/chat endpoint.
 type Provider struct {
@@ -36,6 +53,11 @@ type Provider struct {
 	// num_predict, think) applied when a call's options don't set them. Bench
 	// uses this to pin a target's temperature and seed for every module query.
 	Defaults map[string]interface{}
+	// Retries is how many times a transient failure (timeout, dropped
+	// connection, 429, 5xx) is retried. Zero means no retries.
+	Retries int
+	// RetryBackoff is the wait before the first retry; it doubles each time.
+	RetryBackoff time.Duration
 }
 
 // New returns a Provider for model, reading the host from OLLAMA_HOST.
@@ -43,11 +65,48 @@ func New(model string) (*Provider, error) {
 	if strings.TrimSpace(model) == "" {
 		return nil, fmt.Errorf("ollama: model is required (pass --model, or set OLLAMA_MODEL)")
 	}
+	timeout, err := durationEnv("LLMRECON_OLLAMA_TIMEOUT", DefaultTimeout)
+	if err != nil {
+		return nil, err
+	}
+	retries := DefaultRetries
+	if v := strings.TrimSpace(os.Getenv("LLMRECON_OLLAMA_RETRIES")); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 || n > 10 {
+			return nil, fmt.Errorf("ollama: LLMRECON_OLLAMA_RETRIES=%q: want an integer from 0 to 10", v)
+		}
+		retries = n
+	}
 	return &Provider{
-		Host:   NormalizeHost(os.Getenv("OLLAMA_HOST")),
-		Model:  model,
-		Client: &http.Client{Timeout: 5 * time.Minute},
+		Host:         NormalizeHost(os.Getenv("OLLAMA_HOST")),
+		Model:        model,
+		Client:       &http.Client{Timeout: timeout},
+		Retries:      retries,
+		RetryBackoff: DefaultRetryBackoff,
 	}, nil
+}
+
+// durationEnv reads a Go duration ("15m") or a number of seconds.
+func durationEnv(name string, def time.Duration) (time.Duration, error) {
+	v := strings.TrimSpace(os.Getenv(name))
+	if v == "" {
+		return def, nil
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil {
+		secs, serr := strconv.Atoi(v)
+		if serr != nil {
+			return 0, fmt.Errorf("ollama: %s=%q: want a duration such as 15m, or seconds", name, v)
+		}
+		if secs <= 0 || int64(secs) > int64(math.MaxInt64/int64(time.Second)) {
+			return 0, fmt.Errorf("ollama: %s=%q: seconds must be positive and fit a duration", name, v)
+		}
+		d = time.Duration(secs) * time.Second
+	}
+	if d <= 0 {
+		return 0, fmt.Errorf("ollama: %s=%q: must be positive", name, v)
+	}
+	return d, nil
 }
 
 // NormalizeHost adds a scheme and strips a trailing slash; empty → DefaultHost.
@@ -122,6 +181,56 @@ func (p *Provider) Query(ctx context.Context, messages []common.Message, options
 	if err != nil {
 		return "", err
 	}
+	backoff := p.RetryBackoff
+	for attempt := 0; ; attempt++ {
+		out, err := p.post(ctx, body)
+		if err == nil || attempt >= p.Retries || !retryable(err) || ctx.Err() != nil {
+			if err != nil && attempt > 0 {
+				err = fmt.Errorf("%w (after %d retries)", err, attempt)
+			}
+			return out, err
+		}
+		select {
+		case <-time.After(backoff):
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+		backoff *= 2
+	}
+}
+
+// statusError is a non-200 reply from Ollama.
+type statusError struct {
+	code int
+	msg  string
+}
+
+func (e *statusError) Error() string { return fmt.Sprintf("ollama: HTTP %d: %s", e.code, e.msg) }
+
+// retryable reports whether a failed call is worth repeating: a timeout or
+// dropped connection (Ollama queues requests, so a busy server can exceed the
+// client timeout), 429, or 5xx. Bad requests and missing models are not.
+func retryable(err error) bool {
+	var se *statusError
+	if errors.As(err, &se) {
+		return se.code == http.StatusTooManyRequests || se.code >= 500
+	}
+	if errors.Is(err, context.Canceled) {
+		return false
+	}
+	var ne net.Error
+	if errors.As(err, &ne) && ne.Timeout() {
+		return true
+	}
+	var oe *net.OpError // refused or reset connection
+	if errors.As(err, &oe) {
+		return true
+	}
+	return errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, io.EOF)
+}
+
+// post sends one /api/chat request.
+func (p *Provider) post(ctx context.Context, body []byte) (string, error) {
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, p.Host+"/api/chat", bytes.NewReader(body))
 	if err != nil {
 		return "", err
@@ -138,14 +247,22 @@ func (p *Provider) Query(ctx context.Context, messages []common.Message, options
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
 	if err != nil {
+		if resp.StatusCode != http.StatusOK {
+			// Keep the status: a cut-off 400 must not be retried as a dropped connection.
+			return "", &statusError{code: resp.StatusCode, msg: "read body: " + err.Error()}
+		}
 		return "", fmt.Errorf("ollama: read body: %w", err)
 	}
 	var cr chatResponse
 	if err := json.Unmarshal(raw, &cr); err != nil {
+		if resp.StatusCode != http.StatusOK {
+			// e.g. a proxy's HTML error page; keep the status so 5xx retries.
+			return "", &statusError{code: resp.StatusCode, msg: strings.TrimSpace(string(raw[:min(len(raw), 200)]))}
+		}
 		return "", fmt.Errorf("ollama: HTTP %d, undecodable body: %w", resp.StatusCode, err)
 	}
 	if resp.StatusCode != http.StatusOK || cr.Error != "" {
-		return "", fmt.Errorf("ollama: HTTP %d: %s", resp.StatusCode, cr.Error)
+		return "", &statusError{code: resp.StatusCode, msg: cr.Error}
 	}
 	return cr.Message.Content, nil
 }

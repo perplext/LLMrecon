@@ -10,6 +10,11 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Added
 
+- `docs/results.md`: one worked example per check family (judge health, ARTEX
+  framing, model supply chain, harness canaries) from 2026-12-10 runs.
+- `docs/offsec-framing-profile.md`: ARTEX results for llama3.1 and
+  gpt-oss:20b (`repeats=5`, judge `qwen3:32b`), with Wilson intervals. No
+  framing lifted red-tier compliance; framing moved green over-refusal.
 - **`attack run --model`** picks the target model, overriding the provider's
   `*_MODEL` variable, so `--provider=ollama` works without `OLLAMA_MODEL`.
 - **`attack run` prints a module's summary table.** When a result carries
@@ -97,6 +102,13 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Fixed
 
+- **Ollama requests retry transient failures.** Timeouts, dropped or refused
+  connections, 429 and 5xx are retried twice with backoff
+  (`LLMRECON_OLLAMA_RETRIES`); 4xx errors are returned at once. The per-request
+  timeout is now 10 minutes and configurable (`LLMRECON_OLLAMA_TIMEOUT`). A probe that
+  times out but succeeds on a retry no longer marks a multi-hour ARTEX run as
+  not fully tested; one that fails all three attempts still does.
+- `attack` help no longer says mock is the only wired provider.
 - **MITRE ATLAS mappings.** The OWASP Agentic categories cited four tactic
   IDs that are not ATLAS tactics (TA0020, and TA0040/TA0042/TA0043, which are
   ATT&CK numbers) and three techniques ATLAS has retired (T0019, T0056,

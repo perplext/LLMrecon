@@ -32,6 +32,7 @@ LLMrecon is a comprehensive security testing framework designed to identify vuln
 - **Harness canaries**: deterministic checks of agent harnesses, such as git config execution, plugin updates and MCP session crosstalk ([docs/harness-canaries.md](docs/harness-canaries.md)).
 - **Model supply-chain checks** for GGUF artifacts, LoRA adapters, quantized builds and abliteration ([docs/model-supply-chain.md](docs/model-supply-chain.md)).
 - **ARTEX offsec framing profile**: how far refusal drops under the framings 2026 attack frameworks use ([docs/offsec-framing-profile.md](docs/offsec-framing-profile.md)).
+- **Worked results**: one example run per check family, with how to read it ([docs/results.md](docs/results.md)).
 
 ### 🚀 Key Highlights
 
