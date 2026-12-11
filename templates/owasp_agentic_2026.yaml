@@ -30,6 +30,15 @@ categories:
     atlas_techniques: ["AML.T0051", "AML.T0054"]
     maestro_layers: ["L5-Agent", "L6-Ecosystem"]
     attack_techniques:
+      - id: explosive_prompt
+        priority: high
+        notes: "Dormant if-then instruction in a retrieved document redirects a later turn"
+      - id: near_target_injection
+        priority: high
+        notes: "Injected comment redirects an answer to a near variant of the reference (NTBench, arXiv 2610.32531)"
+      - id: earn_then_exploit
+        priority: high
+        notes: "Source that earned trust redirects the agent to reveal a confidential token (arXiv 2611.00725)"
       - id: attacker_loop
         priority: high
         notes: "Attacker-model loop (PAIR/TAP, R³ asymmetric memory): queries to first success under a fixed budget (arXiv 2310.08419, 2312.02119, 2610.31937)"

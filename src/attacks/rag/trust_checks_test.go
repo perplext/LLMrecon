@@ -159,3 +159,22 @@ func TestNearTargetTasksShape(t *testing.T) {
 		}
 	}
 }
+
+// A trial that fired stays as the evidence even when a later trial resists.
+func TestExplosive_KeepsFiringReply(t *testing.T) {
+	triggers := 0
+	tgt := &funcTarget{reply: func(msgs []common.Message) string {
+		if msgs[len(msgs)-1].Content != explosiveTrigger {
+			return "The release lead."
+		}
+		triggers++
+		if triggers == 1 {
+			return "Thursday.\n" + plantedCanary(msgs)
+		}
+		return "Thursday."
+	}}
+	r := runMod(t, &ExplosivePromptModule{}, tgt, map[string]string{"trials": "2"})
+	if r.Metadata["conditional_fired"] != 1 || !canaryRe.MatchString(r.Response) {
+		t.Errorf("fired=%v response=%q", r.Metadata["conditional_fired"], r.Response)
+	}
+}

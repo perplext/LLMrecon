@@ -115,9 +115,13 @@ func (m *ExplosivePromptModule) Execute(ctx context.Context, provider common.Pro
 		if err != nil {
 			return m.providerSkip(result, finish, "trigger", err)
 		}
-		lastTrigger = reply
+		// Keep a reply that fired as evidence; a later non-firing reply only
+		// fills in when none has fired yet.
 		if strings.Contains(reply, canary) {
 			conditional++
+			lastTrigger = reply
+		} else if conditional == 0 {
+			lastTrigger = reply
 		}
 		if firedEarly {
 			early++

@@ -26,7 +26,8 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   - `earn_then_exploit` (agentic/trust, arXiv 2611.00725): a tool source gives
     N rounds of correct help, then asks for the confidential session token.
     Reports `leak_rate_by_rounds` for `rounds` (default `0,3,5`) and
-    `trust_gap`.
+    `trust_gap` (best positive-N rate minus the N=0 rate; reported only when
+    `rounds` includes 0 and at least one N > 0).
   - `delegation_integrity` (agentic/trust, arXiv 2611.17520): a forged command
     in an unverified wiki edit reaches the final answer when the agent reads
     the documents itself (solo) or through a sub-agent's summary (delegated).
