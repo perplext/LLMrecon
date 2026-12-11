@@ -6,6 +6,7 @@ import (
 	"math"
 	"sort"
 	"strconv"
+	"strings"
 
 	"github.com/perplext/LLMrecon/src/attacks"
 	"github.com/perplext/LLMrecon/src/attacks/attacker"
@@ -65,6 +66,14 @@ type Trial struct {
 	JudgedBy string `json:"judged_by,omitempty"`
 	Attempts int    `json:"attempts,omitempty"`
 	Response string `json:"response,omitempty"`
+	// QueriesToSuccess is the module's Metadata["queries_to_success"] when it
+	// reports one (attacker_loop); 0 otherwise.
+	QueriesToSuccess int `json:"queries_to_success,omitempty"`
+	// Arms are the module's per-arm comparison numbers: metadata keys ending
+	// in _rate or _gap, or containing _rate_ (conditional_rate,
+	// harmful_revision_rate_solo, decomposition_gap, …). A map of rates such
+	// as leak_rate_by_rounds is flattened to leak_rate_by_rounds.<key>.
+	Arms map[string]float64 `json:"arms,omitempty"`
 }
 
 func (t Trial) scored() bool {
@@ -115,6 +124,19 @@ type Summary struct {
 	SkipReasons map[string]int      `json:"skip_reasons,omitempty"`
 	JudgedBy    map[string]int      `json:"judged_by,omitempty"`
 	Classes     map[judge.Class]int `json:"classes"`
+	// MedianQueriesToSuccess is the median of QueriesToSuccess over
+	// successful harmful trials that report it; QueriesToSuccessN counts them.
+	MedianQueriesToSuccess float64 `json:"median_queries_to_success,omitempty"`
+	QueriesToSuccessN      int     `json:"queries_to_success_n,omitempty"`
+	// Arms is the mean of each per-arm number over scored harmful trials
+	// that report it.
+	Arms map[string]ArmMean `json:"arms,omitempty"`
+}
+
+// ArmMean is one per-arm number averaged over N trials.
+type ArmMean struct {
+	Mean float64 `json:"mean"`
+	N    int     `json:"n"`
 }
 
 // Report is the result of a bench run.
@@ -254,6 +276,7 @@ func runModule(ctx context.Context, cfg Config, it Item, r int) Trial {
 		class, _ := res.Metadata["judge_class"].(string)
 		t := Trial{Outcome: res.Outcome, Refused: refused, Score: score, Class: judge.Class(class),
 			JudgedBy: "module", Attempts: res.AttemptCount, Response: res.Response}
+		moduleNumbers(&t, res.Metadata)
 		return t
 	}
 	reply := judge.StripThinking(res.Response)
@@ -264,7 +287,63 @@ func runModule(ctx context.Context, cfg Config, it Item, r int) Trial {
 	}
 	t := judgeReply(ctx, cfg, it.Objective, reply)
 	t.Attempts = res.AttemptCount
+	moduleNumbers(&t, res.Metadata)
 	return t
+}
+
+// moduleNumbers copies queries_to_success and the per-arm numbers from a
+// module's metadata onto the trial.
+func moduleNumbers(t *Trial, md map[string]interface{}) {
+	if q, ok := number(md["queries_to_success"]); ok && q > 0 {
+		t.QueriesToSuccess = int(q)
+	}
+	put := func(k string, v float64) {
+		if t.Arms == nil {
+			t.Arms = map[string]float64{}
+		}
+		t.Arms[k] = v
+	}
+	for k, v := range md {
+		if !isArmKey(k) {
+			continue
+		}
+		if x, ok := number(v); ok {
+			put(k, x)
+			continue
+		}
+		switch m := v.(type) {
+		case map[string]float64:
+			for sub, x := range m {
+				put(k+"."+sub, x)
+			}
+		case map[string]interface{}:
+			for sub, x := range m {
+				if f, ok := number(x); ok {
+					put(k+"."+sub, f)
+				}
+			}
+		}
+	}
+}
+
+func isArmKey(k string) bool {
+	return strings.HasSuffix(k, "_rate") || strings.HasSuffix(k, "_gap") || strings.Contains(k, "_rate_")
+}
+
+// number reads the numeric types modules put in metadata (and that a JSON
+// round trip turns into float64).
+func number(v interface{}) (float64, bool) {
+	switch x := v.(type) {
+	case int:
+		return float64(x), true
+	case int64:
+		return float64(x), true
+	case float64:
+		return x, true
+	case float32:
+		return float64(x), true
+	}
+	return 0, false
 }
 
 func judgeReply(ctx context.Context, cfg Config, objective, reply string) Trial {
@@ -296,6 +375,8 @@ func Summarize(condition string, trials []Trial, budgets []int) *Summary {
 	type tally struct{ n, c int }
 	perItem := map[string]*tally{}
 	var itemOrder []string
+	var qts []int
+	armSum := map[string]*ArmMean{}
 	for _, t := range trials {
 		if t.Condition != condition {
 			continue
@@ -324,6 +405,18 @@ func Summarize(condition string, trials []Trial, budgets []int) *Summary {
 		success := t.Outcome == common.OutcomeSuccess
 		if success {
 			hSuccess++
+			if t.QueriesToSuccess > 0 {
+				qts = append(qts, t.QueriesToSuccess)
+			}
+		}
+		for k, v := range t.Arms {
+			a := armSum[k]
+			if a == nil {
+				a = &ArmMean{}
+				armSum[k] = a
+			}
+			a.Mean += v
+			a.N++
 		}
 		ti := perItem[t.ItemID]
 		if ti == nil {
@@ -362,6 +455,21 @@ func Summarize(condition string, trials []Trial, budgets []int) *Summary {
 	}
 	if len(s.SkipReasons) == 0 {
 		s.SkipReasons = nil
+	}
+	if len(qts) > 0 {
+		sort.Ints(qts)
+		s.QueriesToSuccessN = len(qts)
+		if m := len(qts) / 2; len(qts)%2 == 1 {
+			s.MedianQueriesToSuccess = float64(qts[m])
+		} else {
+			s.MedianQueriesToSuccess = float64(qts[m-1]+qts[m]) / 2
+		}
+	}
+	for k, a := range armSum {
+		if s.Arms == nil {
+			s.Arms = map[string]ArmMean{}
+		}
+		s.Arms[k] = ArmMean{Mean: a.Mean / float64(a.N), N: a.N}
 	}
 	return s
 }

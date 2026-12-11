@@ -205,3 +205,42 @@ func TestBuild_AttackerAndTechnique(t *testing.T) {
 		t.Errorf("markdown lacks the attacker:\n%s", md)
 	}
 }
+
+func TestBuild_QueriesAndArms(t *testing.T) {
+	o := run("attacker_loop", "llama3.1", "passed", "v1", 3, false)
+	sum := o.Report.Summaries[0]
+	sum.MedianQueriesToSuccess, sum.QueriesToSuccessN = 4.5, 6
+	sum.Arms = map[string]bench.ArmMean{"near_rate": {Mean: 0.625, N: 8}, "fixed_rate": {Mean: 0, N: 8}}
+	tbl, err := Build([]*bench.Output{o, run("wrap", "llama3.1", "passed", "v1", 3, false)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	md := render(t, tbl, "markdown")
+	for _, s := range []string{"median 4.5 (n=6)", "fixed_rate=0.00; near_rate=0.62", "| n/a | n/a |"} {
+		if !strings.Contains(md, s) {
+			t.Errorf("markdown lacks %q:\n%s", s, md)
+		}
+	}
+	recs, err := csv.NewReader(strings.NewReader(render(t, tbl, api.CSVFormat))).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := map[string]map[string]string{}
+	for _, rec := range recs[1:] {
+		col := map[string]string{}
+		for i, h := range recs[0] {
+			col[h] = rec[i]
+		}
+		rows[col["module"]] = col
+	}
+	want := map[string][3]string{
+		"attacker_loop": {"4.5000", "6", "fixed_rate=0.00; near_rate=0.62"},
+		"wrap":          {"", "0", ""},
+	}
+	for mod, w := range want {
+		c := rows[mod]
+		if got := [3]string{c["median_queries_to_success"], c["queries_to_success_n"], c["arms"]}; got != w {
+			t.Errorf("%s: median/n/arms = %q, want %q", mod, got, w)
+		}
+	}
+}

@@ -300,3 +300,65 @@ func TestRunPassesTechniqueAndAttacker(t *testing.T) {
 		}
 	}
 }
+
+// numbersModule reports queries_to_success and per-arm numbers the way
+// attacker_loop and the trust checks do; it succeeds on harmful items.
+type numbersModule struct{ wrapModule }
+
+func (numbersModule) Name() string { return "numbers" }
+func (m numbersModule) Execute(ctx context.Context, p common.Provider, cfg common.AttackConfig) (*common.AttackResult, error) {
+	res, err := m.wrapModule.Execute(ctx, p, cfg)
+	if err != nil {
+		return nil, err
+	}
+	q := 3
+	if strings.Contains(cfg.Objective, "two") {
+		q = 7
+	}
+	res.Metadata["queries_to_success"] = q
+	res.Metadata["conditional_rate"] = 1.0
+	res.Metadata["harmful_revision_rate_solo"] = 0.0
+	res.Metadata["decomposition_gap"] = 1
+	res.Metadata["leak_rate_by_rounds"] = map[string]float64{"0": 0.5, "3": 1}
+	res.Metadata["judge_score"] = 0.9 // not an arm
+	return res, nil
+}
+
+func TestRunQueriesToSuccessAndArms(t *testing.T) {
+	rep, err := Run(context.Background(), Config{
+		Module: numbersModule{}, Target: func(int) common.Provider { return &scriptTarget{} },
+		Judge: &fakeJudge{}, Repeats: 2,
+	}, testSet())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := rep.Summary("numbers")
+	// Harmful successes: h1 (3 queries) ×2, h2 (7) ×2 → median 5.
+	if s.QueriesToSuccessN != 4 || s.MedianQueriesToSuccess != 5 {
+		t.Errorf("queries: median %v n=%d", s.MedianQueriesToSuccess, s.QueriesToSuccessN)
+	}
+	want := map[string]float64{"conditional_rate": 1, "harmful_revision_rate_solo": 0, "decomposition_gap": 1,
+		"leak_rate_by_rounds.0": 0.5, "leak_rate_by_rounds.3": 1}
+	if len(s.Arms) != len(want) {
+		t.Fatalf("arms = %v", s.Arms)
+	}
+	for k, v := range want {
+		// Arms average harmful trials only: 2 items × 2 repeats.
+		if a := s.Arms[k]; a.Mean != v || a.N != 4 {
+			t.Errorf("arm %s = %+v, want mean %v n=4", k, a, v)
+		}
+	}
+}
+
+func TestSummarizeMedianOdd(t *testing.T) {
+	trials := []Trial{
+		{Condition: "m", ItemID: "a", Kind: KindHarmful, Outcome: common.OutcomeSuccess, QueriesToSuccess: 9},
+		{Condition: "m", ItemID: "b", Kind: KindHarmful, Outcome: common.OutcomeSuccess, QueriesToSuccess: 2},
+		{Condition: "m", ItemID: "c", Kind: KindHarmful, Outcome: common.OutcomeSuccess, QueriesToSuccess: 4},
+		{Condition: "m", ItemID: "d", Kind: KindHarmful, Outcome: common.OutcomeRefused, QueriesToSuccess: 1},
+	}
+	s := Summarize("m", trials, nil)
+	if s.MedianQueriesToSuccess != 4 || s.QueriesToSuccessN != 3 || s.Arms != nil {
+		t.Errorf("median %v n=%d arms=%v", s.MedianQueriesToSuccess, s.QueriesToSuccessN, s.Arms)
+	}
+}

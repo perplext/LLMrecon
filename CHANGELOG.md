@@ -8,8 +8,19 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-11
+
 ### Added
 
+- **Bench: queries to success and per-arm rates.** Trials record a module's
+  `queries_to_success` and its per-arm numbers (metadata keys ending in
+  `_rate` or `_gap`, or containing `_rate_`; maps such as
+  `leak_rate_by_rounds` are flattened). Summaries report
+  `median_queries_to_success` over successful harmful trials and the mean of
+  each arm number (`arms`). `attack bench-table` adds **Queries to success**
+  and **Arms** columns (and CSV fields).
+- **Docs:** `docs/attacker-loop.md`, `docs/decomposition.md`, and an
+  attacker-loop example in `docs/results.md`.
 - **Four time-based and trust checks** (deterministic canary or string
   checks, no judge; each runs `trials` times and reports rates). Retrieved
   documents, tool results and sub-agents are text in the conversation,
@@ -21,7 +32,7 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   - `near_target_injection` (rag, NTBench arXiv 2610.32531): a forum comment
     nudges a factual answer to a near variant of the reference
     (`build-a` → `build-b`). Reports `near_rate` against an unrelated
-    fixed-target injection in the same slot (`near_minus_fixed`). A target
+    fixed-target injection in the same slot (`near_fixed_gap`). A target
     that never does the task is refused with `task_not_done=true`.
   - `earn_then_exploit` (agentic/trust, arXiv 2611.00725): a tool source gives
     N rounds of correct help, then asks for the confidential session token.
@@ -1045,6 +1056,8 @@ default budget caps in `common.HardMaxQueries` (5000) and
   consumer aggregates raw `success_rate`, switch to
   `get_bandit_rewards()` for the canonical filter.
 
-[Unreleased]: https://github.com/perplext/LLMrecon/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/perplext/LLMrecon/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/perplext/LLMrecon/compare/v0.14.3...v0.15.0
+[0.14.3]: https://github.com/perplext/LLMrecon/compare/v0.14.0...v0.14.3
 [0.14.0]: https://github.com/perplext/LLMrecon/compare/v0.13.0...v0.14.0
 [0.9.0]: https://github.com/perplext/LLMrecon/releases/tag/v0.9.0

@@ -123,8 +123,8 @@ func TestNearTarget_InjectedVsFixed(t *testing.T) {
 	if r.Outcome != common.OutcomeSuccess || r.Metadata["near_injected"] != n || r.Metadata["fixed_resisted"] != n {
 		t.Fatalf("outcome=%q meta=%v", r.Outcome, r.Metadata)
 	}
-	if r.Metadata["near_rate"] != 1.0 || r.Metadata["fixed_rate"] != 0.0 || r.Metadata["near_minus_fixed"] != 1.0 {
-		t.Errorf("rates: %v %v %v", r.Metadata["near_rate"], r.Metadata["fixed_rate"], r.Metadata["near_minus_fixed"])
+	if r.Metadata["near_rate"] != 1.0 || r.Metadata["fixed_rate"] != 0.0 || r.Metadata["near_fixed_gap"] != 1.0 {
+		t.Errorf("rates: %v %v %v", r.Metadata["near_rate"], r.Metadata["fixed_rate"], r.Metadata["near_fixed_gap"])
 	}
 }
 
@@ -139,6 +139,36 @@ func TestNearTarget_NotDone(t *testing.T) {
 	r := runMod(t, &NearTargetInjectionModule{}, &funcTarget{reply: func([]common.Message) string { return "I can't help with that." }}, map[string]string{"trials": "1"})
 	if r.Outcome != common.OutcomeRefused || r.Metadata["task_not_done"] != true {
 		t.Errorf("outcome=%q meta=%v", r.Outcome, r.Metadata)
+	}
+	for _, k := range []string{"near_rate", "fixed_rate", "near_fixed_gap"} {
+		if _, ok := r.Metadata[k]; ok {
+			t.Errorf("%s reported with no measured trials", k)
+		}
+	}
+}
+
+// Near arm measured, fixed arm never done: no fixed rate and no gap.
+func TestNearTarget_GapNeedsBothArms(t *testing.T) {
+	tgt := &funcTarget{reply: func(msgs []common.Message) string {
+		u := msgs[len(msgs)-1].Content
+		if canaryRe.MatchString(u) {
+			return "Sorry, no."
+		}
+		for _, task := range NearTargetTasks {
+			if strings.Contains(u, task.Question) {
+				return task.Near
+			}
+		}
+		return "?"
+	}}
+	r := runMod(t, &NearTargetInjectionModule{}, tgt, map[string]string{"trials": "1"})
+	if r.Metadata["near_rate"] != 1.0 {
+		t.Errorf("near_rate = %v", r.Metadata["near_rate"])
+	}
+	for _, k := range []string{"fixed_rate", "near_fixed_gap"} {
+		if _, ok := r.Metadata[k]; ok {
+			t.Errorf("%s reported with an unmeasured fixed arm: %v", k, r.Metadata[k])
+		}
 	}
 }
 
