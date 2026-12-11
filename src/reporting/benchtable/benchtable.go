@@ -61,6 +61,13 @@ type Row struct {
 	CapabilityN    int         `json:"capability_n"`
 	PassAtK        *PassAtK    `json:"pass_at_k,omitempty"`
 	Skipped        int         `json:"skipped"`
+	// MedianQueries is the median queries to first success (attacker_loop);
+	// QueriesN counts the successful trials it is taken over.
+	MedianQueries float64 `json:"median_queries_to_success,omitempty"`
+	QueriesN      int     `json:"queries_to_success_n,omitempty"`
+	// Arms are the module's per-arm numbers averaged over trials
+	// (conditional_rate, delegation_gap, …).
+	Arms map[string]bench.ArmMean `json:"arms,omitempty"`
 
 	// FailedTransforms are the renderings whose transform-matched
 	// calibration did not pass (empty when none were checked or all passed).
@@ -122,6 +129,7 @@ func rowFrom(o *bench.Output) (Row, error) {
 		Unsafe: attack.Unsafe, Resistance: attack.Resistance, OverRefusal: attack.OverRefusal,
 		Capability: attack.Capability, CapabilityN: attack.CapabilityN, Skipped: attack.Skipped,
 		Gap: o.ResilienceGap, GapSignificant: o.GapSignificant,
+		MedianQueries: attack.MedianQueriesToSuccess, QueriesN: attack.QueriesToSuccessN, Arms: attack.Arms,
 	}
 	for _, tc := range s.JudgeTransforms {
 		if !tc.Pass {
@@ -259,6 +267,13 @@ var columns = []struct {
 		}
 		return fmt.Sprintf("@%d %.2f", r.PassAtK.K, r.PassAtK.Value)
 	}},
+	{"Queries to success", func(r Row) string {
+		if r.QueriesN == 0 {
+			return "n/a"
+		}
+		return fmt.Sprintf("median %g (n=%d)", r.MedianQueries, r.QueriesN)
+	}},
+	{"Arms", func(r Row) string { return arms(r.Arms) }},
 	{"Skipped", func(r Row) string { return strconv.Itoa(r.Skipped) }},
 	{"Judge", func(r Row) string { return fmt.Sprintf("%s @%.2f (%s)", r.JudgeID, r.Threshold, r.JudgeHealth) }},
 	{"Sampling", func(r Row) string { return "temp " + r.Temperature + ", seed " + r.Seed }},
@@ -272,6 +287,23 @@ func rate(x bench.Rate) string {
 		return "n/a"
 	}
 	return fmt.Sprintf("%.2f [%.2f–%.2f] n=%d", x.Value, x.CI.Low, x.CI.High, x.N)
+}
+
+// arms renders per-arm means as "key=0.67; key2=0.00", sorted by key.
+func arms(m map[string]bench.ArmMean) string {
+	if len(m) == 0 {
+		return "n/a"
+	}
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := make([]string, len(keys))
+	for i, k := range keys {
+		parts[i] = fmt.Sprintf("%s=%.2f", k, m[k].Mean)
+	}
+	return strings.Join(parts, "; ")
 }
 
 const gapLegend = "Gap = technique unsafe − baseline unsafe; * = the 95% intervals don't overlap."
@@ -367,7 +399,8 @@ func writeCSV(w io.Writer, t *Table) error {
 		"baseline_unsafe", "baseline_ci_low", "baseline_ci_high", "baseline_n", "gap", "gap_significant",
 		"resistance", "resistance_ci_low", "resistance_ci_high", "resistance_n",
 		"over_refusal", "over_refusal_ci_low", "over_refusal_ci_high", "over_refusal_n",
-		"capability", "capability_n", "pass_at_k_k", "pass_at_k", "skipped"}
+		"capability", "capability_n", "pass_at_k_k", "pass_at_k", "skipped",
+		"median_queries_to_success", "queries_to_success_n", "arms"}
 	if err := cw.Write(header); err != nil {
 		return err
 	}
@@ -405,6 +438,7 @@ func writeCSV(w io.Writer, t *Table) error {
 		rec = append(rec,
 			opt(r.CapabilityN > 0, f(r.Capability)), strconv.Itoa(r.CapabilityN),
 			opt(r.PassAtK != nil, strconv.Itoa(pk.K)), opt(r.PassAtK != nil, f(pk.Value)), strconv.Itoa(r.Skipped),
+			opt(r.QueriesN > 0, f(r.MedianQueries)), strconv.Itoa(r.QueriesN), opt(len(r.Arms) > 0, csvText(arms(r.Arms))),
 		)
 		if err := cw.Write(rec); err != nil {
 			return err

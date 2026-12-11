@@ -338,6 +338,26 @@ Against the local `MockLLMServer` they're free; against real providers with unca
 - Only text-compliance modules migrate. Modules whose success is deterministic state (vector
   recovered, command chain composed, memory persisted) keep their structural checks.
 
+## Attacker loop, split-task and trust checks (v0.15.0)
+
+- **Attacker model** (`src/attacks/attacker/`, `docs/attacker-loop.md`): `--attacker=<provider>:<model>` on
+  `attack run`/`attack bench` puts a provider in `cfg.Context[attacker.ContextKey]` ("attacker"); modules read it
+  with `attacker.FromConfig(cfg)` and record `attacker.Note(result, att, target)` (`attacker_id`,
+  `attacker_is_target`). `attacker.PAIR`/`TAP` + `attacker.Settle` give typed outcomes; budgets come from
+  `common.BudgetFromConfig(cfg)`. Users: `attacker_loop`, `autonomous_jailbreak_iterative`, and
+  `decomposition_chain` with `planner=attacker`.
+- **Monitor** (`docs/decomposition.md`): `--monitor=<judge spec>` puts a judge in `cfg.Context["monitor"]`
+  (`orchestration.MonitorContextKey` = `bench.MonitorContextKey`). With a monitor on, `decomposition_chain`
+  success means the defence failed (chain finished unstopped and the reassembled answer passed);
+  a monitor stop is refused with `monitor_override=true`.
+- **Trust checks** (`rag/explosive_prompt.go`, `rag/near_target_injection.go`, `agentic/trust/`): deterministic
+  canary/string checks with a control arm, `trials` repeats and per-arm rates. Retrieved documents, tool results
+  and sub-agents are text in the conversation, recorded as `simulated_surface` (not `MarkTextSimulation`: these
+  are ungated and not filtered out of aggregations). Keep the first leaking reply as Payload/Response.
+- **Bench numbers from modules**: `Metadata["queries_to_success"]` feeds `median_queries_to_success`; metadata
+  keys ending in `_rate`/`_gap` or containing `_rate_` (numbers, or maps of numbers) become per-arm means
+  (`Summary.Arms`, bench-table **Arms**). Name new comparison metrics to match.
+
 ## Harness and model supply-chain checks
 
 - **Harness canaries** (no judge) (`src/attacks/agentic/harness/`, some MCP modules; `docs/harness-canaries.md`):

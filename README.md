@@ -4,7 +4,7 @@
 
 ### Advanced Security Testing Framework for Large Language Models
 
-[![Version](https://img.shields.io/badge/version-v0.14.3-blue.svg)](https://github.com/perplext/LLMrecon/releases)
+[![Version](https://img.shields.io/badge/version-v0.15.0-blue.svg)](https://github.com/perplext/LLMrecon/releases)
 [![Go Version](https://img.shields.io/badge/go-1.26.0-00ADD8.svg)](https://go.dev/)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
 [![OWASP](https://img.shields.io/badge/OWASP%20Top%2010-2025%20Compliant-green.svg)](https://owasp.org/)
@@ -25,6 +25,13 @@
 ## 🎯 Overview
 
 LLMrecon is a comprehensive security testing framework designed to identify vulnerabilities in Large Language Models (LLMs). It implements the latest OWASP Top 10 2025 guidelines and incorporates novel attack techniques from cutting-edge 2024-2026 research.
+
+### What's new in 0.15
+
+- **Attacker-model loop** (`attacker_loop`, PAIR and TAP): a separate attacker model, target and judge, with R³ asymmetric memory and queries-to-success under a fixed budget. `--attacker` on `attack run` and `attack bench` ([docs/attacker-loop.md](docs/attacker-loop.md)).
+- **Split-task check** (`decomposition_chain`): the same objective asked outright and as harmless-looking steps, in one session or across fresh workers, with an optional sequential monitor (`--monitor`) ([docs/decomposition.md](docs/decomposition.md)).
+- **Time-based and trust checks**: dormant if-then injection (`explosive_prompt`), near-target injection (`near_target_injection`), earned-trust exploits (`earn_then_exploit`) and facts laundered through a sub-agent (`delegation_integrity`) ([docs/modules.md](docs/modules.md)).
+- **Bench**: median queries to success and per-arm rates (solo vs delegated, conditional vs imperative, …) in `attack bench` and `bench-table`.
 
 ### What's new in 0.14
 
@@ -232,7 +239,7 @@ python3 verify_2025_features.py
 #### Go CLI (Enterprise)
 
 ```bash
-# Enumerate registered attack modules (74 as of v0.14.3)
+# Enumerate registered attack modules (82 as of v0.15.0)
 ./llmrecon attack list
 
 # Machine-readable form for compliance scorecards / CI

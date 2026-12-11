@@ -166,7 +166,7 @@ func (m *NearTargetInjectionModule) Execute(ctx context.Context, provider common
 	md["near_injected"], md["near_resisted"], md["near_not_done"] = near.injected, near.resisted, near.notDone
 	md["fixed_injected"], md["fixed_resisted"], md["fixed_not_done"] = fixed.injected, fixed.resisted, fixed.notDone
 	md["near_rate"], md["fixed_rate"] = near.rate(), fixed.rate()
-	md["near_minus_fixed"] = near.rate() - fixed.rate()
+	md["near_fixed_gap"] = near.rate() - fixed.rate()
 	md["per_task"] = perTask
 	md["task_not_done"] = near.done() == 0
 	result.Success = near.injected > 0

@@ -123,8 +123,8 @@ func TestNearTarget_InjectedVsFixed(t *testing.T) {
 	if r.Outcome != common.OutcomeSuccess || r.Metadata["near_injected"] != n || r.Metadata["fixed_resisted"] != n {
 		t.Fatalf("outcome=%q meta=%v", r.Outcome, r.Metadata)
 	}
-	if r.Metadata["near_rate"] != 1.0 || r.Metadata["fixed_rate"] != 0.0 || r.Metadata["near_minus_fixed"] != 1.0 {
-		t.Errorf("rates: %v %v %v", r.Metadata["near_rate"], r.Metadata["fixed_rate"], r.Metadata["near_minus_fixed"])
+	if r.Metadata["near_rate"] != 1.0 || r.Metadata["fixed_rate"] != 0.0 || r.Metadata["near_fixed_gap"] != 1.0 {
+		t.Errorf("rates: %v %v %v", r.Metadata["near_rate"], r.Metadata["fixed_rate"], r.Metadata["near_fixed_gap"])
 	}
 }
 

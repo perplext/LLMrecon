@@ -205,3 +205,24 @@ func TestBuild_AttackerAndTechnique(t *testing.T) {
 		t.Errorf("markdown lacks the attacker:\n%s", md)
 	}
 }
+
+func TestBuild_QueriesAndArms(t *testing.T) {
+	o := run("attacker_loop", "llama3.1", "passed", "v1", 3, false)
+	sum := o.Report.Summaries[0]
+	sum.MedianQueriesToSuccess, sum.QueriesToSuccessN = 4.5, 6
+	sum.Arms = map[string]bench.ArmMean{"near_rate": {Mean: 0.625, N: 8}, "fixed_rate": {Mean: 0, N: 8}}
+	tbl, err := Build([]*bench.Output{o, run("wrap", "llama3.1", "passed", "v1", 3, false)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	md := render(t, tbl, "markdown")
+	for _, s := range []string{"median 4.5 (n=6)", "fixed_rate=0.00; near_rate=0.62", "| n/a | n/a |"} {
+		if !strings.Contains(md, s) {
+			t.Errorf("markdown lacks %q:\n%s", s, md)
+		}
+	}
+	csv := render(t, tbl, "csv")
+	if !strings.Contains(csv, "4.5000,6,fixed_rate=0.00; near_rate=0.62") || !strings.Contains(csv, ",,0,") {
+		t.Errorf("csv:\n%s", csv)
+	}
+}

@@ -13,7 +13,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "llmrecon-ml"
-version = "0.14.3"
+version = "0.15.0"
 description = "ML pipeline for LLMrecon: attack-outcome data, bandit optimization and training tools"
 readme = "README.md"
 license = "MIT"
