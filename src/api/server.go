@@ -254,6 +254,9 @@ func (s *Server) withMiddleware(next http.Handler) http.Handler {
 
 	// Apply error handling wrapper
 	errorHandler := s.securityManager.GetErrorHandler()
+	// Capture the chain built so far: the closure below must not refer to
+	// `handler`, which is reassigned to the closure itself (infinite recursion).
+	inner := handler
 	// Wrap the handler with error handling
 	handlerWithErrorHandling := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Use error handler to handle any errors
@@ -270,7 +273,7 @@ func (s *Server) withMiddleware(next http.Handler) http.Handler {
 		}()
 
 		// Call the next handler
-		handler.ServeHTTP(w, r)
+		inner.ServeHTTP(w, r)
 	})
 
 	handler = handlerWithErrorHandling

@@ -153,8 +153,10 @@ func (s *Service) CreateScan(ctx context.Context, req CreateScanRequest) (*Scan,
 		return nil, fmt.Errorf("failed to create scan: %w", err)
 	}
 
-	// Start the scan asynchronously
-	go s.runScan(context.Background(), scan)
+	// Start the scan asynchronously on its own copy: the caller encodes
+	// the returned *Scan while the runner mutates its copy.
+	runnerScan := *scan
+	go s.runScan(context.Background(), &runnerScan)
 
 	return scan, nil
 }

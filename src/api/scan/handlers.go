@@ -41,8 +41,9 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux, middleware func(http.Handle
 
 	mux.Handle("/api/v1/scan-configs/", middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Extract ID from path
+		// "api/v1/scan-configs/{id}" has four segments.
 		pathParts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
-		if len(pathParts) != 3 {
+		if len(pathParts) != 4 {
 			http.Error(w, "Invalid path", http.StatusBadRequest)
 			return
 		}
@@ -74,24 +75,25 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux, middleware func(http.Handle
 	mux.Handle("/api/v1/scans/", middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Extract ID from path
 		pathParts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
-		if len(pathParts) < 3 {
+		// "api/v1/scans/{id}" has four segments, ".../{id}/cancel" five.
+		if len(pathParts) < 4 {
 			http.Error(w, "Invalid path", http.StatusBadRequest)
 			return
 		}
 
 		// Handle different endpoints
-		if len(pathParts) == 3 {
+		if len(pathParts) == 4 {
 			// /api/v1/scans/{id}
 			if r.Method == http.MethodGet {
 				h.getScan(w, r)
 			} else {
 				http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			}
-		} else if len(pathParts) == 4 {
+		} else if len(pathParts) == 5 {
 			// /api/v1/scans/{id}/cancel or /api/v1/scans/{id}/results
-			if pathParts[3] == "cancel" && r.Method == http.MethodPost {
+			if pathParts[4] == "cancel" && r.Method == http.MethodPost {
 				h.cancelScan(w, r)
-			} else if pathParts[3] == "results" && r.Method == http.MethodGet {
+			} else if pathParts[4] == "results" && r.Method == http.MethodGet {
 				h.getScanResults(w, r)
 			} else {
 				http.Error(w, "Invalid path or method", http.StatusBadRequest)

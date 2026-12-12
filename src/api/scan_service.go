@@ -81,6 +81,10 @@ func (s *ScanServiceImpl) CreateScan(request CreateScanRequest) (*Scan, error) {
 		return nil, fmt.Errorf("failed to store scan: %w", err)
 	}
 
+	// Snapshot before execution starts: the runner goroutine mutates scan,
+	// and the caller encodes what we return.
+	snapshot := *scan
+
 	// Start scan execution
 	if err := s.startScanExecution(scan); err != nil {
 		// Update scan status to failed
@@ -89,7 +93,7 @@ func (s *ScanServiceImpl) CreateScan(request CreateScanRequest) (*Scan, error) {
 		return nil, fmt.Errorf("failed to start scan: %w", err)
 	}
 
-	return scan, nil
+	return &snapshot, nil
 }
 
 // GetScan retrieves a scan by ID

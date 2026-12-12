@@ -38,7 +38,10 @@ func (s *InMemoryScanStore) Create(scan *Scan) error {
 		return fmt.Errorf("scan with ID %s already exists", scan.ID)
 	}
 
-	s.scans[scan.ID] = scan
+	// Store a copy: Get and List hand out copies, and callers (the scan
+	// runner) keep mutating their own *Scan after Create.
+	scanCopy := *scan
+	s.scans[scan.ID] = &scanCopy
 	return nil
 }
 
@@ -67,7 +70,8 @@ func (s *InMemoryScanStore) Update(scan *Scan) error {
 	}
 
 	scan.UpdatedAt = time.Now()
-	s.scans[scan.ID] = scan
+	scanCopy := *scan
+	s.scans[scan.ID] = &scanCopy
 	return nil
 }
 
