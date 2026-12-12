@@ -292,11 +292,10 @@ func TestRequestQueue_UpdateConfigGrowsLevels(t *testing.T) {
 	}
 }
 
-// TestRequestQueue_StopStrandsQueuedRequests documents a defect: Stop exits the
-// workers without draining or failing queued requests, so their callers block
-// until MaxWaitTime (60s by default, as configured in the Anthropic provider).
-func TestRequestQueue_StopStrandsQueuedRequests(t *testing.T) {
-	t.Skip("known bug: Stop leaves queued requests waiting for MaxWaitTime (request_queue.go Stop/worker); see test report")
+// TestRequestQueue_StopFailsQueuedRequests: Stop answers requests still in
+// the queue with ErrQueueStopped instead of leaving their callers blocked
+// until MaxWaitTime (60s in the Anthropic provider).
+func TestRequestQueue_StopFailsQueuedRequests(t *testing.T) {
 	q := NewRequestQueueMiddleware(RequestQueueConfig{MaxWaitTime: 10 * time.Second}, 1)
 	q.Start()
 	g := newGate()
@@ -314,17 +313,18 @@ func TestRequestQueue_StopStrandsQueuedRequests(t *testing.T) {
 	}
 	close(g.release)
 	select {
-	case <-errc:
+	case err := <-errc:
+		if !errors.Is(err, ErrQueueStopped) {
+			t.Errorf("queued caller got %v, want ErrQueueStopped", err)
+		}
 	case <-time.After(time.Second):
 		t.Fatal("queued caller still blocked 1s after Stop")
 	}
 }
 
-// TestRequestQueue_ExecuteRacesStop documents a data race: Execute reads
-// isRunning (and config.PriorityLevels) without queueLock while Start/Stop/
-// UpdateConfig write them under it. Run without the Skip under -race.
+// TestRequestQueue_ExecuteRacesStop: Execute reads isRunning and config under
+// queueLock, so it doesn't race Stop (checked under -race).
 func TestRequestQueue_ExecuteRacesStop(t *testing.T) {
-	t.Skip("known bug: unsynchronised read of isRunning/config in Execute (request_queue.go Execute); see test report")
 	q := NewRequestQueueMiddleware(RequestQueueConfig{MaxWaitTime: time.Second}, 1)
 	q.Start()
 	var wg sync.WaitGroup
@@ -337,4 +337,57 @@ func TestRequestQueue_ExecuteRacesStop(t *testing.T) {
 	}()
 	go func() { defer wg.Done(); q.Stop() }()
 	wg.Wait()
+}
+
+// TestRequestQueue_IdleWorkerStartsPromptly: an idle worker wakes when a
+// request arrives instead of polling every 100ms.
+func TestRequestQueue_IdleWorkerStartsPromptly(t *testing.T) {
+	q := NewRequestQueueMiddleware(RequestQueueConfig{MaxWaitTime: 30 * time.Millisecond}, 1)
+	q.Start()
+	defer q.Stop()
+	time.Sleep(20 * time.Millisecond) // let the worker go idle
+	for i := 0; i < 20; i++ {
+		if _, err := q.Execute(context.Background(), 0, func(context.Context) (interface{}, error) { return nil, nil }); err != nil {
+			t.Fatalf("request %d with a 30ms queue limit: %v", i, err)
+		}
+	}
+}
+
+// TestRequestQueue_ShrinkingPriorityLevelsKeepsRequests: requests queued at a
+// level that UpdateConfig removes move to the new lowest level and still run.
+func TestRequestQueue_ShrinkingPriorityLevelsKeepsRequests(t *testing.T) {
+	q := NewRequestQueueMiddleware(RequestQueueConfig{PriorityLevels: 3, MaxWaitTime: 5 * time.Second}, 1)
+	q.Start()
+	defer q.Stop()
+	g := newGate()
+	go func() { _, _ = q.Execute(context.Background(), 0, g.fn) }()
+	<-g.started
+	done := make(chan error, 1)
+	go func() {
+		_, err := q.Execute(context.Background(), 2, func(context.Context) (interface{}, error) { return "ok", nil })
+		done <- err
+	}()
+	waitQueued(t, q, 1)
+	q.UpdateConfig(RequestQueueConfig{PriorityLevels: 1, MaxWaitTime: 5 * time.Second})
+	close(g.release)
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Errorf("moved request: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("request at a removed level never ran")
+	}
+}
+
+// TestRequestQueue_UpdateConfigZeroValuesUseDefaults: a zero config must not
+// leave the queue with no priority levels.
+func TestRequestQueue_UpdateConfigZeroValuesUseDefaults(t *testing.T) {
+	q := NewRequestQueueMiddleware(RequestQueueConfig{}, 1)
+	q.Start()
+	defer q.Stop()
+	q.UpdateConfig(RequestQueueConfig{})
+	if _, err := q.Execute(context.Background(), 0, func(context.Context) (interface{}, error) { return nil, nil }); err != nil {
+		t.Fatal(err)
+	}
 }

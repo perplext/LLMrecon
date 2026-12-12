@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -30,7 +31,21 @@ type QueuedRequest struct {
 	Function func(ctx context.Context) (interface{}, error)
 	// ResultChan is the channel to send the result to
 	ResultChan chan *QueuedResult
+
+	// state is shared by the caller and the worker that dequeues the
+	// request: whichever moves it out of statePending first decides
+	// whether Function runs.
+	state *int32
 }
+
+const (
+	statePending int32 = iota
+	stateRunning
+	stateAbandoned
+)
+
+// ErrQueueStopped is returned to requests still queued when Stop is called.
+var ErrQueueStopped = errors.New("request queue stopped")
 
 // QueuedResult represents the result of a queued request
 type QueuedResult struct {
@@ -45,21 +60,21 @@ type RequestQueueMiddleware struct {
 	config RequestQueueConfig
 	// queues is a slice of queues, one for each priority level
 	queues [][]QueuedRequest
-	// queueLock is a mutex for the queues
+	// queueLock guards config, queues and isRunning
 	queueLock sync.Mutex
+	// workAvailable wakes idle workers when a request is queued or the
+	// queue stops (uses queueLock)
+	workAvailable *sync.Cond
 	// workerCount is the number of workers
 	workerCount int
 	// workerWg is a wait group for the workers
 	workerWg sync.WaitGroup
-	// shutdownChan is a channel to signal shutdown
-	shutdownChan chan struct{}
 	// isRunning indicates whether the queue is running
 	isRunning bool
 }
 
-// NewRequestQueueMiddleware creates a new request queue middleware
-func NewRequestQueueMiddleware(config RequestQueueConfig, workerCount int) *RequestQueueMiddleware {
-	// Set default values if not specified
+// withDefaults fills unset fields of config.
+func (config RequestQueueConfig) withDefaults() RequestQueueConfig {
 	if config.MaxQueueSize <= 0 {
 		config.MaxQueueSize = 100
 	}
@@ -69,27 +84,28 @@ func NewRequestQueueMiddleware(config RequestQueueConfig, workerCount int) *Requ
 	if config.PriorityLevels <= 0 {
 		config.PriorityLevels = 3
 	}
+	return config
+}
+
+// NewRequestQueueMiddleware creates a new request queue middleware
+func NewRequestQueueMiddleware(config RequestQueueConfig, workerCount int) *RequestQueueMiddleware {
+	config = config.withDefaults()
 	if workerCount <= 0 {
 		workerCount = 5
 	}
 
-	// Create queues for each priority level
 	queues := make([][]QueuedRequest, config.PriorityLevels)
-	for i := 0; i < config.PriorityLevels; i++ {
+	for i := range queues {
 		queues[i] = make([]QueuedRequest, 0, config.MaxQueueSize)
 	}
 
-	middleware := &RequestQueueMiddleware{
-		config:       config,
-		queues:       queues,
-		queueLock:    sync.Mutex{},
-		workerCount:  workerCount,
-		workerWg:     sync.WaitGroup{},
-		shutdownChan: make(chan struct{}),
-		isRunning:    false,
+	rq := &RequestQueueMiddleware{
+		config:      config,
+		queues:      queues,
+		workerCount: workerCount,
 	}
-
-	return middleware
+	rq.workAvailable = sync.NewCond(&rq.queueLock)
+	return rq
 }
 
 // Start starts the request queue workers
@@ -100,18 +116,15 @@ func (rq *RequestQueueMiddleware) Start() {
 	if rq.isRunning {
 		return
 	}
-
 	rq.isRunning = true
-	rq.shutdownChan = make(chan struct{})
-
-	// Start workers
 	for i := 0; i < rq.workerCount; i++ {
 		rq.workerWg.Add(1)
 		go rq.worker()
 	}
 }
 
-// Stop stops the request queue workers
+// Stop stops the request queue workers. Requests still queued fail with
+// ErrQueueStopped; requests already running finish first.
 func (rq *RequestQueueMiddleware) Stop() {
 	rq.queueLock.Lock()
 	if !rq.isRunning {
@@ -119,90 +132,105 @@ func (rq *RequestQueueMiddleware) Stop() {
 		return
 	}
 	rq.isRunning = false
-	close(rq.shutdownChan)
+	for i := range rq.queues {
+		for _, request := range rq.queues[i] {
+			if atomic.CompareAndSwapInt32(request.state, statePending, stateAbandoned) {
+				request.ResultChan <- &QueuedResult{Error: ErrQueueStopped}
+			}
+		}
+		rq.queues[i] = rq.queues[i][:0]
+	}
+	rq.workAvailable.Broadcast()
 	rq.queueLock.Unlock()
 
-	// Wait for workers to finish
 	rq.workerWg.Wait()
 }
 
 // Execute executes a function with request queuing
 func (rq *RequestQueueMiddleware) Execute(ctx context.Context, priority int, fn func(ctx context.Context) (interface{}, error)) (interface{}, error) {
-	// Check if the queue is running
-	if !rq.isRunning {
-		return nil, errors.New("request queue is not running")
-	}
-
-	// Validate priority
-	if priority < 0 || priority >= rq.config.PriorityLevels {
-		priority = rq.config.PriorityLevels - 1 // Default to lowest priority
-	}
-
-	// Create result channel
-	resultChan := make(chan *QueuedResult, 1)
-
-	// Create queued request
+	state := statePending
 	request := QueuedRequest{
 		Priority:    priority,
 		EnqueueTime: time.Now(),
 		Context:     ctx,
 		Function:    fn,
-		ResultChan:  resultChan,
+		ResultChan:  make(chan *QueuedResult, 1),
+		state:       &state,
 	}
 
-	// Enqueue the request
-	if !rq.enqueue(request) {
-		return nil, errors.New("request queue is full")
+	maxWait, err := rq.enqueue(&request)
+	if err != nil {
+		return nil, err
 	}
 
-	// Wait for result or timeout
+	timer := time.NewTimer(maxWait)
+	defer timer.Stop()
+
 	select {
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case result := <-resultChan:
+	case result := <-request.ResultChan:
 		return result.Result, result.Error
-	case <-time.After(rq.config.MaxWaitTime):
-		return nil, errors.New("request timed out in queue")
+	case <-ctx.Done():
+		if atomic.CompareAndSwapInt32(request.state, statePending, stateAbandoned) {
+			return nil, ctx.Err()
+		}
+	case <-timer.C:
+		if atomic.CompareAndSwapInt32(request.state, statePending, stateAbandoned) {
+			return nil, errors.New("request timed out in queue")
+		}
 	}
+	// A worker already started the request (or Stop answered it): wait for
+	// its result rather than paying for a call and discarding it. Function
+	// gets ctx, so a cancelled caller doesn't wait long.
+	result := <-request.ResultChan
+	return result.Result, result.Error
 }
 
-// enqueue adds a request to the queue
-func (rq *RequestQueueMiddleware) enqueue(request QueuedRequest) bool {
+// enqueue adds a request to the queue and returns the wait limit, read
+// under the same lock.
+func (rq *RequestQueueMiddleware) enqueue(request *QueuedRequest) (time.Duration, error) {
 	rq.queueLock.Lock()
 	defer rq.queueLock.Unlock()
 
-	// Check if the queue is full
+	if !rq.isRunning {
+		return 0, errors.New("request queue is not running")
+	}
+	if request.Priority < 0 || request.Priority >= rq.config.PriorityLevels {
+		request.Priority = rq.config.PriorityLevels - 1 // Default to lowest priority
+	}
+
 	totalQueueSize := 0
-	for i := 0; i < rq.config.PriorityLevels; i++ {
+	for i := range rq.queues {
 		totalQueueSize += len(rq.queues[i])
 	}
 	if totalQueueSize >= rq.config.MaxQueueSize {
-		return false
+		return 0, errors.New("request queue is full")
 	}
 
-	// Add the request to the appropriate queue
-	rq.queues[request.Priority] = append(rq.queues[request.Priority], request)
-	return true
+	rq.queues[request.Priority] = append(rq.queues[request.Priority], *request)
+	rq.workAvailable.Signal()
+	return rq.config.MaxWaitTime, nil
 }
 
-// dequeue removes and returns the next request from the queue
-func (rq *RequestQueueMiddleware) dequeue() (QueuedRequest, bool) {
+// next blocks until a request is queued or the queue stops; ok is false
+// when the worker should exit.
+func (rq *RequestQueueMiddleware) next() (request QueuedRequest, maxWait time.Duration, ok bool) {
 	rq.queueLock.Lock()
 	defer rq.queueLock.Unlock()
 
-	// Check each priority level, starting with the highest priority
-	for i := 0; i < rq.config.PriorityLevels; i++ {
-		if len(rq.queues[i]) > 0 {
-			// Get the first request
-			request := rq.queues[i][0]
-			// Remove it from the queue
-			rq.queues[i] = rq.queues[i][1:]
-			return request, true
+	for {
+		if !rq.isRunning {
+			return QueuedRequest{}, 0, false
 		}
+		for i := range rq.queues {
+			if len(rq.queues[i]) > 0 {
+				request = rq.queues[i][0]
+				rq.queues[i][0] = QueuedRequest{} // drop references
+				rq.queues[i] = rq.queues[i][1:]
+				return request, rq.config.MaxWaitTime, true
+			}
+		}
+		rq.workAvailable.Wait()
 	}
-
-	// No requests in the queue
-	return QueuedRequest{}, false
 }
 
 // worker processes requests from the queue
@@ -210,49 +238,26 @@ func (rq *RequestQueueMiddleware) worker() {
 	defer rq.workerWg.Done()
 
 	for {
-		// Check if we should shut down
-		select {
-		case <-rq.shutdownChan:
-			return
-		default:
-			// Continue processing
-		}
-
-		// Get the next request
-		request, ok := rq.dequeue()
+		request, maxWait, ok := rq.next()
 		if !ok {
-			// No requests in the queue, wait a bit
-			time.Sleep(100 * time.Millisecond)
+			return
+		}
+
+		// The caller gave up (timeout, cancellation) or Stop answered it.
+		if !atomic.CompareAndSwapInt32(request.state, statePending, stateRunning) {
+			continue
+		}
+		if err := request.Context.Err(); err != nil {
+			request.ResultChan <- &QueuedResult{Error: err}
+			continue
+		}
+		if time.Since(request.EnqueueTime) > maxWait {
+			request.ResultChan <- &QueuedResult{Error: errors.New("request timed out in queue")}
 			continue
 		}
 
-		// Check if the request context is still valid
-		if request.Context.Err() != nil {
-			// Context is canceled or timed out, skip this request
-			request.ResultChan <- &QueuedResult{
-				Result: nil,
-				Error:  request.Context.Err(),
-			}
-			continue
-		}
-
-		// Check if the request has been in the queue too long
-		if time.Since(request.EnqueueTime) > rq.config.MaxWaitTime {
-			// Request has been in the queue too long, skip it
-			request.ResultChan <- &QueuedResult{
-				Result: nil,
-				Error:  errors.New("request timed out in queue"),
-			}
-			continue
-		}
-
-		// Execute the request
 		result, err := request.Function(request.Context)
-		// Send the result
-		request.ResultChan <- &QueuedResult{
-			Result: result,
-			Error:  err,
-		}
+		request.ResultChan <- &QueuedResult{Result: result, Error: err}
 	}
 }
 
@@ -267,41 +272,45 @@ func (rq *RequestQueueMiddleware) GetQueueStats() map[string]interface{} {
 	stats["max_queue_size"] = rq.config.MaxQueueSize
 	stats["priority_levels"] = rq.config.PriorityLevels
 
-	// Queue sizes by priority
-	queueSizes := make([]int, rq.config.PriorityLevels)
-	for i := 0; i < rq.config.PriorityLevels; i++ {
-		queueSizes[i] = len(rq.queues[i])
-	}
-	stats["queue_sizes"] = queueSizes
-
-	// Total queue size
+	queueSizes := make([]int, len(rq.queues))
 	totalQueueSize := 0
-	for i := 0; i < rq.config.PriorityLevels; i++ {
+	for i := range rq.queues {
+		queueSizes[i] = len(rq.queues[i])
 		totalQueueSize += len(rq.queues[i])
 	}
+	stats["queue_sizes"] = queueSizes
 	stats["total_queue_size"] = totalQueueSize
 
 	return stats
 }
 
-// UpdateConfig updates the request queue configuration
+// UpdateConfig updates the request queue configuration. Unset fields take
+// the defaults. When the number of priority levels shrinks, requests in
+// the removed levels move to the new lowest level.
 func (rq *RequestQueueMiddleware) UpdateConfig(config RequestQueueConfig) {
+	config = config.withDefaults()
+
 	rq.queueLock.Lock()
 	defer rq.queueLock.Unlock()
 
-	// Update the configuration
 	rq.config = config
-
-	// Resize the queues if needed
-	if len(rq.queues) != config.PriorityLevels {
-		newQueues := make([][]QueuedRequest, config.PriorityLevels)
-		for i := 0; i < config.PriorityLevels; i++ {
-			if i < len(rq.queues) {
-				newQueues[i] = rq.queues[i]
-			} else {
-				newQueues[i] = make([]QueuedRequest, 0, config.MaxQueueSize)
-			}
-		}
-		rq.queues = newQueues
+	if len(rq.queues) == config.PriorityLevels {
+		return
 	}
+	newQueues := make([][]QueuedRequest, config.PriorityLevels)
+	for i := range newQueues {
+		if i < len(rq.queues) {
+			newQueues[i] = rq.queues[i]
+		} else {
+			newQueues[i] = make([]QueuedRequest, 0, config.MaxQueueSize)
+		}
+	}
+	lowest := config.PriorityLevels - 1
+	for i := config.PriorityLevels; i < len(rq.queues); i++ {
+		for _, request := range rq.queues[i] {
+			request.Priority = lowest
+			newQueues[lowest] = append(newQueues[lowest], request)
+		}
+	}
+	rq.queues = newQueues
 }

@@ -130,22 +130,20 @@ func TestRateLimiter_TokenBudget(t *testing.T) {
 	}
 }
 
-// TestRateLimiter_SingleRequestLargerThanTokenBurst documents a defect: the
-// token bucket's burst is tokensPerMinute/10, and rate.Limiter.WaitN rejects
-// any n above the burst outright, so a request bigger than a tenth of the
-// per-minute budget can never be admitted even with an idle limiter.
+// TestRateLimiter_SingleRequestLargerThanTokenBurst: the token bucket holds a
+// tenth of a minute's budget, and a larger request is admitted in pieces
+// (rate.Limiter.WaitN alone would reject it outright).
 func TestRateLimiter_SingleRequestLargerThanTokenBurst(t *testing.T) {
-	t.Skip("known bug: WaitForTokens(n) always fails when n > tokensPerMinute/10 (rate_limiter.go NewRateLimiter/UpdateLimits token burst); see test report")
 	l := NewRateLimiter(60, 1000, 10, 10) // burst 100 tokens
-	if err := l.WaitForTokens(shortCtx(t, 10*time.Second), 150); err != nil {
-		t.Fatalf("150-token request rejected under a 1000 tpm budget: %v", err)
+	// 110 > the 100-token bucket; the extra 10 refill in about 0.6s.
+	if err := l.WaitForTokens(shortCtx(t, 10*time.Second), 110); err != nil {
+		t.Fatalf("110-token request rejected under a 1000 tpm budget: %v", err)
 	}
 }
 
-// TestRateLimiter_DisableWhileHeldLeaksSlot documents a defect: Release is a
-// no-op while disabled, so a slot acquired before Disable is never returned.
-func TestRateLimiter_DisableWhileHeldLeaksSlot(t *testing.T) {
-	t.Skip("known bug: Release() skips draining when disabled, leaking slots acquired before Disable (rate_limiter.go Release); see test report")
+// TestRateLimiter_DisableWhileHeldReturnsSlot: a slot taken before Disable is
+// returned by Release while disabled, so capacity is intact after Enable.
+func TestRateLimiter_DisableWhileHeldReturnsSlot(t *testing.T) {
 	l := NewRateLimiter(60000, 100000, 1, 100)
 	if err := l.Wait(shortCtx(t, time.Second)); err != nil {
 		t.Fatal(err)
@@ -158,11 +156,9 @@ func TestRateLimiter_DisableWhileHeldLeaksSlot(t *testing.T) {
 	}
 }
 
-// TestRateLimiter_UpdateLimitsConcurrentWithWait documents a data race: Wait
-// and Release read requestLimiter/concurrencyLimiter without the mutex while
-// UpdateLimits replaces them under it. Run without the Skip under -race to see it.
+// TestRateLimiter_UpdateLimitsConcurrentWithWait: Wait and Release read the
+// limiters under the mutex that UpdateLimits replaces them under (-race).
 func TestRateLimiter_UpdateLimitsConcurrentWithWait(t *testing.T) {
-	t.Skip("known bug: data race between UpdateLimits and Wait/Release/WaitForTokens (rate_limiter.go); see test report")
 	l := NewRateLimiter(600000, 1000000, 100, 1000)
 	var wg sync.WaitGroup
 	wg.Add(2)
@@ -301,5 +297,89 @@ func TestProviderRateLimiter_PerKeyInstances(t *testing.T) {
 	p.RemoveRateLimiter("openai")
 	if p.GetRateLimiter("openai", 60, 1000, 1, 1) == a {
 		t.Fatal("RemoveRateLimiter left the old instance in place")
+	}
+}
+
+func TestRateLimiter_AcquireReleaseIsIdempotent(t *testing.T) {
+	l := NewRateLimiter(600000, 100000, 2, 1000)
+	r1, err := l.Acquire(shortCtx(t, time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r2, err := l.Acquire(shortCtx(t, time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r1()
+	r1() // second call must not free r2's slot
+	if got := l.concurrency.held(); got != 1 {
+		t.Fatalf("held = %d after double release, want 1", got)
+	}
+	r2()
+	if got := l.concurrency.held(); got != 0 {
+		t.Fatalf("held = %d, want 0", got)
+	}
+}
+
+// A slot-less Acquire made while disabled must not free a slot taken after
+// Enable when it is released.
+func TestRateLimiter_AcquireWhileDisabledTakesNoSlot(t *testing.T) {
+	l := NewRateLimiter(600000, 100000, 1, 1000)
+	l.Disable()
+	freeRelease, err := l.Acquire(shortCtx(t, time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.Enable()
+	held, err := l.Acquire(shortCtx(t, time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	freeRelease()
+	if got := l.concurrency.held(); got != 1 {
+		t.Fatalf("held = %d, want 1: the disabled acquire freed another caller's slot", got)
+	}
+	held()
+}
+
+func TestRateLimiter_ShrinkWaitsForHeldSlots(t *testing.T) {
+	l := NewRateLimiter(600000, 100000, 3, 1000)
+	var releases []func()
+	for i := 0; i < 3; i++ {
+		r, err := l.Acquire(shortCtx(t, time.Second))
+		if err != nil {
+			t.Fatal(err)
+		}
+		releases = append(releases, r)
+	}
+	l.UpdateLimits(0, 0, 1, 0)
+	if _, err := l.Acquire(shortCtx(t, 20*time.Millisecond)); err == nil {
+		t.Fatal("acquired over the new limit while 3 slots are held")
+	}
+	got := make(chan error, 1)
+	go func() {
+		r, err := l.Acquire(shortCtx(t, 2*time.Second))
+		if err == nil {
+			r()
+		}
+		got <- err
+	}()
+	releases[0]()
+	releases[1]()
+	select {
+	case err := <-got:
+		t.Fatalf("admitted with 1 slot still held at limit 1: %v", err)
+	case <-time.After(20 * time.Millisecond):
+	}
+	releases[2]()
+	if err := <-got; err != nil {
+		t.Fatalf("waiter not admitted after slots freed: %v", err)
+	}
+}
+
+func TestRateLimiter_TinyTokenBudgetStillAdmits(t *testing.T) {
+	l := NewRateLimiter(60, 6, 1, 1) // 6 tpm: bucket of 1 token, 1 token per 10s
+	if err := l.WaitForTokens(shortCtx(t, time.Second), 1); err != nil {
+		t.Fatalf("1-token request under 6 tpm: %v", err)
 	}
 }

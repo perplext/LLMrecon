@@ -26,6 +26,18 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   handler in `server.go` called itself until the stack overflowed.
 - **Scan routes in `llmrecon api` returned 400.** Path segment counts were off
   by one for get, cancel and results, and for scan-config get/update/delete.
+- **Provider rate limiter** (OpenAI, Anthropic): a request for more tokens
+  than a tenth of the per-minute budget always failed; it is now admitted in
+  pieces. `UpdateLimits` (called by Anthropic mid-flight) no longer races
+  in-flight requests, and a slot taken before `Disable` is returned. New
+  `RateLimiter.Acquire` returns a release for exactly that slot; `Wait` and
+  `Release` are deprecated.
+- **Anthropic request queue:** `Stop` now fails queued requests with
+  `ErrQueueStopped` instead of leaving callers blocked for up to 60s. Idle
+  workers wake on new work instead of polling every 100ms, which added up
+  to 100ms to each request. A request that times out in the queue is never
+  started afterwards. `Execute` no longer races `Stop`/`UpdateConfig`, and
+  shrinking the priority levels keeps the queued requests.
 - Data races in the scan store and runner, the provider usage tracker, and
   API-key validation. Log redaction now applies every pattern to
   `AdditionalInfo`. A connection pool with health checks off no longer panics.

@@ -932,10 +932,11 @@ func (p *AnthropicProvider) executeWithResilience(ctx context.Context, operation
 	// Create a function that executes with rate limiting
 	rateLimitedFn := func(ctx context.Context) (interface{}, error) {
 		// Wait for rate limiting
-		if err := p.rateLimiter.Wait(ctx); err != nil {
+		release, err := p.rateLimiter.Acquire(ctx)
+		if err != nil {
 			return nil, err
 		}
-		defer p.rateLimiter.Release()
+		defer release()
 
 		// Execute the function
 		return fn(ctx)
