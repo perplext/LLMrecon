@@ -8,6 +8,18 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ## [Unreleased]
 
+### Added
+
+- **`attack list --format=json` carries the catalog fields** shown in
+  `docs/modules.md`: `package`, `gate`, `gate_scope`, `capability`,
+  `also_capability`, `text_simulation`, `needs`, `owasp_agentic` and
+  `source`. Existing fields are unchanged.
+
+### Changed
+
+- **CI runs the integration smoke tests** (`src/attacks/integration`,
+  in-process mocks only) on every push.
+
 ## [0.15.1] - 2026-12-12
 
 ### Changed

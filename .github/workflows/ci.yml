@@ -108,6 +108,12 @@ jobs:
       - name: Run Go tests
         run: go test -race -count=1 ./...
 
+      - name: Run integration smoke tests
+        # In-process mocks only (no network, no API keys), so they're free here.
+        env:
+          RUN_INTEGRATION: "1"
+        run: go test -race -count=1 ./src/attacks/integration/...
+
       - name: Check Go formatting
         run: |
           unformatted=$(gofmt -l src cmd examples)
