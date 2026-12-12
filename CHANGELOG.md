@@ -13,6 +13,10 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 - **OWASP Agentic mapping:** `best_of_n` and `poetry_attacks` now map to ASI01
   (Agent Goal Hijack), like the other prompt-level guardrail evasions. Every
   registered module now has a mapping.
+- **`compliance.TechniqueToAgenticCategories` reads the generated map.** The
+  hand-written copy was missing the v0.15 modules; the lookup now returns the
+  YAML-derived `GeneratedTechniqueToAgenticCategories` entries (as a copy), so
+  the two can't drift. Existing lookups return the same categories as before.
 
 ## [0.15.0] - 2026-12-11
 
