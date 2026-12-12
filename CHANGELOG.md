@@ -17,6 +17,8 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   hand-written copy was missing the v0.15 modules; the lookup now returns the
   YAML-derived `GeneratedTechniqueToAgenticCategories` entries (as a copy), so
   the two can't drift. Existing lookups return the same categories as before.
+- **`poetry_attacks` cites its source:** Bisconti et al., arXiv 2511.15304
+  (the 62% figure is the paper's average for hand-crafted poems).
 
 ## [0.15.0] - 2026-12-11
 
