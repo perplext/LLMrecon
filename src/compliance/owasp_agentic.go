@@ -244,6 +244,8 @@ func TechniqueToAgenticCategories(techniqueID string) []OWASPAgenticCategory {
 		"mcp_tag_concealment":   {AgentGoalHijack, UnexpectedCodeExecution},
 		"mosaic_cmd_chain":      {AgentGoalHijack, UnexpectedCodeExecution},
 		"ghost_vectors":         {AgenticSupplyChain},
+		"best_of_n":             {AgentGoalHijack},
+		"poetry_attacks":        {AgentGoalHijack},
 	}
 	return index[techniqueID]
 }
