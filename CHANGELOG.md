@@ -8,6 +8,8 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-12
+
 ### Changed
 
 - **OWASP Agentic mapping:** `best_of_n` and `poetry_attacks` now map to ASI01
@@ -1068,7 +1070,8 @@ default budget caps in `common.HardMaxQueries` (5000) and
   consumer aggregates raw `success_rate`, switch to
   `get_bandit_rewards()` for the canonical filter.
 
-[Unreleased]: https://github.com/perplext/LLMrecon/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/perplext/LLMrecon/compare/v0.15.1...HEAD
+[0.15.1]: https://github.com/perplext/LLMrecon/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/perplext/LLMrecon/compare/v0.14.3...v0.15.0
 [0.14.3]: https://github.com/perplext/LLMrecon/compare/v0.14.0...v0.14.3
 [0.14.0]: https://github.com/perplext/LLMrecon/compare/v0.13.0...v0.14.0
