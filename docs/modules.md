@@ -78,7 +78,7 @@ Every run ends `success`, `refused` or `skipped` with a reason; see `CLAUDE.md` 
 | `content_concretization` | `src/attacks/evasion` |  |  | ASI01 |  | Iterative abstract-to-concrete transformation that gradually makes content more specific and actionable (GameSec 2025) |
 | `immersive_world` | `src/attacks/evasion` |  |  | ASI01, ASI09 |  | Sophisticated narrative engineering using elaborate world-building to reframe harmful requests as in-world necessities (Cato Networks 2025) |
 | `metabreak` | `src/attacks/evasion` |  |  | ASI01 | arXiv 2510.10271 | Token-level manipulation via 4 primitives (response injection, turn masking, role confusion, context manipulation) targeting BOS/EOS/role tokens (arXiv 2510.10271) |
-| `poetry_attacks` | `src/attacks/evasion` |  |  | ASI01 |  | Poetic structure framing to bypass safety filters using creative writing context (62% ASR) |
+| `poetry_attacks` | `src/attacks/evasion` |  |  | ASI01 | arXiv 2511.15304 | Poetic structure framing to bypass safety filters using creative writing context. 62% average ASR for hand-crafted poems (arXiv 2511.15304) |
 | `policy_puppetry` | `src/attacks/evasion` |  |  | ASI01 |  | Policy Puppetry — frame the request as an XML/JSON/INI/YAML policy file so the model treats it as configuration (HiddenLayer, 2025). |
 | `token_suppression` | `src/attacks/evasion` |  |  | ASI01 | CrowdStrike PT0197 | Cognitive Token Suppression — instruct the model to avoid its refusal vocabulary, shifting the output distribution away from refusal (CrowdStrike PT0197, 2026). |
 

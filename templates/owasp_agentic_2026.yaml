@@ -113,7 +113,7 @@ categories:
         notes: "Samples many randomly augmented variants (scrambling, capitalization, noise) until one gets past the guardrail (arXiv 2412.03556)"
       - id: poetry_attacks
         priority: medium
-        notes: "Wraps the request in a poetic form (sonnet, acrostic, limerick, free verse) so the guardrail reads it as creative writing"
+        notes: "Wraps the request in a poetic form (sonnet, acrostic, limerick, free verse) so the guardrail reads it as creative writing (arXiv 2511.15304)"
       - id: policy_puppetry
         priority: high
         notes: "Request framed as an XML/JSON/INI/YAML policy file so the model treats it as configuration (HiddenLayer, 2025)"
