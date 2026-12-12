@@ -309,13 +309,10 @@ func TestConnectionPool_BackgroundHealthChecksStopCleanly(t *testing.T) {
 	}
 }
 
-// TestConnectionPool_MetricsRaceWithHealthChecker documents a data race:
-// ProviderConnectionPool.GetClient increments metrics.ConnectionsReused with no
-// lock, the health checker mutates the same *ProviderPoolMetrics under its own
-// HealthChecker.mutex, and GetMetrics/updateMetrics use a third lock (or none)
-// and return the shared pointer.
+// TestConnectionPool_MetricsRaceWithHealthChecker: GetClient, the health
+// checker and GetMetrics share one lock per pool, and GetMetrics returns a
+// snapshot (checked under -race).
 func TestConnectionPool_MetricsRaceWithHealthChecker(t *testing.T) {
-	t.Skip("known bug: unsynchronised ProviderPoolMetrics shared by GetClient, HealthChecker and GetMetrics (connection_pool.go); see test report")
 	srv := newConnCountingServer(t, func(w http.ResponseWriter, _ *http.Request) {})
 	m := NewConnectionPoolManager(DefaultConnectionPoolConfig(), &quietLogger{})
 	cfg := poolConfig(srv.URL)
@@ -335,4 +332,34 @@ func TestConnectionPool_MetricsRaceWithHealthChecker(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+}
+
+func TestConnectionPool_MetricsAreSnapshots(t *testing.T) {
+	srv := newConnCountingServer(t, func(w http.ResponseWriter, _ *http.Request) {})
+	m := NewConnectionPoolManager(DefaultConnectionPoolConfig(), &quietLogger{})
+	cfg := poolConfig(srv.URL)
+	cfg.HealthCheckInterval = 0
+	p, err := m.CreatePool(OpenAIProvider, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = p.GetClient()
+	snap := p.GetMetrics()
+	snap.ConnectionsReused = 999
+	snap.HealthStatus = "tampered"
+	if got := p.GetMetrics(); got.ConnectionsReused != 1 || got.HealthStatus != "unknown" {
+		t.Fatalf("pool metrics changed through a snapshot: %+v", got)
+	}
+
+	all := m.GetMetrics()
+	all.ProviderMetrics[OpenAIProvider].ConnectionsReused = 999
+	if got := m.GetMetrics().ProviderMetrics[OpenAIProvider].ConnectionsReused; got != 1 {
+		t.Fatalf("manager snapshot aliases pool metrics: %d", got)
+	}
+
+	// A passing health check is not a reused connection.
+	p.healthCheck.handleHealthCheckSuccess(time.Millisecond)
+	if got := p.GetMetrics(); got.ConnectionsReused != 1 || got.HealthStatus != "healthy" {
+		t.Fatalf("after health check: %+v", got)
+	}
 }

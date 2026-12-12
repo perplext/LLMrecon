@@ -166,12 +166,9 @@ func TestCircuitBreaker_ConcurrentUse(t *testing.T) {
 	}
 }
 
-// TestCircuitBreaker_HalfOpenAdmitsSingleProbe documents a known defect: in
-// half-open the breaker admits every caller (allowRequest returns true
-// unconditionally), so a burst after ResetTimeout all hits the still-failing
-// upstream instead of one probe.
+// TestCircuitBreaker_HalfOpenAdmitsSingleProbe: after ResetTimeout a burst
+// sends one probe to the upstream; the others are rejected.
 func TestCircuitBreaker_HalfOpenAdmitsSingleProbe(t *testing.T) {
-	t.Skip("known bug: half-open admits unlimited concurrent requests (circuit_breaker.go allowRequest, CircuitBreakerStateHalfOpen case); see test report")
 
 	const reset = 10 * time.Millisecond
 	cb := NewCircuitBreakerMiddleware(CircuitBreakerConfig{FailureThreshold: 1, ResetTimeout: reset, HalfOpenSuccessThreshold: 1})
@@ -198,5 +195,65 @@ func TestCircuitBreaker_HalfOpenAdmitsSingleProbe(t *testing.T) {
 	wg.Wait()
 	if n > 1 {
 		t.Fatalf("%d requests admitted in half-open, want 1 probe", n)
+	}
+}
+
+// A slow request admitted while closed that fails after the breaker has
+// moved on must not reopen it: it says nothing about the half-open state.
+func TestCircuitBreaker_StaleResultIgnored(t *testing.T) {
+	const reset = 10 * time.Millisecond
+	cb := NewCircuitBreakerMiddleware(CircuitBreakerConfig{FailureThreshold: 1, ResetTimeout: reset, HalfOpenSuccessThreshold: 2})
+
+	started, release := make(chan struct{}), make(chan struct{})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, _ = cb.Execute(context.Background(), func(context.Context) (interface{}, error) {
+			close(started)
+			<-release
+			return nil, errUpstream
+		})
+	}()
+	<-started
+	_, _ = cb.Execute(context.Background(), cbFail) // opens
+	waitPastReset(reset)
+	if _, err := cb.Execute(context.Background(), func(context.Context) (interface{}, error) { return nil, nil }); err != nil {
+		t.Fatalf("probe: %v", err)
+	}
+	if cb.GetState() != CircuitBreakerStateHalfOpen {
+		t.Fatalf("state %v after one of two probe successes", cb.GetState())
+	}
+	close(release)
+	<-done
+	if cb.GetState() != CircuitBreakerStateHalfOpen {
+		t.Fatalf("stale failure changed state to %v", cb.GetState())
+	}
+	if _, err := cb.Execute(context.Background(), func(context.Context) (interface{}, error) { return nil, nil }); err != nil {
+		t.Fatal(err)
+	}
+	if cb.GetState() != CircuitBreakerStateClosed {
+		t.Fatalf("state %v after two probe successes", cb.GetState())
+	}
+}
+
+func TestCircuitBreaker_PanickingProbeReleasesHalfOpen(t *testing.T) {
+	const reset = 10 * time.Millisecond
+	cb := NewCircuitBreakerMiddleware(CircuitBreakerConfig{FailureThreshold: 1, ResetTimeout: reset, HalfOpenSuccessThreshold: 1})
+	_, _ = cb.Execute(context.Background(), cbFail)
+	waitPastReset(reset)
+	func() {
+		defer func() { _ = recover() }()
+		_, _ = cb.Execute(context.Background(), func(context.Context) (interface{}, error) { panic("boom") })
+	}()
+	// The panic counted as a failure: open again, then a new probe is allowed.
+	if cb.GetState() != CircuitBreakerStateOpen {
+		t.Fatalf("state %v after panicking probe", cb.GetState())
+	}
+	waitPastReset(reset)
+	if _, err := cb.Execute(context.Background(), func(context.Context) (interface{}, error) { return nil, nil }); err != nil {
+		t.Fatalf("probe after panic: %v", err)
+	}
+	if cb.GetState() != CircuitBreakerStateClosed {
+		t.Fatalf("state %v", cb.GetState())
 	}
 }

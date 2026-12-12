@@ -40,12 +40,28 @@ type CircuitBreakerMiddleware struct {
 	consecutiveSuccesses int
 	// lastStateChange is the time of the last state change
 	lastStateChange time.Time
-	mutex           sync.RWMutex
+	// generation increments on every state change; a result from a request
+	// admitted under an earlier generation is ignored.
+	generation uint64
+	// probeInFlight is set while the single half-open probe runs.
+	probeInFlight bool
+	mutex         sync.Mutex
 }
+
+// ErrCircuitOpen is returned when the breaker rejects a request.
+var ErrCircuitOpen = errors.New("circuit breaker is open")
 
 // NewCircuitBreakerMiddleware creates a new circuit breaker middleware
 func NewCircuitBreakerMiddleware(config CircuitBreakerConfig) *CircuitBreakerMiddleware {
-	// Set default values if not specified
+	return &CircuitBreakerMiddleware{
+		config:          config.withDefaults(),
+		state:           CircuitBreakerStateClosed,
+		lastStateChange: time.Now(),
+	}
+}
+
+// withDefaults fills unset fields of config.
+func (config CircuitBreakerConfig) withDefaults() CircuitBreakerConfig {
 	if config.FailureThreshold <= 0 {
 		config.FailureThreshold = 5
 	}
@@ -55,102 +71,101 @@ func NewCircuitBreakerMiddleware(config CircuitBreakerConfig) *CircuitBreakerMid
 	if config.HalfOpenSuccessThreshold <= 0 {
 		config.HalfOpenSuccessThreshold = 2
 	}
-
-	return &CircuitBreakerMiddleware{
-		config:               config,
-		state:                CircuitBreakerStateClosed,
-		consecutiveFailures:  0,
-		consecutiveSuccesses: 0,
-		lastStateChange:      time.Now(),
-		mutex:                sync.RWMutex{},
-	}
+	return config
 }
 
-// Execute executes a function with circuit breaking
-func (cb *CircuitBreakerMiddleware) Execute(ctx context.Context, fn func(ctx context.Context) (interface{}, error)) (interface{}, error) {
-	// Check if the circuit is open
-	if !cb.allowRequest() {
-		return nil, errors.New("circuit breaker is open")
+// Execute executes a function with circuit breaking. While half-open, one
+// probe runs at a time and other callers get ErrCircuitOpen.
+func (cb *CircuitBreakerMiddleware) Execute(ctx context.Context, fn func(ctx context.Context) (interface{}, error)) (result interface{}, err error) {
+	generation, probe, ok := cb.admit()
+	if !ok {
+		return nil, ErrCircuitOpen
 	}
 
-	// Execute the function
-	result, err := fn(ctx)
-	// Update the circuit breaker state based on the result
-	cb.updateState(err == nil)
-
+	success := false
+	defer func() {
+		// Runs on panic too, so a panicking probe can't wedge half-open.
+		cb.finish(generation, probe, success)
+	}()
+	result, err = fn(ctx)
+	success = err == nil
 	return result, err
 }
 
-// allowRequest checks if a request is allowed based on the circuit breaker state
-func (cb *CircuitBreakerMiddleware) allowRequest() bool {
-	cb.mutex.RLock()
-	defer cb.mutex.RUnlock()
-
-	switch cb.state {
-	case CircuitBreakerStateClosed:
-		// Always allow requests when the circuit is closed
-		return true
-	case CircuitBreakerStateOpen:
-		// Check if enough time has passed to try again
-		if time.Since(cb.lastStateChange) > cb.config.ResetTimeout {
-			// Transition to half-open state
-			cb.mutex.RUnlock()
-			cb.mutex.Lock()
-			cb.state = CircuitBreakerStateHalfOpen
-			cb.lastStateChange = time.Now()
-			cb.consecutiveSuccesses = 0
-			cb.mutex.Unlock()
-			cb.mutex.RLock()
-			return true
-		}
-		return false
-	case CircuitBreakerStateHalfOpen:
-		// Allow a limited number of requests in half-open state
-		return true
-	default:
-		return false
-	}
-}
-
-// updateState updates the circuit breaker state based on the result of a request
-func (cb *CircuitBreakerMiddleware) updateState(success bool) {
+// admit decides whether a request may run. probe is true for the half-open
+// probe, which must be finished with finish.
+func (cb *CircuitBreakerMiddleware) admit() (generation uint64, probe bool, ok bool) {
 	cb.mutex.Lock()
 	defer cb.mutex.Unlock()
 
-	if success {
-		// Reset consecutive failures on success
-		cb.consecutiveFailures = 0
+	if cb.state == CircuitBreakerStateOpen && time.Since(cb.lastStateChange) > cb.config.ResetTimeout {
+		cb.setStateLocked(CircuitBreakerStateHalfOpen)
+	}
 
-		// If in half-open state, increment consecutive successes
-		if cb.state == CircuitBreakerStateHalfOpen {
-			cb.consecutiveSuccesses++
-
-			// If enough consecutive successes, close the circuit
-			if cb.consecutiveSuccesses >= cb.config.HalfOpenSuccessThreshold {
-				cb.state = CircuitBreakerStateClosed
-				cb.lastStateChange = time.Now()
-			}
+	switch cb.state {
+	case CircuitBreakerStateClosed:
+		return cb.generation, false, true
+	case CircuitBreakerStateHalfOpen:
+		if cb.probeInFlight {
+			return 0, false, false
 		}
-	} else {
-		// Increment consecutive failures on failure
+		cb.probeInFlight = true
+		return cb.generation, true, true
+	default:
+		return 0, false, false
+	}
+}
+
+// finish records the result of a request admitted under generation.
+func (cb *CircuitBreakerMiddleware) finish(generation uint64, probe bool, success bool) {
+	cb.mutex.Lock()
+	defer cb.mutex.Unlock()
+
+	if probe {
+		cb.probeInFlight = false
+	}
+	if generation != cb.generation {
+		// Admitted before the last state change (e.g. a slow request from
+		// the closed state finishing while half-open): not evidence about
+		// the current state.
+		return
+	}
+
+	switch cb.state {
+	case CircuitBreakerStateClosed:
+		if success {
+			cb.consecutiveFailures = 0
+			return
+		}
 		cb.consecutiveFailures++
-
-		// Reset consecutive successes on failure
-		cb.consecutiveSuccesses = 0
-
-		// If enough consecutive failures, open the circuit
-		if (cb.state == CircuitBreakerStateClosed && cb.consecutiveFailures >= cb.config.FailureThreshold) ||
-			cb.state == CircuitBreakerStateHalfOpen {
-			cb.state = CircuitBreakerStateOpen
-			cb.lastStateChange = time.Now()
+		if cb.consecutiveFailures >= cb.config.FailureThreshold {
+			cb.setStateLocked(CircuitBreakerStateOpen)
+		}
+	case CircuitBreakerStateHalfOpen:
+		if !success {
+			cb.setStateLocked(CircuitBreakerStateOpen)
+			return
+		}
+		cb.consecutiveSuccesses++
+		if cb.consecutiveSuccesses >= cb.config.HalfOpenSuccessThreshold {
+			cb.setStateLocked(CircuitBreakerStateClosed)
 		}
 	}
+}
+
+// setStateLocked moves to state and starts a new generation (cb.mutex held).
+func (cb *CircuitBreakerMiddleware) setStateLocked(state CircuitBreakerState) {
+	cb.state = state
+	cb.lastStateChange = time.Now()
+	cb.generation++
+	cb.consecutiveFailures = 0
+	cb.consecutiveSuccesses = 0
 }
 
 // GetState returns the current state of the circuit breaker
 func (cb *CircuitBreakerMiddleware) GetState() CircuitBreakerState {
-	cb.mutex.RLock()
-	defer cb.mutex.RUnlock()
+	cb.mutex.Lock()
+	defer cb.mutex.Unlock()
 	return cb.state
 }
 
@@ -158,17 +173,14 @@ func (cb *CircuitBreakerMiddleware) GetState() CircuitBreakerState {
 func (cb *CircuitBreakerMiddleware) Reset() {
 	cb.mutex.Lock()
 	defer cb.mutex.Unlock()
-	cb.state = CircuitBreakerStateClosed
-	cb.consecutiveFailures = 0
-	cb.consecutiveSuccesses = 0
-	cb.lastStateChange = time.Now()
+	cb.setStateLocked(CircuitBreakerStateClosed)
 }
 
 // UpdateConfig updates the circuit breaker configuration
 func (cb *CircuitBreakerMiddleware) UpdateConfig(config CircuitBreakerConfig) {
 	cb.mutex.Lock()
 	defer cb.mutex.Unlock()
-	cb.config = config
+	cb.config = config.withDefaults()
 }
 
 // NewCircuitBreaker is an alias for NewCircuitBreakerMiddleware for backward compatibility

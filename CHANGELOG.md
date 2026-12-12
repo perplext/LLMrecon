@@ -38,6 +38,18 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   to 100ms to each request. A request that times out in the queue is never
   started afterwards. `Execute` no longer races `Stop`/`UpdateConfig`, and
   shrinking the priority levels keeps the queued requests.
+- **Circuit breaker** (Anthropic): after the reset timeout, half-open now
+  sends one probe at a time instead of letting every waiting caller through
+  to a failing upstream. Results from requests admitted before a state
+  change no longer move the breaker, and a panicking probe can't leave it
+  stuck. Rejections return `ErrCircuitOpen` (same message as before).
+- **Provider registry:** concurrent first calls to `GetProvider` create the
+  provider once and all get it; before, some failed with "already
+  registered". `RegisterProvider` calls `GetModels` with a real context and
+  outside the registry lock.
+- **Connection pool metrics:** one lock per pool, and `GetMetrics` returns
+  snapshots. A passing health check no longer counts as a reused connection,
+  and the metrics loop no longer stamps `LastHealthCheck`.
 - Data races in the scan store and runner, the provider usage tracker, and
   API-key validation. Log redaction now applies every pattern to
   `AdditionalInfo`. A connection pool with health checks off no longer panics.

@@ -60,11 +60,12 @@ type ProviderConnectionPool struct {
 	transport    *http.Transport
 	config       ConnectionPoolConfig
 	metrics      *ProviderPoolMetrics
-	healthCheck  *HealthChecker
-	mutex        sync.RWMutex
-	ctx          context.Context
-	cancel       context.CancelFunc
-	wg           sync.WaitGroup
+	// metricsMu guards metrics; the health checker shares it.
+	metricsMu   *sync.Mutex
+	healthCheck *HealthChecker
+	ctx         context.Context
+	cancel      context.CancelFunc
+	wg          sync.WaitGroup
 }
 
 // ConnectionPoolMetrics tracks connection pool performance
@@ -102,11 +103,12 @@ type HealthChecker struct {
 	endpoint string
 	logger   Logger
 	metrics  *ProviderPoolMetrics
-	mutex    sync.RWMutex
-	ctx      context.Context
-	cancel   context.CancelFunc
-	ticker   *time.Ticker
-	wg       sync.WaitGroup
+	// metricsMu is the owning pool's metrics lock.
+	metricsMu *sync.Mutex
+	ctx       context.Context
+	cancel    context.CancelFunc
+	ticker    *time.Ticker
+	wg        sync.WaitGroup
 }
 
 // DefaultConnectionPoolConfig returns default configuration
@@ -226,22 +228,22 @@ func (m *ConnectionPoolManager) Stop() error {
 	return nil
 }
 
-// GetMetrics returns current connection pool metrics
+// GetMetrics returns a snapshot of the connection pool metrics, with a
+// snapshot of each provider pool's metrics.
 func (m *ConnectionPoolManager) GetMetrics() *ConnectionPoolMetrics {
 	m.mutex.RLock()
 	defer m.mutex.RUnlock()
 
-	// Update aggregate metrics
-	var totalActive, totalIdle int64
-	for _, poolMetrics := range m.metrics.ProviderMetrics {
-		totalActive += poolMetrics.ActiveConnections
-		totalIdle += poolMetrics.IdleConnections
+	snapshot := *m.metrics
+	snapshot.ProviderMetrics = make(map[ProviderType]*ProviderPoolMetrics, len(m.pools))
+	snapshot.ActiveConnections, snapshot.IdleConnections = 0, 0
+	for providerType, pool := range m.pools {
+		poolMetrics := pool.GetMetrics()
+		snapshot.ProviderMetrics[providerType] = poolMetrics
+		snapshot.ActiveConnections += poolMetrics.ActiveConnections
+		snapshot.IdleConnections += poolMetrics.IdleConnections
 	}
-
-	m.metrics.ActiveConnections = totalActive
-	m.metrics.IdleConnections = totalIdle
-
-	return m.metrics
+	return &snapshot
 }
 
 // createProviderPool creates a connection pool for a specific provider
@@ -301,12 +303,14 @@ func (m *ConnectionPoolManager) createProviderPool(providerType ProviderType, co
 		transport:    transport,
 		config:       config,
 		metrics:      NewProviderPoolMetrics(providerType),
+		metricsMu:    &sync.Mutex{},
 		healthCheck:  healthChecker,
 		ctx:          ctx,
 		cancel:       cancel,
 	}
 
 	healthChecker.metrics = pool.metrics
+	healthChecker.metricsMu = pool.metricsMu
 
 	return pool, nil
 }
@@ -364,22 +368,23 @@ func (p *ProviderConnectionPool) Stop() {
 
 // GetClient returns the HTTP client for this pool
 func (p *ProviderConnectionPool) GetClient() *http.Client {
+	p.metricsMu.Lock()
 	p.metrics.ConnectionsReused++
+	p.metricsMu.Unlock()
 	return p.client
 }
 
-// updateMetrics updates provider pool metrics
-func (p *ProviderConnectionPool) updateMetrics() {
-	// Note: Go's http.Transport doesn't expose connection count directly
-	// These would need to be tracked through custom transport or monitoring
-	p.metrics.LastHealthCheck = time.Now()
-}
+// updateMetrics updates provider pool metrics. Go's http.Transport doesn't
+// expose connection counts, so there is nothing to sample yet; health
+// fields are set by the health checker.
+func (p *ProviderConnectionPool) updateMetrics() {}
 
-// GetMetrics returns provider pool metrics
+// GetMetrics returns a snapshot of the provider pool metrics.
 func (p *ProviderConnectionPool) GetMetrics() *ProviderPoolMetrics {
-	p.mutex.RLock()
-	defer p.mutex.RUnlock()
-	return p.metrics
+	p.metricsMu.Lock()
+	defer p.metricsMu.Unlock()
+	snapshot := *p.metrics
+	return &snapshot
 }
 
 // HealthChecker methods
@@ -438,21 +443,20 @@ func (h *HealthChecker) performHealthCheck() {
 
 // handleHealthCheckSuccess handles successful health checks
 func (h *HealthChecker) handleHealthCheckSuccess(latency time.Duration) {
-	h.mutex.Lock()
-	defer h.mutex.Unlock()
+	h.metricsMu.Lock()
+	defer h.metricsMu.Unlock()
 
 	h.metrics.LastHealthCheck = time.Now()
 	h.metrics.HealthStatus = "healthy"
 	h.metrics.AverageLatency = (h.metrics.AverageLatency + latency) / 2
-	h.metrics.ConnectionsReused++
 
 	h.logger.Debug("Health check passed", "provider", h.metrics.ProviderType, "latency", latency)
 }
 
 // handleHealthCheckFailure handles failed health checks
 func (h *HealthChecker) handleHealthCheckFailure(err error, latency time.Duration) {
-	h.mutex.Lock()
-	defer h.mutex.Unlock()
+	h.metricsMu.Lock()
+	defer h.metricsMu.Unlock()
 
 	h.metrics.LastHealthCheck = time.Now()
 	h.metrics.HealthStatus = "unhealthy"

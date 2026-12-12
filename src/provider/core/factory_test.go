@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"errors"
 	"sort"
 	"strings"
@@ -151,31 +152,66 @@ func TestProviderRegistry_LazyCreationViaFactory(t *testing.T) {
 	}
 }
 
-// TestProviderRegistry_ConcurrentLazyCreation documents a defect: GetProvider
-// checks the cache, then creates and registers outside the lock, so two
-// concurrent first calls both create a provider and the loser gets "already
-// registered" back as an error. It also iterates providerFactories without
-// holding the mutex.
+// TestProviderRegistry_ConcurrentLazyCreation: concurrent first calls create
+// the provider once and all succeed.
 func TestProviderRegistry_ConcurrentLazyCreation(t *testing.T) {
-	t.Skip("known bug: check-then-create race in DefaultProviderRegistry.GetProvider (factory.go); see test report")
 	r := NewDefaultProviderRegistry()
-	_ = r.RegisterProviderFactory(&countingFactory{types: []ProviderType{DeepSeekProvider}})
+	f := &countingFactory{types: []ProviderType{DeepSeekProvider}}
+	_ = r.RegisterProviderFactory(f)
 	var wg sync.WaitGroup
 	errs := make(chan error, 32)
+	got := make(chan Provider, 32)
 	for i := 0; i < 32; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if _, err := r.GetProvider(DeepSeekProvider); err != nil {
+			p, err := r.GetProvider(DeepSeekProvider)
+			if err != nil {
 				errs <- err
+				return
 			}
+			got <- p
 		}()
 	}
 	wg.Wait()
 	close(errs)
+	close(got)
 	for err := range errs {
 		t.Errorf("concurrent GetProvider failed: %v", err)
 	}
+	var first Provider
+	for p := range got {
+		if first == nil {
+			first = p
+		} else if p != first {
+			t.Error("callers got different provider instances")
+		}
+	}
+	if n := f.created.Load(); n != 1 {
+		t.Errorf("factory called %d times, want 1", n)
+	}
+}
+
+// RegisterProvider passes GetModels a usable context, not nil.
+func TestProviderRegistry_RegisterPassesContext(t *testing.T) {
+	r := NewDefaultProviderRegistry()
+	p := &ctxCheckingProvider{BaseProvider: stubProvider(DeepSeekProvider, ModelInfo{ID: "m"})}
+	if err := r.RegisterProvider(p); err != nil {
+		t.Fatal(err)
+	}
+	if !p.sawContext {
+		t.Error("GetModels got a nil context")
+	}
+}
+
+type ctxCheckingProvider struct {
+	*BaseProvider
+	sawContext bool
+}
+
+func (p *ctxCheckingProvider) GetModels(ctx context.Context) ([]ModelInfo, error) {
+	p.sawContext = ctx != nil
+	return p.BaseProvider.GetModels(ctx)
 }
 
 func TestModelRegistry_Lookups(t *testing.T) {

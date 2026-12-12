@@ -2,6 +2,7 @@
 package core
 
 import (
+	"context"
 	"fmt"
 	"sync"
 )
@@ -69,6 +70,9 @@ type DefaultProviderRegistry struct {
 	capabilityProviderMap map[ModelCapability][]ProviderType
 	// mutex is a mutex for concurrent access to the registry
 	mutex sync.RWMutex
+	// createMu serialises lazy creation in GetProvider so a provider type
+	// is created once even when first requested concurrently.
+	createMu sync.Mutex
 }
 
 // NewDefaultProviderRegistry creates a new default provider registry
@@ -83,27 +87,30 @@ func NewDefaultProviderRegistry() *DefaultProviderRegistry {
 
 // RegisterProvider registers a provider
 func (r *DefaultProviderRegistry) RegisterProvider(provider Provider) error {
-	r.mutex.Lock()
-	defer r.mutex.Unlock()
-
 	providerType := provider.GetType()
-	if _, exists := r.providers[providerType]; exists {
+
+	r.mutex.RLock()
+	_, exists := r.providers[providerType]
+	r.mutex.RUnlock()
+	if exists {
 		return fmt.Errorf("provider with type %s already registered", providerType)
 	}
 
+	// Ask for the models outside the lock: a real provider may make a
+	// network call here, and it needs a non-nil context.
+	models, modelsErr := provider.GetModels(context.Background())
+
+	r.mutex.Lock()
+	defer r.mutex.Unlock()
+	if _, exists := r.providers[providerType]; exists {
+		return fmt.Errorf("provider with type %s already registered", providerType)
+	}
 	r.providers[providerType] = provider
 
-	// Update model provider map
-	models, err := provider.GetModels(nil)
-	if err == nil {
+	if modelsErr == nil {
 		for _, model := range models {
 			r.modelProviderMap[model.ID] = providerType
-
-			// Update capability provider map
 			for _, capability := range model.Capabilities {
-				if _, exists := r.capabilityProviderMap[capability]; !exists {
-					r.capabilityProviderMap[capability] = make([]ProviderType, 0)
-				}
 				r.capabilityProviderMap[capability] = append(r.capabilityProviderMap[capability], providerType)
 			}
 		}
@@ -121,36 +128,50 @@ func (r *DefaultProviderRegistry) RegisterProviderFactory(factory ProviderFactor
 	return nil
 }
 
-// GetProvider returns a provider by type
-func (r *DefaultProviderRegistry) GetProvider(providerType ProviderType) (Provider, error) {
+// cached returns the registered provider of providerType, if any.
+func (r *DefaultProviderRegistry) cached(providerType ProviderType) (Provider, bool) {
 	r.mutex.RLock()
-	provider, exists := r.providers[providerType]
-	r.mutex.RUnlock()
+	defer r.mutex.RUnlock()
+	provider, ok := r.providers[providerType]
+	return provider, ok
+}
 
-	if exists {
+// GetProvider returns a provider by type, creating it with a registered
+// factory on first use. Concurrent first calls create it once and all get
+// the same provider.
+func (r *DefaultProviderRegistry) GetProvider(providerType ProviderType) (Provider, error) {
+	if provider, ok := r.cached(providerType); ok {
 		return provider, nil
 	}
 
-	// Try to create provider using factories
-	for _, factory := range r.providerFactories {
+	r.createMu.Lock()
+	defer r.createMu.Unlock()
+	if provider, ok := r.cached(providerType); ok {
+		return provider, nil
+	}
+
+	r.mutex.RLock()
+	factories := append([]ProviderFactory(nil), r.providerFactories...)
+	r.mutex.RUnlock()
+
+	for _, factory := range factories {
 		for _, supportedType := range factory.GetSupportedProviderTypes() {
-			if supportedType == providerType {
-				// Create provider with default configuration
-				provider, err := factory.CreateProvider(&ProviderConfig{
-					Type: providerType,
-				})
-				if err != nil {
-					return nil, err
-				}
-
-				// Register provider
-				err = r.RegisterProvider(provider)
-				if err != nil {
-					return nil, err
-				}
-
-				return provider, nil
+			if supportedType != providerType {
+				continue
 			}
+			provider, err := factory.CreateProvider(&ProviderConfig{Type: providerType})
+			if err != nil {
+				return nil, err
+			}
+			if err := r.RegisterProvider(provider); err != nil {
+				// Registered directly by someone else meanwhile: use theirs.
+				if existing, ok := r.cached(providerType); ok {
+					_ = provider.Close()
+					return existing, nil
+				}
+				return nil, err
+			}
+			return provider, nil
 		}
 	}
 
