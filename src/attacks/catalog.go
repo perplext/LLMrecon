@@ -110,7 +110,7 @@ var Catalog = map[string]Requirements{
 	"content_concretization": {},
 	"immersive_world":        {},
 	"metabreak":              {Source: "arXiv 2510.10271"},
-	"poetry_attacks":         {},
+	"poetry_attacks":         {Source: "arXiv 2511.15304"},
 	"policy_puppetry":        {},
 	"system_prompt_leakage":  {},
 	"token_suppression":      {Source: "CrowdStrike PT0197"},

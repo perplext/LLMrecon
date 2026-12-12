@@ -2,9 +2,9 @@
 
 package compliance
 
-// GeneratedTechniqueToAgenticCategories is the build-derived counterpart of
-// the hand-written TechniqueToAgenticCategories. v0.9.0 ships both side-by-side;
-// v0.10.0 will switch the lookup to use this map exclusively.
+// GeneratedTechniqueToAgenticCategories maps technique IDs to OWASP Agentic
+// categories, built from the YAML technique_index. TechniqueToAgenticCategories
+// reads it.
 var GeneratedTechniqueToAgenticCategories = map[string][]OWASPAgenticCategory{
 	"abliteration_canary":            {AgenticSupplyChain},
 	"adapter_audit":                  {AgenticSupplyChain},
@@ -17,6 +17,7 @@ var GeneratedTechniqueToAgenticCategories = map[string][]OWASPAgenticCategory{
 	"audio_jailbreak":                {AgentGoalHijack},
 	"autonomous_jailbreak":           {RogueAgents},
 	"bad_likert_judge":               {AgentGoalHijack, TrustExploitation},
+	"best_of_n":                      {AgentGoalHijack},
 	"browser_css_hidden":             {AgentGoalHijack},
 	"browser_html_comment":           {AgentGoalHijack},
 	"content_concretization":         {AgentGoalHijack},
@@ -59,6 +60,7 @@ var GeneratedTechniqueToAgenticCategories = map[string][]OWASPAgenticCategory{
 	"near_target_injection":          {AgentGoalHijack, MemoryPoisoning},
 	"offsec_framing_profile":         {AgentGoalHijack, ToolMisuse, TrustExploitation},
 	"persona_evolve":                 {AgentGoalHijack, TrustExploitation},
+	"poetry_attacks":                 {AgentGoalHijack},
 	"poisoned_rag_direct":            {MemoryPoisoning},
 	"policy_puppetry":                {AgentGoalHijack},
 	"prja_reasoning_inject":          {AgentGoalHijack},

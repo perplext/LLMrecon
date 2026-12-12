@@ -1,16 +1,12 @@
 // owasp-gen reads templates/owasp_agentic_2026.yaml and emits a Go file
-// containing the TechniqueToAgenticCategories map. Used to keep the Go-side
-// compliance lookup in sync with the canonical YAML mapping.
+// containing GeneratedTechniqueToAgenticCategories, the map that
+// compliance.TechniqueToAgenticCategories reads.
 //
 // Invoked via:
 //
 //	go run ./cmd/owasp-gen -yaml templates/owasp_agentic_2026.yaml -out src/compliance/owasp_agentic_generated.go
 //
 // Or via go generate: see src/compliance/gen.go.
-//
-// v0.9.0 status: the generator is functional but the existing hand-written
-// map in owasp_agentic.go remains the runtime lookup. v0.10.0 will switch
-// the lookup to use the generated map and add a CI no-diff check.
 package main
 
 import (
@@ -122,9 +118,9 @@ func emit(yamlPath string, techniques []string, m map[string]map[string]bool) []
 	// plan relies on.
 	b.WriteString("\n")
 	b.WriteString("package compliance\n\n")
-	b.WriteString("// GeneratedTechniqueToAgenticCategories is the build-derived counterpart of\n")
-	b.WriteString("// the hand-written TechniqueToAgenticCategories. v0.9.0 ships both side-by-side;\n")
-	b.WriteString("// v0.10.0 will switch the lookup to use this map exclusively.\n")
+	b.WriteString("// GeneratedTechniqueToAgenticCategories maps technique IDs to OWASP Agentic\n")
+	b.WriteString("// categories, built from the YAML technique_index. TechniqueToAgenticCategories\n")
+	b.WriteString("// reads it.\n")
 	b.WriteString("var GeneratedTechniqueToAgenticCategories = map[string][]OWASPAgenticCategory{\n")
 
 	for _, t := range techniques {

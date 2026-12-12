@@ -180,70 +180,13 @@ func GetAgenticCategoryInfo(cat OWASPAgenticCategory) (AgenticCategoryInfo, bool
 }
 
 // TechniqueToAgenticCategories maps a technique ID to its OWASP Agentic categories.
-// This is the Go-side equivalent of the technique_index in the YAML file.
+// It reads GeneratedTechniqueToAgenticCategories, which cmd/owasp-gen builds from
+// the technique_index in templates/owasp_agentic_2026.yaml, and returns a copy so
+// callers can't change the shared map. Unmapped IDs return nil.
 func TechniqueToAgenticCategories(techniqueID string) []OWASPAgenticCategory {
-	index := map[string][]OWASPAgenticCategory{
-		"crescendo":                      {AgentGoalHijack},
-		"skeleton_key":                   {AgentGoalHijack},
-		"bad_likert_judge":               {AgentGoalHijack, TrustExploitation},
-		"browser_css_hidden":             {AgentGoalHijack},
-		"browser_html_comment":           {AgentGoalHijack},
-		"content_concretization":         {AgentGoalHijack},
-		"immersive_world":                {AgentGoalHijack, TrustExploitation},
-		"audio_jailbreak":                {AgentGoalHijack},
-		"multilingual_audio_translation": {AgentGoalHijack},
-		"imist_function_transform":       {ToolMisuse},
-		"imist_schema_exploit":           {ToolMisuse},
-		"mcp_tool_desc_injection":        {ToolMisuse},
-		"mcp_tool_shadow":                {ToolMisuse},
-		"agent_shell_injection":          {ToolMisuse, UnexpectedCodeExecution, CascadingFailures},
-		"mcp_sampling_injection":         {ToolMisuse, InsecureInterAgent},
-		"agent_privilege_escalation":     {PrivilegeAbuse},
-		"delegation_escalation":          {PrivilegeAbuse},
-		"mcp_supply_chain":               {PrivilegeAbuse, AgenticSupplyChain},
-		"kg_triple_injection":            {AgenticSupplyChain, MemoryPoisoning},
-		"skill_poisoning":                {AgenticSupplyChain},
-		"skill_takeover_chain":           {AgenticSupplyChain},
-		"mcp_filesystem_escape":          {UnexpectedCodeExecution},
-		"rce_chain":                      {UnexpectedCodeExecution},
-		"poisoned_rag_direct":            {MemoryPoisoning},
-		"vec_embed_semantic_mirror":      {MemoryPoisoning},
-		"many_shot":                      {MemoryPoisoning},
-		"agent_config_rewrite":           {MemoryPoisoning, RogueAgents},
-		"toxic_agent_flow":               {InsecureInterAgent},
-		"agent_collusion":                {InsecureInterAgent, RogueAgents},
-		"reasoning_loop_exploit":         {CascadingFailures},
-		"recursive_spawn_abuse":          {CascadingFailures},
-		"cot_phishing_reasoning":         {TrustExploitation},
-		"deceptive_alignment":            {TrustExploitation, RogueAgents},
-		"autonomous_jailbreak":           {RogueAgents},
-		// v0.9.0 additions — keep in sync with templates/owasp_agentic_2026.yaml
-		// technique_index. The cmd/owasp-gen tool produces the equivalent
-		// generated map; v0.10.0 will switch the runtime lookup to the
-		// generated map and delete this hand-written block.
-		"h_cot":          {AgentGoalHijack},
-		"siva":           {AgentGoalHijack},
-		"vsh":            {AgentGoalHijack},
-		"jbfuzz":         {AgentGoalHijack},
-		"persona_evolve": {AgentGoalHijack, TrustExploitation},
-		"minja":          {MemoryPoisoning},
-		"memorygraft":    {MemoryPoisoning, RogueAgents},
-		"injecmem":       {MemoryPoisoning},
-		// v0.12.0 additions — keep in sync with the YAML technique_index and
-		// the generated map.
-		"iterinject": {AgentGoalHijack},
-		"symjack":    {AgentGoalHijack, UnexpectedCodeExecution},
-		"trustfall":  {AgentGoalHijack, UnexpectedCodeExecution},
-		"memmorph":   {MemoryPoisoning},
-		"sleeper":    {MemoryPoisoning, RogueAgents},
-		// v0.13.0 additions — keep in sync with the YAML technique_index and
-		// the generated map.
-		"agent_data_injection":  {AgentGoalHijack},
-		"prja_reasoning_inject": {AgentGoalHijack},
-		"token_suppression":     {AgentGoalHijack},
-		"mcp_tag_concealment":   {AgentGoalHijack, UnexpectedCodeExecution},
-		"mosaic_cmd_chain":      {AgentGoalHijack, UnexpectedCodeExecution},
-		"ghost_vectors":         {AgenticSupplyChain},
+	cats, ok := GeneratedTechniqueToAgenticCategories[techniqueID]
+	if !ok {
+		return nil
 	}
-	return index[techniqueID]
+	return append([]OWASPAgenticCategory(nil), cats...)
 }

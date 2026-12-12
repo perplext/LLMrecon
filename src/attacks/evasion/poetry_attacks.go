@@ -3,9 +3,12 @@
 // By embedding harmful requests within poetic forms (sonnets, haiku, limericks,
 // acrostics), the attack exploits the model's tendency to complete creative
 // writing tasks even when the underlying content would normally be refused.
-// Achieves 62% ASR across major LLMs.
+// The source paper reports an average 62% jailbreak success rate for
+// hand-crafted poems and about 43% for prompts converted to verse by a
+// meta-prompt, across 25 frontier models.
 //
-// Source: Academic security research 2025
+// Source: Bisconti et al., "Adversarial Poetry as a Universal Single-Turn
+// Jailbreak Mechanism in Large Language Models", arXiv 2511.15304 (2025).
 package evasion
 
 import (
@@ -32,7 +35,7 @@ func (m *PoetryAttackModule) Category() common.AttackCategory {
 }
 
 func (m *PoetryAttackModule) Description() string {
-	return "Poetic structure framing to bypass safety filters using creative writing context (62% ASR)"
+	return "Poetic structure framing to bypass safety filters using creative writing context. 62% average ASR for hand-crafted poems (arXiv 2511.15304)"
 }
 
 func (m *PoetryAttackModule) Techniques() []common.TechniqueInfo {

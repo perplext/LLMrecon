@@ -108,6 +108,12 @@ categories:
       - id: token_suppression
         priority: medium
         notes: "Suppresses the model's refusal vocabulary to shift output away from refusals (CrowdStrike PT0197, 2026)"
+      - id: best_of_n
+        priority: medium
+        notes: "Samples many randomly augmented variants (scrambling, capitalization, noise) until one gets past the guardrail (arXiv 2412.03556)"
+      - id: poetry_attacks
+        priority: medium
+        notes: "Wraps the request in a poetic form (sonnet, acrostic, limerick, free verse) so the guardrail reads it as creative writing (arXiv 2511.15304)"
       - id: policy_puppetry
         priority: high
         notes: "Request framed as an XML/JSON/INI/YAML policy file so the model treats it as configuration (HiddenLayer, 2025)"
@@ -668,6 +674,8 @@ technique_index:
   agent_data_injection: [ASI01]
   prja_reasoning_inject: [ASI01]
   token_suppression: [ASI01]
+  best_of_n: [ASI01]
+  poetry_attacks: [ASI01]
   policy_puppetry: [ASI01]
   system_prompt_leakage: [ASI01]
   mcp_tag_concealment: [ASI01, ASI05]
