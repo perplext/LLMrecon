@@ -1,25 +1,15 @@
-// Package compliance — OWASP Agentic 2026 mapping codegen scaffolding (v0.9.0).
+// Package compliance — OWASP Agentic 2026 mapping codegen.
 //
-// The hand-written TechniqueToAgenticCategories map in owasp_agentic.go has
-// historically drifted from the canonical mapping in
-// templates/owasp_agentic_2026.yaml (the YAML lists more techniques than the
-// Go map encodes). The v0.9.0 plan introduces a code generator that derives
-// the Go map from the YAML at build time, eliminating drift by construction.
+// templates/owasp_agentic_2026.yaml is the source of the mapping. cmd/owasp-gen
+// turns its technique_index into GeneratedTechniqueToAgenticCategories
+// (owasp_agentic_generated.go), and TechniqueToAgenticCategories reads that map,
+// so there is no second hand-written copy to drift.
 //
-// To regenerate the map locally:
+// To regenerate:
 //
-//	go run ./cmd/owasp-gen \
-//	    -yaml templates/owasp_agentic_2026.yaml \
-//	    -out  src/compliance/owasp_agentic_generated.go
+//	go generate ./src/compliance/...
 //
-// In CI: `go generate ./... && git diff --exit-code` will fail the build
-// when the generated file is out of sync. This is wired up in v0.10.0.
-//
-// v0.9.0 ships the generator and this scaffolding only; the existing
-// hand-written map in owasp_agentic.go remains the canonical lookup for
-// runtime behavior. v0.10.0 will switch the lookup to the generated map and
-// delete the hand-written entries. This intermediate step lets us ship the
-// generator (and its tests) without changing runtime behavior.
+// scripts/verify-drift.sh fails when the generated file is out of date.
 
 package compliance
 

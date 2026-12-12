@@ -279,7 +279,7 @@ Hard ceilings clamp operator config; `(*EngineBudget).Clamp()` names each clampe
 
 ### OWASP Agentic 2026 mapping
 
-`templates/owasp_agentic_2026.yaml` is the source. `cmd/owasp-gen` (`go generate ./src/compliance/...`) emits `src/compliance/owasp_agentic_generated.go` (`GeneratedTechniqueToAgenticCategories`), which `docs/modules.md` reads. The hand-written `TechniqueToAgenticCategories` still exists alongside it. `verify-drift.sh` checks the codegen is current and that every YAML id resolves to a registered module or technique.
+`templates/owasp_agentic_2026.yaml` is the source. `cmd/owasp-gen` (`go generate ./src/compliance/...`) emits `src/compliance/owasp_agentic_generated.go` (`GeneratedTechniqueToAgenticCategories`), which `docs/modules.md` reads. `TechniqueToAgenticCategories` reads the generated map (there is no hand-written copy). `verify-drift.sh` checks the codegen is current and that every YAML id resolves to a registered module or technique.
 
 ### ML pipeline (`ml/data/attack_data_pipeline.py`)
 
