@@ -353,8 +353,6 @@ func TestAuthEndpoints_JWTProtected(t *testing.T) {
 }
 
 func TestAuthEndpoints_ProfileWithValidJWT(t *testing.T) {
-	knownBug(t, "router.go jwtMiddleware stores the *User under contextKeyUser, but auth_handlers.go handleGetProfile "+
-		`reads r.Context().Value("jwtClaims"), so GET /api/v1/auth/profile is 401 for every valid token.`)
 	h := newTestRouter(t, testConfig(), nil)
 	tok := registerAndLogin(t, h, "erin", "user")
 	if rec := call(t, h, http.MethodGet, "/api/v1/auth/profile", "", withBearer(tok)); rec.Code != http.StatusOK {
@@ -363,8 +361,6 @@ func TestAuthEndpoints_ProfileWithValidJWT(t *testing.T) {
 }
 
 func TestAuthEndpoints_UpdatePasswordWithValidJWT(t *testing.T) {
-	knownBug(t, "auth_handlers.go handleUpdatePassword does r.Context().Value(\"userID\").(string), but the router's "+
-		"jwtMiddleware never sets \"userID\": PUT /api/v1/auth/password with a valid JWT panics (nil type assertion).")
 	h := newTestRouter(t, testConfig(), nil)
 	tok := registerAndLogin(t, h, "frank", "user")
 	rec := call(t, h, http.MethodPut, "/api/v1/auth/password", `{"old_password":"pw-frank-123","new_password":"pw-frank-456"}`, withBearer(tok))

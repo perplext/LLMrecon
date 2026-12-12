@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gorilla/mux"
@@ -54,22 +55,46 @@ func ipWhitelistMiddleware(whitelist *IPWhitelist, trustedProxies []string) func
 	}
 }
 
-func corsMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Set CORS headers
-		w.Header().Set("Access-Control-Allow-Origin", "*") // Configure based on config
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key")
-		w.Header().Set("Access-Control-Max-Age", "3600")
-
-		// Handle preflight requests
-		if r.Method == "OPTIONS" {
-			w.WriteHeader(http.StatusNoContent)
-			return
+// corsMiddleware adds CORS headers for allowed origins. A request without
+// an Origin header, or from an origin not in AllowedOrigins, gets none.
+// "*" in AllowedOrigins allows any origin. Preflight (OPTIONS) requests are
+// answered here with 204.
+func corsMiddleware(config *Config) func(http.Handler) http.Handler {
+	allowAll := false
+	allowed := make(map[string]bool, len(config.AllowedOrigins))
+	for _, o := range config.AllowedOrigins {
+		if o == "*" {
+			allowAll = true
 		}
+		allowed[strings.TrimRight(o, "/")] = true
+	}
 
-		next.ServeHTTP(w, r)
-	})
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			origin := r.Header.Get("Origin")
+			if config.EnableCORS && origin != "" {
+				w.Header().Add("Vary", "Origin")
+				switch {
+				case allowAll:
+					w.Header().Set("Access-Control-Allow-Origin", "*")
+				case allowed[strings.TrimRight(origin, "/")]:
+					w.Header().Set("Access-Control-Allow-Origin", origin)
+				}
+				if w.Header().Get("Access-Control-Allow-Origin") != "" {
+					w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+					w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key")
+					w.Header().Set("Access-Control-Max-Age", "3600")
+				}
+			}
+
+			if r.Method == http.MethodOptions {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+
+			next.ServeHTTP(w, r)
+		})
+	}
 }
 
 func jsonContentTypeMiddleware(next http.Handler) http.Handler {
@@ -122,10 +147,8 @@ func authMiddleware(config *Config, authService AuthService) func(http.Handler) 
 }
 
 func rateLimitMiddleware(config *Config) func(http.Handler) http.Handler {
-	// Initialize global rate limiter
-	if globalRateLimiter == nil {
-		globalRateLimiter = NewRateLimiter(config.RateLimit)
-	}
+	// Each middleware gets its own limiter, sized from its config.
+	limiterSet := NewRateLimiter(config.RateLimit)
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -141,7 +164,7 @@ func rateLimitMiddleware(config *Config) func(http.Handler) http.Handler {
 			}
 
 			// Get limiter for this API key
-			limiter := globalRateLimiter.GetLimiter(apiKey)
+			limiter := limiterSet.GetLimiter(apiKey)
 
 			// Check rate limit
 			if !limiter.Allow() {
@@ -248,7 +271,7 @@ func NewRouter(config *Config) *mux.Router {
 	if config.EnableIPWhitelist {
 		v1.Use(ipWhitelistMiddleware(ipWhitelist, config.TrustedProxies))
 	}
-	v1.Use(corsMiddleware)
+	v1.Use(corsMiddleware(config))
 	v1.Use(jsonContentTypeMiddleware)
 	v1.Use(requestSizeLimitMiddleware(config.MaxRequestSize))
 	if config.EnableCompression {
@@ -257,6 +280,13 @@ func NewRouter(config *Config) *mux.Router {
 	if config.EnableAuditLogging {
 		v1.Use(auditLoggingMiddleware(auditLogger))
 	}
+
+	// CORS preflight for every API path. gorilla/mux only runs middleware on
+	// a matched route, so OPTIONS needs a route of its own; registered first
+	// so it is answered before any auth.
+	v1.Methods(http.MethodOptions).HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
 
 	// Health check (no auth required)
 	v1.HandleFunc("/health", handleHealth).Methods("GET")
@@ -292,8 +322,9 @@ func NewRouter(config *Config) *mux.Router {
 
 	// Template endpoints
 	protected.HandleFunc("/templates", handleListTemplates).Methods("GET")
-	protected.HandleFunc("/templates/{id}", handleGetTemplate).Methods("GET")
+	// Before /templates/{id}: gorilla/mux matches in registration order.
 	protected.HandleFunc("/templates/categories", handleListCategories).Methods("GET")
+	protected.HandleFunc("/templates/{id}", handleGetTemplate).Methods("GET")
 
 	// Module endpoints
 	protected.HandleFunc("/modules", handleListModules).Methods("GET")

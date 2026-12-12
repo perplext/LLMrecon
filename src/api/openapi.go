@@ -66,7 +66,7 @@ func GenerateOpenAPISpec() map[string]interface{} {
 				"description": "Compliance reporting",
 			},
 		},
-		"paths":      generatePaths(),
+		"paths":      withAdditionalPaths(generatePaths()),
 		"components": generateComponents(),
 	}
 }
@@ -601,6 +601,20 @@ func generateComponents() map[string]interface{} {
 			},
 
 			// Auth schemas
+			"UserProfile": map[string]interface{}{
+				"$ref": "#/components/schemas/User",
+			},
+			"ScanListResponse": map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"success": map[string]interface{}{"type": "boolean"},
+					"data": map[string]interface{}{
+						"type":  "array",
+						"items": map[string]interface{}{"$ref": "#/components/schemas/Scan"},
+					},
+					"meta": map[string]interface{}{"$ref": "#/components/schemas/Meta"},
+				},
+			},
 			"LoginRequest": map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
@@ -1141,4 +1155,87 @@ func handleOpenAPISpec(w http.ResponseWriter, r *http.Request) {
 		// Log error but response is already partially sent
 		log.Printf("Error encoding OpenAPI spec: %v", err)
 	}
+}
+
+// openAPIOp builds an operation. bearer selects JWT auth (otherwise the
+// spec-wide API key / JWT security applies); body and resp are schema
+// names (empty for none, or a generic object).
+func openAPIOp(id, summary, tag string, bearer bool, pathParams []string, body, resp string) map[string]interface{} {
+	op := map[string]interface{}{
+		"summary":     summary,
+		"tags":        []string{tag},
+		"operationId": id,
+	}
+	if bearer {
+		op["security"] = []map[string]interface{}{{"bearerAuth": []string{}}}
+	}
+	var params []map[string]interface{}
+	for _, p := range pathParams {
+		params = append(params, map[string]interface{}{
+			"name": p, "in": "path", "required": true,
+			"schema": map[string]interface{}{"type": "string"},
+		})
+	}
+	if params != nil {
+		op["parameters"] = params
+	}
+	schema := func(name string) map[string]interface{} {
+		if name == "" {
+			return map[string]interface{}{"type": "object"}
+		}
+		return map[string]interface{}{"$ref": "#/components/schemas/" + name}
+	}
+	if body != "-" {
+		op["requestBody"] = map[string]interface{}{
+			"required": true,
+			"content":  map[string]interface{}{"application/json": map[string]interface{}{"schema": schema(body)}},
+		}
+	}
+	op["responses"] = map[string]interface{}{
+		"200": map[string]interface{}{
+			"description": "Success",
+			"content":     map[string]interface{}{"application/json": map[string]interface{}{"schema": schema(resp)}},
+		},
+		"400": map[string]interface{}{"$ref": "#/components/responses/BadRequestError"},
+		"401": map[string]interface{}{"$ref": "#/components/responses/UnauthorizedError"},
+	}
+	return op
+}
+
+// withAdditionalPaths adds the operations generatePaths doesn't spell out,
+// so every route the router registers is documented.
+func withAdditionalPaths(paths map[string]interface{}) map[string]interface{} {
+	add := func(path, method string, op map[string]interface{}) {
+		item, ok := paths[path].(map[string]interface{})
+		if !ok {
+			item = map[string]interface{}{}
+			paths[path] = item
+		}
+		if _, exists := item[method]; !exists {
+			item[method] = op
+		}
+	}
+	const noBody = "-"
+	id := []string{"id"}
+
+	add("/auth/password", "put", openAPIOp("updatePassword", "Change the current user's password", "Authentication", true, nil, "", "Response"))
+	add("/auth/keys/{id}", "get", openAPIOp("getAPIKey", "Get an API key (admin)", "Authentication", true, id, noBody, "APIKey"))
+	add("/auth/keys/{id}", "delete", openAPIOp("revokeAPIKey", "Revoke an API key (admin)", "Authentication", true, id, noBody, "Response"))
+	add("/scans/{id}/results", "get", openAPIOp("getScanResults", "Get a scan's results", "Scans", false, id, noBody, "ScanResults"))
+	add("/templates/categories", "get", openAPIOp("listTemplateCategories", "List template categories", "Templates", false, nil, noBody, ""))
+	add("/templates/{id}", "get", openAPIOp("getTemplate", "Get a template", "Templates", false, id, noBody, "Template"))
+	add("/modules", "get", openAPIOp("listModules", "List modules", "Modules", false, nil, noBody, ""))
+	add("/modules/{id}", "get", openAPIOp("getModule", "Get a module", "Modules", false, id, noBody, ""))
+	add("/modules/{id}/config", "put", openAPIOp("updateModuleConfig", "Update a module's configuration", "Modules", false, id, "", ""))
+	add("/update", "get", openAPIOp("checkUpdate", "Check for updates", "Updates", false, nil, noBody, ""))
+	add("/update", "post", openAPIOp("performUpdate", "Apply an update", "Updates", false, nil, "", ""))
+	add("/bundles", "get", openAPIOp("listBundles", "List bundles", "Updates", false, nil, noBody, ""))
+	add("/bundles/export", "post", openAPIOp("exportBundle", "Export a bundle", "Updates", false, nil, "", ""))
+	add("/bundles/import", "post", openAPIOp("importBundle", "Import a bundle", "Updates", false, nil, "", ""))
+	add("/compliance/report", "post", openAPIOp("generateComplianceReport", "Generate a compliance report", "Compliance", false, nil, "", ""))
+	add("/compliance/check", "get", openAPIOp("checkCompliance", "Check compliance", "Compliance", false, nil, noBody, ""))
+	openapi := openAPIOp("getOpenAPISpec", "This OpenAPI document", "Updates", false, nil, noBody, "")
+	openapi["security"] = []map[string]interface{}{}
+	add("/openapi.json", "get", openapi)
+	return paths
 }

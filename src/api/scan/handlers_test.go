@@ -250,15 +250,9 @@ func TestHandler_CancelRunningScan(t *testing.T) {
 	}
 }
 
-// TestHandler_CancelIsNotLost documents a lost-update race between
-// CancelScan and the background runner: the runner writes progress=100,
-// sleeps, then marks the scan completed without re-reading its status.
+// TestHandler_CancelIsNotLost: a cancel issued while the runner sleeps after
+// its last progress write is not overwritten by "completed".
 func TestHandler_CancelIsNotLost(t *testing.T) {
-	if os.Getenv("LLMRECON_RUN_KNOWN_BUGS") == "" {
-		t.Skip("BUG: scan/service.go simulateScanExecution writes its own stale *Scan after the cancellation check " +
-			"(and after the loop marks it completed unconditionally), so a cancel issued while the runner sleeps is " +
-			"overwritten and the scan ends as completed. Set LLMRECON_RUN_KNOWN_BUGS=1 to run.")
-	}
 	mux, _ := newTestMux(t)
 	cfg := createConfig(t, mux)
 	id := startScan(t, mux, cfg.ID)
@@ -285,10 +279,6 @@ func TestHandler_CancelIsNotLost(t *testing.T) {
 }
 
 func TestHandler_CancelCompletedIsConflict(t *testing.T) {
-	if os.Getenv("LLMRECON_RUN_KNOWN_BUGS") == "" {
-		t.Skip("BUG: scan/handlers.go cancelScan maps 'cannot cancel scan with status completed' to 500; " +
-			"it is a client error (409 Conflict).")
-	}
 	mux, _ := newTestMux(t)
 	cfg := createConfig(t, mux)
 	id := startScan(t, mux, cfg.ID)
@@ -353,5 +343,33 @@ func TestHandler_ConcurrentRequests(t *testing.T) {
 	}
 	for i := 0; i < 8; i++ {
 		<-done
+	}
+}
+
+func TestHandler_UpdateConfigRejectsEmptyTemplates(t *testing.T) {
+	mux, _ := newTestMux(t)
+	cfg := createConfig(t, mux)
+	if rec := do(t, mux, http.MethodPut, "/api/v1/scan-configs/"+cfg.ID, `{"templates":[]}`); rec.Code != http.StatusBadRequest {
+		t.Errorf("empty templates: %d, want 400", rec.Code)
+	}
+	// The config still works: a scan on it completes instead of crashing the runner.
+	id := startScan(t, mux, cfg.ID)
+	waitForStatus(t, mux, id, ScanStatusCompleted, 5*time.Second)
+}
+
+func TestCalculatePaginationBounds(t *testing.T) {
+	for _, tc := range []struct{ page, size, total, start, end int }{
+		{1, 10, 25, 0, 10},
+		{3, 10, 25, 20, 25},
+		{4, 10, 25, 25, 25},
+		{1, 10, 0, 0, 0},
+		{2, 10, 5, 5, 5},
+		{1 << 62, 10, 25, 25, 25},
+		{2, 1 << 62, 25, 25, 25},
+		{0, 0, 25, 0, 10},
+	} {
+		if s, e := calculatePaginationBounds(tc.page, tc.size, tc.total); s != tc.start || e != tc.end {
+			t.Errorf("bounds(%d,%d,%d) = %d,%d want %d,%d", tc.page, tc.size, tc.total, s, e, tc.start, tc.end)
+		}
 	}
 }

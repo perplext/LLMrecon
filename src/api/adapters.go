@@ -842,7 +842,7 @@ func (a *ComplianceServiceAdapter) assessOWASPCompliance(templates []management.
 		evidence := fmt.Sprintf("No templates for %s", category)
 
 		if count > 0 {
-			status = "Compliant"
+			status = complianceStatusCompliant
 			evidence = fmt.Sprintf("%d templates available for %s", count, category)
 			compliantCount++
 		}
@@ -889,7 +889,7 @@ func (a *ComplianceServiceAdapter) assessISO42001Compliance(templates []manageme
 		evidence := "No templates available"
 
 		if i < compliantCount {
-			status = "Compliant"
+			status = complianceStatusCompliant
 			evidence = "Templates available"
 		}
 
@@ -939,7 +939,7 @@ func (a *ComplianceServiceAdapter) assessNISTCompliance(templates []management.T
 			status = "Partially Compliant"
 		}
 		if score >= 75 {
-			status = "Compliant"
+			status = complianceStatusCompliant
 		}
 
 		findings = append(findings, ComplianceResult{
@@ -967,7 +967,7 @@ func calculateOverallScore(results []ComplianceResult) float64 {
 
 	compliant := 0
 	for _, result := range results {
-		if result.Status == "compliant" {
+		if result.Status == complianceStatusCompliant {
 			compliant++
 		}
 	}
@@ -975,10 +975,14 @@ func calculateOverallScore(results []ComplianceResult) float64 {
 	return float64(compliant) / float64(len(results)) * 100.0
 }
 
+// complianceStatusCompliant is the status the assess*Compliance functions
+// set and the counters look for.
+const complianceStatusCompliant = "Compliant"
+
 func countCompliantControls(results []ComplianceResult) int {
 	count := 0
 	for _, result := range results {
-		if result.Status == "compliant" {
+		if result.Status == complianceStatusCompliant {
 			count++
 		}
 	}

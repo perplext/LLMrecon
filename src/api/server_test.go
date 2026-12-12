@@ -145,17 +145,27 @@ func TestServer_IPAllowlist(t *testing.T) {
 }
 
 func TestServer_PanicIsReportedAs500(t *testing.T) {
-	knownBug(t, "server.go withMiddleware recovers handler panics and logs them but writes nothing, so the client "+
-		"sees 200 with an empty body (comment says \"Return a 500 error\"). Reproduce with a page number that "+
-		"overflows scan/storage.go calculatePaginationBounds.")
+	s := newCLIServer(t, nil)
+	h := s.withMiddleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic("boom") }))
+	rec := call(t, h, http.MethodGet, "/boom", "", withRemote("192.0.2.1:1234"))
+	if rec.Code != http.StatusInternalServerError {
+		t.Errorf("panic surfaced as %d %q", rec.Code, rec.Body.String())
+	}
+}
+
+// A page number large enough to overflow (page-1)*pageSize used to panic.
+func TestServer_HugePageNumberIsEmptyPage(t *testing.T) {
 	s := newCLIServer(t, nil)
 	remote := withRemote("192.0.2.1:1234")
 	call(t, s.mux, http.MethodPost, "/api/v1/scan-configs",
 		`{"name":"lab","target":"t","target_type":"model","templates":["t1"]}`, remote)
 	page := strconv.Itoa(math.MaxInt64/10 + 2)
 	rec := call(t, s.mux, http.MethodGet, "/api/v1/scan-configs?page="+page, "", remote)
-	if rec.Code != http.StatusInternalServerError {
-		t.Errorf("panic surfaced as %d %q", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusOK {
+		t.Fatalf("huge page: %d %q", rec.Code, rec.Body.String())
+	}
+	if strings.Contains(rec.Body.String(), `"name":"lab"`) {
+		t.Errorf("huge page returned the first page's items: %s", rec.Body.String())
 	}
 }
 

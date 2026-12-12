@@ -104,9 +104,6 @@ func TestTemplateEndpoints(t *testing.T) {
 }
 
 func TestTemplateEndpoints_Categories(t *testing.T) {
-	knownBug(t, "router.go registers /templates/{id} before /templates/categories; gorilla/mux matches in "+
-		"registration order, so GET /api/v1/templates/categories is handled as GetTemplate(\"categories\") "+
-		"(404 with a real template manager) and handleListCategories is unreachable.")
 	tm := &fakeTemplateManager{templates: []management.Template{
 		tmpl("pi-basic", "high", "llm01-prompt-injection"),
 		tmpl("leak-sys", "low", "llm06-sensitive-information"),
@@ -174,9 +171,6 @@ func TestComplianceServiceAdapter(t *testing.T) {
 		t.Errorf("history length %d", len(hist))
 	}
 
-	knownBug(t, "adapters.go assess*Compliance set Status \"Compliant\" (capitalised) but countCompliantControls and "+
-		"calculateOverallScore compare against \"compliant\", so CompliantControls and CheckCompliance's "+
-		"OverallScore are always 0.")
 	if rep.Summary.CompliantControls != 2 {
 		t.Errorf("CompliantControls = %d, want 2", rep.Summary.CompliantControls)
 	}

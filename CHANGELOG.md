@@ -50,6 +50,26 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 - **Connection pool metrics:** one lock per pool, and `GetMetrics` returns
   snapshots. A passing health check no longer counts as a reused connection,
   and the metrics loop no longer stamps `LastHealthCheck`.
+- **`llmrecon api` scan routes:** a handler panic now returns 500 (it was
+  200 with an empty body). A huge `page` number no longer panics. A cancel
+  that arrives while the scan runner is between steps is no longer
+  overwritten by "completed". Cancelling a finished scan returns 409. A
+  config update with `templates: []` is rejected with 400; before, the next
+  scan on that config crashed the server.
+- **`src/api` router:**
+  - `GET /auth/profile` returned 401 and `PUT /auth/password` panicked for
+    every valid JWT. Both now read the user the JWT middleware sets, and the
+    new password must be at least 8 characters.
+  - `GET /templates/categories` was unreachable (matched as a template ID).
+  - CORS honours `EnableCORS` and `AllowedOrigins` (it always sent `*`), and
+    preflight `OPTIONS` requests get 204 instead of 404.
+  - Each router gets its own rate limiter; the first router's `RateLimit`
+    used to apply to every later one.
+  - `GET /scans` paging works past page 1 and reports the real total.
+    Invalid scan requests return 400 instead of 500.
+  - Compliance reports counted 0 compliant controls (status case mismatch).
+  - The OpenAPI spec documents every route and defines `UserProfile` and
+    `ScanListResponse`.
 - Data races in the scan store and runner, the provider usage tracker, and
   API-key validation. Log redaction now applies every pattern to
   `AdditionalInfo`. A connection pool with health checks off no longer panics.

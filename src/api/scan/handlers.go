@@ -187,9 +187,12 @@ func (h *Handler) updateScanConfig(w http.ResponseWriter, r *http.Request) {
 	// Update scan config
 	config, err := h.service.UpdateScanConfig(r.Context(), id, req)
 	if err != nil {
-		if errors.Is(err, ErrNotFound) {
+		switch {
+		case errors.Is(err, ErrNotFound):
 			h.respondWithError(w, http.StatusNotFound, "Scan configuration not found", err)
-		} else {
+		case errors.Is(err, ErrInvalidParameters):
+			h.respondWithError(w, http.StatusBadRequest, "Invalid scan configuration", err)
+		default:
 			h.respondWithError(w, http.StatusInternalServerError, "Failed to update scan configuration", err)
 		}
 		return
@@ -295,9 +298,12 @@ func (h *Handler) cancelScan(w http.ResponseWriter, r *http.Request) {
 	// Cancel scan
 	scan, err := h.service.CancelScan(r.Context(), id)
 	if err != nil {
-		if errors.Is(err, ErrNotFound) {
+		switch {
+		case errors.Is(err, ErrNotFound):
 			h.respondWithError(w, http.StatusNotFound, "Scan not found", err)
-		} else {
+		case errors.Is(err, ErrInvalidState):
+			h.respondWithError(w, http.StatusConflict, "Scan can no longer be cancelled", err)
+		default:
 			h.respondWithError(w, http.StatusInternalServerError, "Failed to cancel scan", err)
 		}
 		return

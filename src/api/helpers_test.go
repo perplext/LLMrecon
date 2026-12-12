@@ -19,21 +19,12 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// Tests in this package share two package globals (serverInstance and
-// globalRateLimiter), so none of them call t.Parallel.
+// Tests in this package share the package global serverInstance, so none
+// of them call t.Parallel.
 
 func TestMain(m *testing.M) {
 	zerolog.SetGlobalLevel(zerolog.Disabled)
 	os.Exit(m.Run())
-}
-
-// knownBug skips a test that documents a real defect unless
-// LLMRECON_RUN_KNOWN_BUGS is set, in which case it runs (and fails).
-func knownBug(t *testing.T, reason string) {
-	t.Helper()
-	if os.Getenv("LLMRECON_RUN_KNOWN_BUGS") == "" {
-		t.Skip("BUG: " + reason)
-	}
 }
 
 const (
@@ -63,12 +54,10 @@ func newTestRouter(t *testing.T, cfg *Config, services *Services) http.Handler {
 	if services == nil {
 		services = &Services{}
 	}
-	prevInstance, prevLimiter := serverInstance, globalRateLimiter
-	globalRateLimiter = nil
+	prevInstance := serverInstance
 	serverInstance = &ServerImpl{config: cfg, services: services, scanStore: NewInMemoryScanStore()}
 	t.Cleanup(func() {
 		serverInstance = prevInstance
-		globalRateLimiter = prevLimiter
 	})
 	return NewRouter(cfg)
 }

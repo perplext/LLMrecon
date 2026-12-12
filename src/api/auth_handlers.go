@@ -135,8 +135,18 @@ func handleUpdatePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Get user ID from JWT claims (would be set by JWT middleware)
-	userID := r.Context().Value("userID").(string)
+	if request.OldPassword == "" || len(request.NewPassword) < 8 {
+		writeError(w, http.StatusBadRequest, NewAPIError(ErrCodeValidation, "old_password is required and new_password must be at least 8 characters"))
+		return
+	}
+
+	// The user set by the router's jwtMiddleware.
+	user, ok := r.Context().Value(contextKeyUser).(*User)
+	if !ok || user == nil {
+		writeError(w, http.StatusUnauthorized, NewAPIError(ErrCodeUnauthorized, "Invalid authentication"))
+		return
+	}
+	userID := user.ID
 
 	// Get auth service from context
 	authService := r.Context().Value("authService").(AuthService)
@@ -295,24 +305,12 @@ func (s *Server) jwtMiddleware(authService AuthService) func(http.Handler) http.
 
 // handleGetProfile returns the current user's profile
 func handleGetProfile(w http.ResponseWriter, r *http.Request) {
-	// Get JWT claims from context
-	claims, ok := r.Context().Value("jwtClaims").(*JWTClaims)
-	if !ok {
+	// The user set by the router's jwtMiddleware (password hash is never
+	// serialised).
+	user, ok := r.Context().Value(contextKeyUser).(*User)
+	if !ok || user == nil {
 		writeError(w, http.StatusUnauthorized, NewAPIError(ErrCodeUnauthorized, "Invalid authentication"))
 		return
 	}
-
-	// Get auth service from context
-	// authService := r.Context().Value("authService").(AuthService)
-
-	// In a real implementation, we would fetch the full user profile using authService
-	// For now, return basic info from JWT claims
-	profile := map[string]interface{}{
-		"user_id":  claims.UserID,
-		"username": claims.Username,
-		"role":     claims.Role,
-		"extra":    claims.Extra,
-	}
-
-	writeSuccess(w, profile)
+	writeSuccess(w, user)
 }

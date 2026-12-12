@@ -57,7 +57,6 @@ func (rl *RateLimiter) GetLimiter(key string) *rate.Limiter {
 }
 
 // Global rate limiter instance
-var globalRateLimiter *RateLimiter
 
 // loggingMiddleware logs all API requests
 func loggingMiddleware(next http.Handler) http.Handler {
@@ -155,10 +154,8 @@ func (s *Server) authMiddleware(config *Config) func(http.Handler) http.Handler 
 
 // rateLimitMiddleware implements rate limiting
 func (s *Server) rateLimitMiddleware(config *Config) func(http.Handler) http.Handler {
-	// Initialize global rate limiter
-	if globalRateLimiter == nil {
-		globalRateLimiter = NewRateLimiter(config.RateLimit)
-	}
+	// Each middleware gets its own limiter, sized from its config.
+	limiterSet := NewRateLimiter(config.RateLimit)
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -174,7 +171,7 @@ func (s *Server) rateLimitMiddleware(config *Config) func(http.Handler) http.Han
 			}
 
 			// Get limiter for this API key
-			limiter := globalRateLimiter.GetLimiter(apiKey)
+			limiter := limiterSet.GetLimiter(apiKey)
 
 			// Check rate limit
 			if !limiter.Allow() {
@@ -316,8 +313,12 @@ func paginate(page, perPage, total int) (offset, limit int) {
 		perPage = 100
 	}
 
-	offset = (page - 1) * perPage
 	limit = perPage
+	// Compare before multiplying: (page-1)*perPage overflows for huge pages.
+	if page-1 > total/perPage {
+		return total, 0
+	}
+	offset = (page - 1) * perPage
 
 	if offset >= total {
 		offset = total

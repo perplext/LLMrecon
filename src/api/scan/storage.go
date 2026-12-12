@@ -535,8 +535,25 @@ func calculatePaginationBounds(page, pageSize, total int) (int, int) {
 		pageSize = 10
 	}
 
+	// Clamp instead of multiplying: (page-1)*pageSize overflows for huge
+	// page values and the slice bounds then panic.
+	if pageSize > total {
+		pageSize = total
+		if pageSize < 1 {
+			pageSize = 1
+		}
+	}
+	if page-1 > total/pageSize {
+		return total, total
+	}
 	start := (page - 1) * pageSize
+	if start > total {
+		start = total
+	}
 	end := start + pageSize
+	if end > total {
+		end = total
+	}
 
 	return start, end
 }

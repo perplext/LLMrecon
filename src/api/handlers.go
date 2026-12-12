@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -64,6 +65,11 @@ func handleCreateScan(w http.ResponseWriter, r *http.Request) {
 
 	scan, err := serverInstance.services.ScanEngine.CreateScan(req)
 	if err != nil {
+		if errors.Is(err, ErrInvalidScanRequest) {
+			writeError(w, http.StatusBadRequest,
+				NewAPIErrorWithDetails(ErrCodeValidation, "Invalid scan request", err.Error()))
+			return
+		}
 		writeError(w, http.StatusInternalServerError,
 			NewAPIErrorWithDetails(ErrCodeInternalError, "Failed to create scan", err.Error()))
 		return
@@ -92,10 +98,9 @@ func handleListScans(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Create filter
-	filter := ScanFilter{
-		Limit: perPage,
-	}
+	// List everything that matches, then page it here: a store-side Limit
+	// would cap the total and leave pages 2+ empty.
+	filter := ScanFilter{}
 	if status != "" {
 		filter.Status = ScanStatus(status)
 	}
@@ -109,6 +114,10 @@ func handleListScans(w http.ResponseWriter, r *http.Request) {
 
 	// Create pagination metadata
 	total := len(scans)
+	offset, limit := paginate(page, perPage, total)
+	if perPage > 100 {
+		perPage = 100 // paginate's cap
+	}
 	meta := &Meta{
 		Page:       page,
 		PerPage:    perPage,
@@ -117,7 +126,6 @@ func handleListScans(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Apply pagination
-	offset, limit := paginate(page, perPage, total)
 	if limit > 0 && offset < len(scans) {
 		end := offset + limit
 		if end > len(scans) {

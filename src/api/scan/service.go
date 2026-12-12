@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -13,7 +14,14 @@ import (
 // Service handles the business logic for scan operations
 type Service struct {
 	storage Storage
+	// statusMu serialises scan status read-check-write sequences between
+	// the background runner and CancelScan, so a cancel isn't overwritten.
+	statusMu sync.Mutex
 }
+
+// ErrInvalidState is returned for an operation the resource's current state
+// doesn't allow (e.g. cancelling a finished scan).
+var ErrInvalidState = errors.New("invalid state for this operation")
 
 // NewService creates a new scan service
 func NewService(storage Storage) *Service {
@@ -86,6 +94,9 @@ func (s *Service) UpdateScanConfig(ctx context.Context, id string, req UpdateSca
 		config.TargetType = req.TargetType
 	}
 	if req.Templates != nil {
+		if len(req.Templates) == 0 {
+			return nil, fmt.Errorf("%w: templates must not be empty", ErrInvalidParameters)
+		}
 		config.Templates = req.Templates
 	}
 	if req.Parameters != nil {
@@ -176,6 +187,9 @@ func (s *Service) GetScan(ctx context.Context, id string) (*Scan, error) {
 
 // CancelScan cancels a running scan
 func (s *Service) CancelScan(ctx context.Context, id string) (*Scan, error) {
+	s.statusMu.Lock()
+	defer s.statusMu.Unlock()
+
 	// Get the scan
 	scan, err := s.storage.GetScan(ctx, id)
 	if err != nil {
@@ -187,7 +201,7 @@ func (s *Service) CancelScan(ctx context.Context, id string) (*Scan, error) {
 
 	// Check if the scan can be cancelled
 	if scan.Status != ScanStatusPending && scan.Status != ScanStatusRunning {
-		return nil, fmt.Errorf("cannot cancel scan with status %s", scan.Status)
+		return nil, fmt.Errorf("%w: cannot cancel scan with status %s", ErrInvalidState, scan.Status)
 	}
 
 	// Update the scan status
@@ -262,9 +276,8 @@ func calculatePagination(page, pageSize, total int) *PaginationParams {
 func (s *Service) runScan(ctx context.Context, scan *Scan) {
 	// Update the scan status
 	scan.Status = ScanStatusRunning
-	if err := s.storage.UpdateScan(ctx, scan); err != nil {
-		// Log the error but continue
-		fmt.Printf("Failed to update scan status: %v\n", err)
+	if !s.saveUnlessCancelled(ctx, scan) {
+		return
 	}
 
 	// Get the scan configuration
@@ -273,9 +286,14 @@ func (s *Service) runScan(ctx context.Context, scan *Scan) {
 		scan.Status = ScanStatusFailed
 		scan.Error = fmt.Sprintf("Failed to get scan configuration: %v", err)
 		scan.EndTime = time.Now()
-		if err := s.storage.UpdateScan(ctx, scan); err != nil {
-			fmt.Printf("Failed to update scan status: %v\n", err)
-		}
+		s.saveUnlessCancelled(ctx, scan)
+		return
+	}
+	if len(config.Templates) == 0 {
+		scan.Status = ScanStatusFailed
+		scan.Error = "scan configuration has no templates"
+		scan.EndTime = time.Now()
+		s.saveUnlessCancelled(ctx, scan)
 		return
 	}
 
@@ -294,22 +312,10 @@ func (s *Service) runScan(ctx context.Context, scan *Scan) {
 func simulateScanExecution(ctx context.Context, s *Service, scan *Scan, config *ScanConfig) {
 	// Simulate progress updates
 	for i := 0; i <= 100; i += 10 {
-		// Check if the scan has been cancelled
-		updatedScan, err := s.storage.GetScan(ctx, scan.ID)
-		if err != nil {
-			fmt.Printf("Failed to get scan: %v\n", err)
-			return
-		}
-
-		if updatedScan.Status == ScanStatusCancelled {
-			fmt.Printf("Scan %s has been cancelled\n", scan.ID)
-			return
-		}
-
-		// Update progress
+		// Update progress, unless the scan was cancelled meanwhile
 		scan.Progress = i
-		if err := s.storage.UpdateScan(ctx, scan); err != nil {
-			fmt.Printf("Failed to update scan progress: %v\n", err)
+		if !s.saveUnlessCancelled(ctx, scan) {
+			return
 		}
 
 		// Simulate some work
@@ -341,9 +347,29 @@ func simulateScanExecution(ctx context.Context, s *Service, scan *Scan, config *
 	scan.Status = ScanStatusCompleted
 	scan.Progress = 100
 	scan.EndTime = time.Now()
-	if err := s.storage.UpdateScan(ctx, scan); err != nil {
-		fmt.Printf("Failed to update scan status: %v\n", err)
+	s.saveUnlessCancelled(ctx, scan)
+}
+
+// saveUnlessCancelled stores the runner's copy of scan unless the stored
+// scan was cancelled (or is gone); it reports whether the runner should go
+// on. The check and the write happen under statusMu, which CancelScan also
+// holds, so a cancel can't be overwritten.
+func (s *Service) saveUnlessCancelled(ctx context.Context, scan *Scan) bool {
+	s.statusMu.Lock()
+	defer s.statusMu.Unlock()
+
+	current, err := s.storage.GetScan(ctx, scan.ID)
+	if err != nil {
+		fmt.Printf("Failed to get scan: %v\n", err)
+		return false
 	}
+	if current.Status == ScanStatusCancelled {
+		return false
+	}
+	if err := s.storage.UpdateScan(ctx, scan); err != nil {
+		fmt.Printf("Failed to update scan: %v\n", err)
+	}
+	return true
 }
 
 // getSeverityForProgress returns a severity level based on the progress

@@ -263,11 +263,11 @@ func (s *Server) withMiddleware(next http.Handler) http.Handler {
 		// Set up recovery to handle panics
 		defer func() {
 			if err := recover(); err != nil {
-				// Get request ID from context
-				requestID := r.Context().Value("request_id").(string)
-				// Log the panic
+				requestID, _ := r.Context().Value("request_id").(string)
 				s.securityManager.Log(3, requestID, "Panic recovered", fmt.Errorf("%v", err))
-				// Return a 500 error
+				// If the handler already wrote a status this can't change
+				// it, but the common case (panic before writing) gets a 500.
+				http.Error(w, "Internal server error", http.StatusInternalServerError)
 			}
 		}()
 

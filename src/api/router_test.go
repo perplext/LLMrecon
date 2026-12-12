@@ -254,8 +254,6 @@ func TestRouter_CORSHeaders(t *testing.T) {
 }
 
 func TestRouter_CORSPreflight(t *testing.T) {
-	knownBug(t, "router.go corsMiddleware answers OPTIONS with 204, but it is attached with v1.Use and gorilla/mux "+
-		"only runs middleware for matched routes; no route accepts OPTIONS, so every preflight gets 404 and no CORS headers.")
 	h := newTestRouter(t, testConfig(), nil)
 	rec := call(t, h, http.MethodOptions, "/api/v1/scans", "",
 		withHeader("Origin", "https://ui.example.invalid"), withHeader("Access-Control-Request-Method", "POST"))
@@ -265,8 +263,6 @@ func TestRouter_CORSPreflight(t *testing.T) {
 }
 
 func TestRouter_CORSHonoursAllowedOrigins(t *testing.T) {
-	knownBug(t, "router.go corsMiddleware always sends Access-Control-Allow-Origin: * and ignores "+
-		"Config.EnableCORS / Config.AllowedOrigins.")
 	cfg := testConfig()
 	cfg.AllowedOrigins = []string{"https://ui.example.invalid"}
 	h := newTestRouter(t, cfg, nil)
@@ -399,9 +395,6 @@ func TestRateLimit_BucketsArePerAPIKey(t *testing.T) {
 	cfg.EnableRateLimit = true
 	cfg.RateLimit = 2
 	cfg.APIKeys = []string{"key-alpha-0001", "key-bravo-0002"}
-	prev := globalRateLimiter
-	globalRateLimiter = nil
-	t.Cleanup(func() { globalRateLimiter = prev })
 
 	ok := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
 	h := authMiddleware(cfg, NewAuthService(cfg))(rateLimitMiddleware(cfg)(ok))
@@ -424,11 +417,6 @@ func TestRateLimit_BucketsArePerAPIKey(t *testing.T) {
 }
 
 func TestRateLimit_ConfigAppliesPerRouter(t *testing.T) {
-	knownBug(t, "middleware.go keeps the limiter in the package global globalRateLimiter and router.go only "+
-		"creates it when nil, so the first router's RateLimit is used for every later router in the process.")
-	prev := globalRateLimiter
-	t.Cleanup(func() { globalRateLimiter = prev })
-	globalRateLimiter = nil
 	first := testConfig()
 	first.EnableRateLimit, first.RateLimit = true, 1000
 	_ = NewRouter(first)
@@ -518,6 +506,9 @@ func routeSet(t *testing.T, r *mux.Router) map[string]bool {
 			return nil // prefix-only subrouter entries
 		}
 		for _, m := range methods {
+			if m == http.MethodOptions {
+				continue // the CORS preflight catch-all, not an operation
+			}
 			set[m+" "+tpl] = true
 		}
 		return nil
@@ -602,7 +593,6 @@ func TestOpenAPI_EveryRouteIsDocumented(t *testing.T) {
 	}
 	sort.Strings(undocumented)
 	if len(undocumented) > 0 {
-		knownBug(t, fmt.Sprintf("openapi.go generatePaths omits %d registered routes: %v", len(undocumented), undocumented))
 		t.Errorf("undocumented routes: %v", undocumented)
 	}
 }
@@ -637,7 +627,6 @@ func TestOpenAPI_RefsResolve(t *testing.T) {
 		i = i + len(prefix) + next
 	}
 	if len(dangling) > 0 {
-		knownBug(t, fmt.Sprintf("openapi.go references schemas it never defines in components.schemas: %v", dangling))
 		t.Errorf("$ref to undefined schemas: %v", dangling)
 	}
 }

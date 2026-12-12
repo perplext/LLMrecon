@@ -292,8 +292,6 @@ func TestRouter_ScanLifecycle(t *testing.T) {
 }
 
 func TestRouter_InvalidScanRequestIs400(t *testing.T) {
-	knownBug(t, "handlers.go handleCreateScan maps every ScanService.CreateScan error to 500, including request "+
-		"validation failures (\"invalid scan request: target type is required\"), which are client errors.")
 	svc, _, _ := newScanService(t, &fakeDetection{})
 	h := newTestRouter(t, testConfig(), &Services{ScanEngine: svc})
 	expectError(t, call(t, h, http.MethodPost, "/api/v1/scans", `{"target":{}}`), http.StatusBadRequest, "")
@@ -312,8 +310,6 @@ func TestRouter_ListScansPagination(t *testing.T) {
 		t.Errorf("page 1 size = %d, want 2", n)
 	}
 
-	knownBug(t, "handlers.go handleListScans passes Limit=per_page to the store and then paginates the already "+
-		"truncated slice: meta.total is capped at per_page and page>=2 is always empty.")
 	rec = call(t, h, http.MethodGet, "/api/v1/scans?per_page=2&page=2", "")
 	env := decodeEnv[[]Scan](t, rec)
 	if len(env.Data) != 2 || env.Meta.Total != 5 {

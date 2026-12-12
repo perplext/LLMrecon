@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -58,10 +59,14 @@ func NewScanService(
 }
 
 // CreateScan creates and starts a new scan
+// ErrInvalidScanRequest wraps request validation failures from CreateScan;
+// they are the caller's mistake (HTTP 400), not a server error.
+var ErrInvalidScanRequest = errors.New("invalid scan request")
+
 func (s *ScanServiceImpl) CreateScan(request CreateScanRequest) (*Scan, error) {
 	// Validate request
 	if err := s.validateScanRequest(request); err != nil {
-		return nil, fmt.Errorf("invalid scan request: %w", err)
+		return nil, fmt.Errorf("%w: %v", ErrInvalidScanRequest, err)
 	}
 
 	// Create scan object
