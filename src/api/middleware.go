@@ -20,6 +20,7 @@ const (
 	contextKeyUser      contextKey = "user"
 	contextKeyRequestID contextKey = "request_id"
 	contextKeyAPIKey    contextKey = "api_key"
+	contextKeyConfig    contextKey = "api_config"
 )
 
 // RateLimiter tracks rate limits per API key
@@ -214,7 +215,7 @@ func extractAPIKey(r *http.Request) string {
 func isValidAPIKey(key string, validKeys []string) bool {
 	normalizedKey := normalizeAPIKey(key)
 	for _, validKey := range validKeys {
-		if normalizeAPIKey(validKey) == normalizedKey {
+		if secureCompare(normalizeAPIKey(validKey), normalizedKey) {
 			return true
 		}
 	}

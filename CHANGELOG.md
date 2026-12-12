@@ -20,6 +20,37 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 - **CI runs the integration smoke tests** (`src/attacks/integration`,
   in-process mocks only) on every push.
 
+### Fixed
+
+- **`llmrecon api` crashed on every request except `/health`.** The error
+  handler in `server.go` called itself until the stack overflowed.
+- **Scan routes in `llmrecon api` returned 400.** Path segment counts were off
+  by one for get, cancel and results, and for scan-config get/update/delete.
+- Data races in the scan store and runner, the provider usage tracker, and
+  API-key validation. Log redaction now applies every pattern to
+  `AdditionalInfo`. A connection pool with health checks off no longer panics.
+
+### Security
+
+- **IP allowlist and per-IP rate limits could be bypassed** by sending
+  `X-Forwarded-For: <allowed IP>`. The header is now only believed when the
+  direct peer is a trusted proxy, and it is read from the right, so a forged
+  left-hand entry doesn't count. This affects `llmrecon api`
+  (`src/security/api`, trusted proxies default to loopback) and the
+  `src/api` router (new `Config.TrustedProxies`, empty by default).
+  `Config.WhitelistedCIDRs` now works; it was ignored before.
+- **`src/api` router auth** (used by `api.RunServer`/`NewServerImpl`, not by
+  the `llmrecon api` command):
+  - Self-registration could pick `role: admin`. Only an operator key from
+    `Config.APIKeys` or an admin JWT can now assign a role.
+  - Any logged-in user could create, list and revoke API keys, including
+    admin-scoped ones. `/auth/keys` now requires an admin JWT.
+  - Operator keys from `Config.APIKeys` were rejected on every protected
+    route; they now have full access. Keys issued through `/auth/keys` are
+    accepted directly, with their scopes.
+  - Compression set `Content-Encoding: gzip` without compressing the body. It
+    now compresses, sends `Vary`, and leaves 204/304/HEAD responses alone.
+
 ## [0.15.1] - 2026-12-12
 
 ### Changed

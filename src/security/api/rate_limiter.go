@@ -130,69 +130,10 @@ func (rl *RateLimiter) IsExempt(clientIP string, path string) bool {
 	return false
 }
 
-// GetClientIP gets the client IP from a request
+// GetClientIP gets the client IP from a request. The forwarding header is
+// only believed when the direct peer is a trusted proxy (see ClientIP).
 func (rl *RateLimiter) GetClientIP(r *http.Request) string {
-	// Check for IP in header (e.g., X-Forwarded-For)
-	if rl.config.IPHeaderName != "" {
-		ip := r.Header.Get(rl.config.IPHeaderName)
-		if ip != "" {
-			// The header might contain multiple IPs (e.g., "client, proxy1, proxy2")
-			// We want the leftmost non-trusted-proxy IP
-			ips := splitIP(ip)
-			for i := 0; i < len(ips); i++ {
-				if !rl.isTrustedProxy(ips[i]) {
-					return ips[i]
-				}
-			}
-		}
-	}
-
-	// Fall back to RemoteAddr
-	ip, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		// If there's an error, just use RemoteAddr as is
-		return r.RemoteAddr
-	}
-	return ip
-}
-
-// isTrustedProxy checks if an IP is a trusted proxy
-func (rl *RateLimiter) isTrustedProxy(ip string) bool {
-	for _, trustedProxy := range rl.config.TrustedProxies {
-		if ip == trustedProxy {
-			return true
-		}
-	}
-	return false
-}
-
-// splitIP splits a comma-separated list of IPs
-func splitIP(ip string) []string {
-	ips := make([]string, 0)
-	for _, s := range split(ip, ',') {
-		ips = append(ips, s)
-	}
-	return ips
-}
-
-// split splits a string by a separator and trims spaces
-func split(s string, sep rune) []string {
-	var result []string
-	var builder []rune
-	for _, r := range s {
-		if r == sep {
-			if len(builder) > 0 {
-				result = append(result, string(builder))
-				builder = builder[:0]
-			}
-		} else if r != ' ' && r != '\t' {
-			builder = append(builder, r)
-		}
-	}
-	if len(builder) > 0 {
-		result = append(result, string(builder))
-	}
-	return result
+	return ClientIP(r, rl.config.IPHeaderName, rl.config.TrustedProxies)
 }
 
 // RateLimiterStats represents statistics about the rate limiter

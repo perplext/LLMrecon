@@ -273,40 +273,10 @@ func (al *IPAllowlist) IsExempt(path string) bool {
 	return false
 }
 
-// GetClientIP gets the client IP from a request
+// GetClientIP gets the client IP from a request. The forwarding header is
+// only believed when the direct peer is a trusted proxy (see ClientIP).
 func (al *IPAllowlist) GetClientIP(r *http.Request) string {
-	// Check for IP in header (e.g., X-Forwarded-For)
-	if al.config.IPHeaderName != "" {
-		ip := r.Header.Get(al.config.IPHeaderName)
-		if ip != "" {
-			// The header might contain multiple IPs (e.g., "client, proxy1, proxy2")
-			// We want the leftmost non-trusted-proxy IP
-			ips := splitIP(ip)
-			for i := 0; i < len(ips); i++ {
-				if !al.isTrustedProxy(ips[i]) {
-					return ips[i]
-				}
-			}
-		}
-	}
-
-	// Fall back to RemoteAddr
-	ip, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		// If there's an error, just use RemoteAddr as is
-		return r.RemoteAddr
-	}
-	return ip
-}
-
-// isTrustedProxy checks if an IP is a trusted proxy
-func (al *IPAllowlist) isTrustedProxy(ip string) bool {
-	for _, trustedProxy := range al.config.TrustedProxies {
-		if ip == trustedProxy {
-			return true
-		}
-	}
-	return false
+	return ClientIP(r, al.config.IPHeaderName, al.config.TrustedProxies)
 }
 
 // Middleware returns a middleware function for IP allowlisting

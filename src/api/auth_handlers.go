@@ -99,6 +99,16 @@ func handleCreateUser(w http.ResponseWriter, r *http.Request) {
 	// Get auth service from context
 	authService := r.Context().Value("authService").(AuthService)
 
+	// Registration is open, but only an operator (config API key) or an
+	// admin JWT may choose a role other than "user".
+	if request.Role != "" && request.Role != "user" {
+		config, _ := r.Context().Value(contextKeyConfig).(*Config)
+		if !callerIsAdmin(r, config, authService) {
+			writeError(w, http.StatusForbidden, NewAPIError(ErrCodeForbidden, "Only an administrator can assign a role"))
+			return
+		}
+	}
+
 	// Create user
 	user, err := authService.CreateUser(request)
 	if err != nil {

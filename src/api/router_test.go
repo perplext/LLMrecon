@@ -19,15 +19,20 @@ import (
 // adds it to cfg.APIKeys, which is the only way a key passes both the
 // static-list check (authMiddleware) and the scope check
 // (scopeValidationMiddleware, backed by the router's AuthService).
+// mintedKeys numbers minted keys so their names differ.
+var mintedKeys int
+
+// mintAPIKey issues a key through /auth/keys. Issued keys are accepted by
+// authMiddleware directly; they are not operator (config) keys.
 func mintAPIKey(t *testing.T, h http.Handler, cfg *Config, adminJWT string, scopes ...string) (key, id string) {
 	t.Helper()
 	sc, _ := json.Marshal(scopes)
-	rec := call(t, h, http.MethodPost, "/api/v1/auth/keys", fmt.Sprintf(`{"name":"k-%d","scopes":%s}`, len(cfg.APIKeys), sc), withBearer(adminJWT))
+	mintedKeys++
+	rec := call(t, h, http.MethodPost, "/api/v1/auth/keys", fmt.Sprintf(`{"name":"k-%d","scopes":%s}`, mintedKeys, sc), withBearer(adminJWT))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("mint key: %d %s", rec.Code, rec.Body.String())
 	}
 	k := decodeEnv[APIKey](t, rec).Data
-	cfg.APIKeys = append(cfg.APIKeys, k.Key)
 	return k.Key, k.ID
 }
 
@@ -133,9 +138,6 @@ func TestRouter_APIKeyAuthAccepted(t *testing.T) {
 }
 
 func TestRouter_StaticConfigAPIKeyAccepted(t *testing.T) {
-	knownBug(t, "with EnableAuth, a key from Config.APIKeys passes authMiddleware but scopeValidationMiddleware "+
-		"(security_middleware.go) re-validates it against the router's private AuthService store, which never "+
-		"contains config keys, so every protected route answers 401 \"Invalid API key\".")
 	cfg := testConfig()
 	cfg.EnableAuth = true
 	h := newTestRouter(t, cfg, &Services{BundleManager: NewBundleServiceAdapter()})
@@ -402,7 +404,7 @@ func TestRateLimit_BucketsArePerAPIKey(t *testing.T) {
 	t.Cleanup(func() { globalRateLimiter = prev })
 
 	ok := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
-	h := authMiddleware(cfg)(rateLimitMiddleware(cfg)(ok))
+	h := authMiddleware(cfg, NewAuthService(cfg))(rateLimitMiddleware(cfg)(ok))
 
 	for i := 0; i < 2; i++ {
 		if rec := call(t, h, http.MethodGet, "/", "", withBearer("key-alpha-0001")); rec.Code != http.StatusOK {
@@ -455,8 +457,6 @@ func TestRouter_IPWhitelist(t *testing.T) {
 }
 
 func TestRouter_IPWhitelistCIDR(t *testing.T) {
-	knownBug(t, "security_middleware.go IPWhitelist.IsAllowed never consults allowedCIDRs (placeholder comment), "+
-		"so Config.WhitelistedCIDRs has no effect and in-range clients are refused.")
 	cfg := testConfig()
 	cfg.EnableIPWhitelist = true
 	cfg.WhitelistedCIDRs = []string{"192.0.2.0/24"}
@@ -467,8 +467,6 @@ func TestRouter_IPWhitelistCIDR(t *testing.T) {
 }
 
 func TestRouter_IPWhitelistIgnoresSpoofedForwardedFor(t *testing.T) {
-	knownBug(t, "security_middleware.go getClientIP trusts X-Forwarded-For / X-Real-IP from any peer, so a client "+
-		"outside the whitelist bypasses it by sending X-Forwarded-For: <whitelisted IP>.")
 	cfg := testConfig()
 	cfg.EnableIPWhitelist = true
 	cfg.WhitelistedIPs = []string{"192.0.2.10"}
@@ -480,9 +478,6 @@ func TestRouter_IPWhitelistIgnoresSpoofedForwardedFor(t *testing.T) {
 }
 
 func TestRouter_CompressionHeaderMatchesBody(t *testing.T) {
-	knownBug(t, "security_middleware.go compressionMiddleware sets Content-Encoding: gzip but never compresses, so "+
-		"any client sending Accept-Encoding: gzip (the Go client and browsers do) gets an undecodable body. "+
-		"EnableCompression is on in DefaultConfig.")
 	cfg := testConfig()
 	cfg.EnableCompression = true
 	h := newTestRouter(t, cfg, nil)

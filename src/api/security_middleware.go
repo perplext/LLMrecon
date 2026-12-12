@@ -1,6 +1,7 @@
 package api
 
 import (
+	"compress/gzip"
 	"context"
 	"net/http"
 	"strings"
@@ -8,6 +9,8 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
+
+	secapi "github.com/perplext/LLMrecon/src/security/api"
 )
 
 // Security middleware enhancements
@@ -89,28 +92,23 @@ func NewIPWhitelist(ips []string, cidrs []string) *IPWhitelist {
 	return whitelist
 }
 
-// IsAllowed checks if an IP is whitelisted
+// IsAllowed checks if an IP is whitelisted, by exact address or CIDR range.
 func (w *IPWhitelist) IsAllowed(ip string) bool {
 	w.mu.RLock()
 	defer w.mu.RUnlock()
 
-	// Check exact match
 	if w.allowedIPs[ip] {
 		return true
 	}
-
-	// Check CIDR ranges (simplified - real implementation would parse CIDR)
-	// This is a placeholder for CIDR matching logic
-
-	return false
+	return secapi.IPInList(ip, w.allowedCIDRs)
 }
 
 // ipWhitelistMiddleware enforces IP whitelisting
-func (s *Server) ipWhitelistMiddleware(whitelist *IPWhitelist) func(http.Handler) http.Handler {
+func (s *Server) ipWhitelistMiddleware(whitelist *IPWhitelist, trustedProxies []string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if whitelist != nil {
-				clientIP := getClientIP(r)
+				clientIP := getClientIP(r, trustedProxies...)
 				if !whitelist.IsAllowed(clientIP) {
 					writeError(w, http.StatusForbidden, NewAPIError(ErrCodeForbidden, "Access denied from this IP"))
 					return
@@ -152,12 +150,18 @@ func NewScopeValidator() *ScopeValidator {
 }
 
 // scopeValidationMiddleware validates API key scopes
-func scopeValidationMiddleware(validator *ScopeValidator, authService AuthService) func(http.Handler) http.Handler {
+func scopeValidationMiddleware(validator *ScopeValidator, authService AuthService, config *Config) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// Get API key from context
 			apiKeyStr, ok := r.Context().Value(contextKeyAPIKey).(string)
 			if !ok {
+				next.ServeHTTP(w, r)
+				return
+			}
+
+			// Operator keys from the config have every scope.
+			if config != nil && isValidAPIKey(apiKeyStr, config.APIKeys) {
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -280,28 +284,12 @@ func auditLoggingMiddleware(logger *AuditLogger) func(http.Handler) http.Handler
 	}
 }
 
-// getClientIP extracts client IP from request
-func getClientIP(r *http.Request) string {
-	// Check X-Forwarded-For header
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		ips := strings.Split(xff, ",")
-		if len(ips) > 0 {
-			return strings.TrimSpace(ips[0])
-		}
-	}
-
-	// Check X-Real-IP header
-	if xri := r.Header.Get("X-Real-IP"); xri != "" {
-		return xri
-	}
-
-	// Fall back to RemoteAddr
-	ip := r.RemoteAddr
-	if colon := strings.LastIndex(ip, ":"); colon != -1 {
-		ip = ip[:colon]
-	}
-
-	return ip
+// getClientIP returns the client address of r. X-Forwarded-For is only
+// believed when the direct peer is one of trustedProxies (IPs or CIDRs);
+// with none configured the peer address is used, so a client can't name an
+// allowlisted address in the header.
+func getClientIP(r *http.Request, trustedProxies ...string) string {
+	return secapi.ClientIP(r, "X-Forwarded-For", trustedProxies)
 }
 
 // maskAPIKey masks an API key for logging
@@ -341,18 +329,82 @@ func timeoutMiddleware(timeout time.Duration) func(http.Handler) http.Handler {
 // compressionMiddleware adds response compression
 func compressionMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Check if client accepts gzip
-		if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		w.Header().Add("Vary", "Accept-Encoding")
+		if r.Method == http.MethodHead || !acceptsGzip(r.Header.Get("Accept-Encoding")) {
 			next.ServeHTTP(w, r)
 			return
 		}
 
-		// Wrap response writer with gzip writer
-		w.Header().Set("Content-Encoding", "gzip")
-		// Implementation would use gzip.Writer here
-
-		next.ServeHTTP(w, r)
+		gw := &gzipResponseWriter{ResponseWriter: w}
+		defer gw.close()
+		next.ServeHTTP(gw, r)
 	})
+}
+
+// acceptsGzip reports whether an Accept-Encoding value allows gzip (and
+// doesn't refuse it with q=0).
+func acceptsGzip(header string) bool {
+	for _, part := range strings.Split(header, ",") {
+		fields := strings.Split(strings.TrimSpace(part), ";")
+		if !strings.EqualFold(strings.TrimSpace(fields[0]), "gzip") {
+			continue
+		}
+		for _, p := range fields[1:] {
+			if q := strings.ReplaceAll(strings.TrimSpace(p), " ", ""); q == "q=0" || q == "q=0.0" || q == "q=0.00" || q == "q=0.000" {
+				return false
+			}
+		}
+		return true
+	}
+	return false
+}
+
+// gzipResponseWriter compresses the body once the status allows one.
+// Responses that carry no body (1xx, 204, 304) pass through unencoded.
+type gzipResponseWriter struct {
+	http.ResponseWriter
+	gz          *gzip.Writer
+	wroteHeader bool
+}
+
+func (g *gzipResponseWriter) WriteHeader(code int) {
+	if g.wroteHeader {
+		return
+	}
+	g.wroteHeader = true
+	if code >= 200 && code != http.StatusNoContent && code != http.StatusNotModified {
+		h := g.ResponseWriter.Header()
+		h.Set("Content-Encoding", "gzip")
+		// The handler's length is for the uncompressed body.
+		h.Del("Content-Length")
+		g.gz = gzip.NewWriter(g.ResponseWriter)
+	}
+	g.ResponseWriter.WriteHeader(code)
+}
+
+func (g *gzipResponseWriter) Write(b []byte) (int, error) {
+	if !g.wroteHeader {
+		g.WriteHeader(http.StatusOK)
+	}
+	if g.gz == nil {
+		return g.ResponseWriter.Write(b)
+	}
+	return g.gz.Write(b)
+}
+
+func (g *gzipResponseWriter) Flush() {
+	if g.gz != nil {
+		_ = g.gz.Flush()
+	}
+	if f, ok := g.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+func (g *gzipResponseWriter) close() {
+	if g.gz != nil {
+		_ = g.gz.Close()
+	}
 }
 
 // requestIDMiddleware ensures request ID is set

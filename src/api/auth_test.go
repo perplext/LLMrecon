@@ -223,8 +223,6 @@ func TestAuthService_APIKeyLifecycle(t *testing.T) {
 }
 
 func TestAuthService_ConcurrentAPIKeyValidation(t *testing.T) {
-	knownBug(t, "auth_service.go ValidateAPIKey writes apiKey.LastUsedAt while holding only the read lock "+
-		"(s.mu.RLock), so two concurrent requests with any valid key race (go test -race reports it).")
 	s := newAuthService(t)
 	k, _ := s.CreateAPIKey(CreateAPIKeyRequest{Name: "shared"})
 	var wg sync.WaitGroup
@@ -248,7 +246,12 @@ type loginData struct {
 func registerAndLogin(t *testing.T, h http.Handler, username, role string) string {
 	t.Helper()
 	body := fmt.Sprintf(`{"username":%q,"email":"%s@lab.example.invalid","password":"pw-%s-123","role":%q}`, username, username, username, role)
-	if rec := call(t, h, http.MethodPost, "/api/v1/auth/register", body); rec.Code != http.StatusOK {
+	var opts []reqOpt
+	if role != "" && role != "user" {
+		// Only an operator may assign a role; testConfig carries testAPIKey.
+		opts = append(opts, withHeader("X-API-Key", testAPIKey))
+	}
+	if rec := call(t, h, http.MethodPost, "/api/v1/auth/register", body, opts...); rec.Code != http.StatusOK {
 		t.Fatalf("register %s: %d %s", username, rec.Code, rec.Body.String())
 	}
 	rec := call(t, h, http.MethodPost, "/api/v1/auth/login", fmt.Sprintf(`{"username":%q,"password":"pw-%s-123"}`, username, username))
@@ -371,8 +374,6 @@ func TestAuthEndpoints_UpdatePasswordWithValidJWT(t *testing.T) {
 }
 
 func TestAuthEndpoints_SelfRegistrationCannotChooseAdmin(t *testing.T) {
-	knownBug(t, "POST /api/v1/auth/register is unauthenticated and copies \"role\" from the request body "+
-		"(auth_service.go CreateUser), so anyone can register as admin.")
 	h := newTestRouter(t, testConfig(), nil)
 	rec := call(t, h, http.MethodPost, "/api/v1/auth/register", `{"username":"mallory","password":"pw-mallory-123","role":"admin"}`)
 	if rec.Code == http.StatusOK && decodeEnv[User](t, rec).Data.Role == "admin" {
@@ -381,8 +382,6 @@ func TestAuthEndpoints_SelfRegistrationCannotChooseAdmin(t *testing.T) {
 }
 
 func TestAuthEndpoints_NonAdminCannotMintKeys(t *testing.T) {
-	knownBug(t, "router.go registers /auth/keys on jwtProtected with no role check (comment says \"admin only\"): "+
-		"any logged-in user can mint an API key with scopes [\"admin\"].")
 	h := newTestRouter(t, testConfig(), nil)
 	tok := registerAndLogin(t, h, "grace", "user")
 	rec := call(t, h, http.MethodPost, "/api/v1/auth/keys", `{"name":"escalate","scopes":["admin"]}`, withBearer(tok))

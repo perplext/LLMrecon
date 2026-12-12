@@ -39,11 +39,11 @@ func securityHeadersMiddleware(headers SecurityHeaders) func(http.Handler) http.
 	}
 }
 
-func ipWhitelistMiddleware(whitelist *IPWhitelist) func(http.Handler) http.Handler {
+func ipWhitelistMiddleware(whitelist *IPWhitelist, trustedProxies []string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if whitelist != nil {
-				clientIP := getClientIP(r)
+				clientIP := getClientIP(r, trustedProxies...)
 				if !whitelist.IsAllowed(clientIP) {
 					writeError(w, http.StatusForbidden, NewAPIError(ErrCodeForbidden, "Access denied from this IP"))
 					return
@@ -88,7 +88,7 @@ func requestSizeLimitMiddleware(maxSize int64) func(http.Handler) http.Handler {
 	}
 }
 
-func authMiddleware(config *Config) func(http.Handler) http.Handler {
+func authMiddleware(config *Config, authService AuthService) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if !config.EnableAuth {
@@ -103,10 +103,13 @@ func authMiddleware(config *Config) func(http.Handler) http.Handler {
 				return
 			}
 
-			// Validate API key
+			// Accept an operator key from the config or a key issued
+			// through /auth/keys; scopeValidationMiddleware applies scopes.
 			if !isValidAPIKey(apiKey, config.APIKeys) {
-				writeError(w, http.StatusUnauthorized, NewAPIError(ErrCodeUnauthorized, "Invalid API key"))
-				return
+				if _, err := authService.ValidateAPIKey(apiKey); err != nil {
+					writeError(w, http.StatusUnauthorized, NewAPIError(ErrCodeUnauthorized, "Invalid API key"))
+					return
+				}
 			}
 
 			// Add API key to context
@@ -177,6 +180,40 @@ func jwtMiddleware(authService AuthService) func(http.Handler) http.Handler {
 	}
 }
 
+// requireRole rejects requests whose JWT user (set by jwtMiddleware) does
+// not have role.
+func requireRole(role string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			user, ok := r.Context().Value(contextKeyUser).(*User)
+			if !ok || user == nil || user.Role != role {
+				writeError(w, http.StatusForbidden, NewAPIError(ErrCodeForbidden, "Insufficient permissions"))
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// callerIsAdmin reports whether r carries operator credentials: an API key
+// from the config, or a JWT for an active admin user.
+func callerIsAdmin(r *http.Request, config *Config, authService AuthService) bool {
+	if config != nil {
+		if key := extractAPIKey(r); key != "" && isValidAPIKey(key, config.APIKeys) {
+			return true
+		}
+	}
+	if authService == nil {
+		return false
+	}
+	token := extractJWTToken(r)
+	if token == "" {
+		return false
+	}
+	user, err := authService.ValidateToken(token)
+	return err == nil && user != nil && user.Role == "admin"
+}
+
 // Helper functions
 func extractJWTToken(r *http.Request) string {
 	auth := r.Header.Get("Authorization")
@@ -209,7 +246,7 @@ func NewRouter(config *Config) *mux.Router {
 		v1.Use(securityHeadersMiddleware(config.SecurityHeaders))
 	}
 	if config.EnableIPWhitelist {
-		v1.Use(ipWhitelistMiddleware(ipWhitelist))
+		v1.Use(ipWhitelistMiddleware(ipWhitelist, config.TrustedProxies))
 	}
 	v1.Use(corsMiddleware)
 	v1.Use(jsonContentTypeMiddleware)
@@ -231,15 +268,16 @@ func NewRouter(config *Config) *mux.Router {
 	v1.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			ctx := context.WithValue(r.Context(), "authService", authService)
+			ctx = context.WithValue(ctx, contextKeyConfig, config)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	})
 
 	// Protected routes (API key auth)
 	protected := v1.PathPrefix("").Subrouter()
-	protected.Use(authMiddleware(config))
+	protected.Use(authMiddleware(config, authService))
 	protected.Use(rateLimitMiddleware(config))
-	protected.Use(scopeValidationMiddleware(scopeValidator, authService))
+	protected.Use(scopeValidationMiddleware(scopeValidator, authService, config))
 
 	// JWT protected routes
 	jwtProtected := v1.PathPrefix("").Subrouter()
@@ -285,10 +323,13 @@ func NewRouter(config *Config) *mux.Router {
 	jwtProtected.HandleFunc("/auth/profile", handleGetProfile).Methods("GET")
 
 	// API key management endpoints (JWT auth required, admin only)
-	jwtProtected.HandleFunc("/auth/keys", handleCreateAPIKey).Methods("POST")
-	jwtProtected.HandleFunc("/auth/keys", handleListAPIKeys).Methods("GET")
-	jwtProtected.HandleFunc("/auth/keys/{id}", handleGetAPIKey).Methods("GET")
-	jwtProtected.HandleFunc("/auth/keys/{id}", handleRevokeAPIKey).Methods("DELETE")
+	adminOnly := v1.PathPrefix("/auth/keys").Subrouter()
+	adminOnly.Use(jwtMiddleware(authService))
+	adminOnly.Use(requireRole("admin"))
+	adminOnly.HandleFunc("", handleCreateAPIKey).Methods("POST")
+	adminOnly.HandleFunc("", handleListAPIKeys).Methods("GET")
+	adminOnly.HandleFunc("/{id}", handleGetAPIKey).Methods("GET")
+	adminOnly.HandleFunc("/{id}", handleRevokeAPIKey).Methods("DELETE")
 
 	// OpenAPI documentation
 	v1.HandleFunc("/openapi.json", handleOpenAPISpec).Methods("GET")
@@ -331,11 +372,14 @@ type Config struct {
 	EnableIPWhitelist     bool
 	WhitelistedIPs        []string
 	WhitelistedCIDRs      []string
-	MaxRequestSize        int64 // bytes
-	RequestTimeout        int   // seconds
-	EnableCompression     bool
-	EnableAuditLogging    bool
-	EnableMetrics         bool // enable metrics collection
+	// TrustedProxies lists reverse proxies (IPs or CIDRs) whose
+	// X-Forwarded-For header is believed. Empty: the header is ignored.
+	TrustedProxies     []string
+	MaxRequestSize     int64 // bytes
+	RequestTimeout     int   // seconds
+	EnableCompression  bool
+	EnableAuditLogging bool
+	EnableMetrics      bool // enable metrics collection
 }
 
 // DefaultConfig returns default API configuration

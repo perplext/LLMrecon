@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
@@ -290,13 +289,8 @@ func (s *Server) withMiddleware(next http.Handler) http.Handler {
 		w.Header().Set("X-Request-ID", requestID)
 
 		// Add client IP to context
-		clientIP := r.Header.Get("X-Forwarded-For")
-		if clientIP == "" {
-			clientIP = r.RemoteAddr
-			if i := strings.LastIndex(clientIP, ":"); i != -1 {
-				clientIP = clientIP[:i]
-			}
-		}
+		// The peer address: X-Forwarded-For is client-controlled here.
+		clientIP := getClientIP(r)
 		ctx = context.WithValue(ctx, "client_ip", clientIP)
 		r = r.WithContext(ctx)
 

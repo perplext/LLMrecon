@@ -329,38 +329,38 @@ func (s *AuthServiceImpl) RevokeAPIKey(keyID string) error {
 
 // ValidateAPIKey validates an API key
 func (s *AuthServiceImpl) ValidateAPIKey(key string) (*APIKey, error) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-
-	// Normalize the key
 	key = normalizeAPIKey(key)
 
-	// Check all API keys
+	// Find the key under the read lock (bcrypt is slow), then take the write
+	// lock only to record LastUsedAt.
+	s.mu.RLock()
+	var match *APIKey
 	for _, apiKey := range s.apiKeys {
-		// Compare using bcrypt
 		if err := bcrypt.CompareHashAndPassword([]byte(apiKey.KeyHash), []byte(key)); err == nil {
-			// Check if revoked
-			if apiKey.RevokedAt != nil {
-				return nil, ErrAPIKeyRevoked
-			}
-
-			// Check if expired
-			if apiKey.ExpiresAt != nil && apiKey.ExpiresAt.Before(time.Now()) {
-				return nil, ErrAPIKeyExpired
-			}
-
-			// Update last used
-			now := time.Now()
-			apiKey.LastUsedAt = &now
-
-			// Return copy without key
-			result := *apiKey
-			result.Key = ""
-			return &result, nil
+			match = apiKey
+			break
 		}
 	}
+	s.mu.RUnlock()
+	if match == nil {
+		return nil, ErrInvalidCredentials
+	}
 
-	return nil, ErrInvalidCredentials
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if match.RevokedAt != nil {
+		return nil, ErrAPIKeyRevoked
+	}
+	if match.ExpiresAt != nil && match.ExpiresAt.Before(time.Now()) {
+		return nil, ErrAPIKeyExpired
+	}
+	now := time.Now()
+	match.LastUsedAt = &now
+
+	// Return copy without key
+	result := *match
+	result.Key = ""
+	return &result, nil
 }
 
 // Authenticate authenticates a user
