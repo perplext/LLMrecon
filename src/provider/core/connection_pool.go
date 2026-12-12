@@ -278,7 +278,13 @@ func (m *ConnectionPoolManager) createProviderPool(providerType ProviderType, co
 		Timeout:   30 * time.Second, // Default timeout, can be overridden per request
 	}
 
-	// Create health checker
+	// Create health checker. The ticker only exists when health checks are
+	// enabled: time.NewTicker panics on a non-positive interval, and Start
+	// does not run the checker in that case.
+	var ticker *time.Ticker
+	if config.HealthCheckInterval > 0 {
+		ticker = time.NewTicker(config.HealthCheckInterval)
+	}
 	healthChecker := &HealthChecker{
 		config:   config,
 		client:   client,
@@ -286,7 +292,7 @@ func (m *ConnectionPoolManager) createProviderPool(providerType ProviderType, co
 		logger:   m.logger,
 		ctx:      ctx,
 		cancel:   cancel,
-		ticker:   time.NewTicker(config.HealthCheckInterval),
+		ticker:   ticker,
 	}
 
 	pool := &ProviderConnectionPool{
@@ -393,7 +399,9 @@ func (h *HealthChecker) start() {
 // stop stops the health checker
 func (h *HealthChecker) stop() {
 	h.cancel()
-	h.ticker.Stop()
+	if h.ticker != nil {
+		h.ticker.Stop()
+	}
 	h.wg.Wait()
 }
 

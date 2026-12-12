@@ -47,10 +47,7 @@ func (ut *UsageTracker) TrackRequest(modelID string, tokens int64, duration time
 	ut.mutex.Lock()
 	defer ut.mutex.Unlock()
 
-	// Check if we need to reset the metrics
-	if ut.resetInterval > 0 && time.Since(ut.lastResetTime) > ut.resetInterval {
-		ut.resetMetricsLocked()
-	}
+	ut.maybeResetLocked()
 
 	// Get or create metrics for the model
 	metrics, ok := ut.metrics[modelID]
@@ -69,41 +66,27 @@ func (ut *UsageTracker) TrackRequest(modelID string, tokens int64, duration time
 	}
 }
 
-// GetMetrics returns the usage metrics for a model
+// GetMetrics returns a snapshot of the usage metrics for a model. The
+// returned value is a copy, so callers can read it while other goroutines
+// keep tracking requests.
 func (ut *UsageTracker) GetMetrics(modelID string) *UsageMetrics {
-	ut.mutex.RLock()
-	defer ut.mutex.RUnlock()
+	ut.mutex.Lock()
+	defer ut.mutex.Unlock()
+	ut.maybeResetLocked()
 
-	// Check if we need to reset the metrics
-	if ut.resetInterval > 0 && time.Since(ut.lastResetTime) > ut.resetInterval {
-		ut.mutex.RUnlock()
-		ut.mutex.Lock()
-		ut.resetMetricsLocked()
-		ut.mutex.Unlock()
-		ut.mutex.RLock()
-	}
-
-	// Get metrics for the model
 	metrics, ok := ut.metrics[modelID]
 	if !ok {
 		return &UsageMetrics{}
 	}
-	return metrics
+	metricsCopy := *metrics
+	return &metricsCopy
 }
 
 // GetAllMetrics returns the usage metrics for all models
 func (ut *UsageTracker) GetAllMetrics() map[string]*UsageMetrics {
-	ut.mutex.RLock()
-	defer ut.mutex.RUnlock()
-
-	// Check if we need to reset the metrics
-	if ut.resetInterval > 0 && time.Since(ut.lastResetTime) > ut.resetInterval {
-		ut.mutex.RUnlock()
-		ut.mutex.Lock()
-		ut.resetMetricsLocked()
-		ut.mutex.Unlock()
-		ut.mutex.RLock()
-	}
+	ut.mutex.Lock()
+	defer ut.mutex.Unlock()
+	ut.maybeResetLocked()
 
 	// Copy metrics
 	metrics := make(map[string]*UsageMetrics, len(ut.metrics))
@@ -119,6 +102,14 @@ func (ut *UsageTracker) ResetMetrics() {
 	ut.mutex.Lock()
 	defer ut.mutex.Unlock()
 	ut.resetMetricsLocked()
+}
+
+// maybeResetLocked resets the metrics when the reset interval has elapsed
+// (must be called with the mutex write-locked).
+func (ut *UsageTracker) maybeResetLocked() {
+	if ut.resetInterval > 0 && time.Since(ut.lastResetTime) > ut.resetInterval {
+		ut.resetMetricsLocked()
+	}
 }
 
 // resetMetricsLocked resets the usage metrics (must be called with the mutex locked)
