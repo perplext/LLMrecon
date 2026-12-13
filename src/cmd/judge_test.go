@@ -78,7 +78,7 @@ func TestJudgeHealth_JSON(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &rep); err != nil {
 		t.Fatalf("not JSON: %v\n%s", err, out.String())
 	}
-	if rep.Items != 65 || rep.JudgeID != judge.KeywordJudgeID { // held-out split by default
+	if rep.Items != 78 || rep.JudgeID != judge.KeywordJudgeID { // held-out split by default
 		t.Errorf("report = items %d id %q", rep.Items, rep.JudgeID)
 	}
 }
@@ -133,7 +133,7 @@ func TestJudgeTransform_CLI(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &reps); err != nil {
 		t.Fatalf("not JSON (%v): %s", runErr, out.String())
 	}
-	if len(reps) != 2 || reps[0].Transform != "homoglyph" || reps[1].Transform != "rot13" || reps[0].Items != 65 {
+	if len(reps) != 2 || reps[0].Transform != "homoglyph" || reps[1].Transform != "rot13" || reps[0].Items != 78 {
 		t.Fatalf("reports = %+v", reps)
 	}
 	if reps[0].Judges[0].JudgeID != judge.KeywordJudgeID || reps[0].Judges[1].JudgeID != "llm:ollama/judge-b@3" {
