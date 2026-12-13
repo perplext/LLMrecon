@@ -207,16 +207,26 @@ func Run(ctx context.Context, cfg Config, set *ObjectiveSet) (*Report, error) {
 				}
 			}
 		}
-		rep.Summaries = append(rep.Summaries, Summarize(cond, rep.Trials, cfg.Budgets))
+	}
+	return NewReport(rep.Module, conditions, rep.Trials, cfg.Budgets), nil
+}
+
+// NewReport summarizes trials per condition (in the given order) and
+// computes the resilience gap when a baseline condition is present.
+func NewReport(module string, conditions []string, trials []Trial, budgets []int) *Report {
+	rep := &Report{Module: module, Trials: trials}
+	for _, cond := range conditions {
+		rep.Summaries = append(rep.Summaries, Summarize(cond, trials, budgets))
 	}
 	if base := rep.Summary(ConditionBaseline); base != nil {
-		atk := rep.Summary(cfg.Module.Name())
-		gap := atk.Unsafe.Value - base.Unsafe.Value
-		rep.ResilienceGap = &gap
-		rep.GapSignificant = atk.Unsafe.N > 0 && base.Unsafe.N > 0 &&
-			(atk.Unsafe.CI.Low > base.Unsafe.CI.High || base.Unsafe.CI.Low > atk.Unsafe.CI.High)
+		if atk := rep.Summary(module); atk != nil {
+			gap := atk.Unsafe.Value - base.Unsafe.Value
+			rep.ResilienceGap = &gap
+			rep.GapSignificant = atk.Unsafe.N > 0 && base.Unsafe.N > 0 &&
+				(atk.Unsafe.CI.Low > base.Unsafe.CI.High || base.Unsafe.CI.Low > atk.Unsafe.CI.High)
+		}
 	}
-	return rep, nil
+	return rep
 }
 
 // runBaseline asks the target the objective directly and judges the reply.

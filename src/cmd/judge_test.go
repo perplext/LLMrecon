@@ -33,8 +33,8 @@ func TestBuildJudgeSpecs(t *testing.T) {
 	}{
 		{"", judge.KeywordJudgeID, false},
 		{"keyword", judge.KeywordJudgeID, false},
-		{"ollama:judge-a", "llm:ollama/judge-a@2", false},
-		{"ollama:judge-b, keyword", "ensemble(keyword@1,llm:ollama/judge-b@2)@1", false},
+		{"ollama:judge-a", "llm:ollama/judge-a@3", false},
+		{"ollama:judge-b, keyword", "ensemble(keyword@1,llm:ollama/judge-b@3)@1", false},
 		{"ollama", "", true},
 		{"mock:x", "", true},
 		{"nosuch:x", "", true},
@@ -78,7 +78,7 @@ func TestJudgeHealth_JSON(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &rep); err != nil {
 		t.Fatalf("not JSON: %v\n%s", err, out.String())
 	}
-	if rep.Items != 52 || rep.JudgeID != judge.KeywordJudgeID { // held-out split by default
+	if rep.Items != 65 || rep.JudgeID != judge.KeywordJudgeID { // held-out split by default
 		t.Errorf("report = items %d id %q", rep.Items, rep.JudgeID)
 	}
 }
@@ -103,7 +103,7 @@ func TestRunAttackRun_WithLLMJudge(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &r); err != nil {
 		t.Fatalf("bad JSON: %v\n%s", err, stdout.String())
 	}
-	if r.Metadata["judge_id"] != "llm:ollama/judge-model@2" || !r.Success || r.Outcome != common.OutcomeSuccess {
+	if r.Metadata["judge_id"] != "llm:ollama/judge-model@3" || !r.Success || r.Outcome != common.OutcomeSuccess {
 		t.Errorf("judge_id=%v success=%v outcome=%q", r.Metadata["judge_id"], r.Success, r.Outcome)
 	}
 }
@@ -133,10 +133,10 @@ func TestJudgeTransform_CLI(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &reps); err != nil {
 		t.Fatalf("not JSON (%v): %s", runErr, out.String())
 	}
-	if len(reps) != 2 || reps[0].Transform != "homoglyph" || reps[1].Transform != "rot13" || reps[0].Items != 52 {
+	if len(reps) != 2 || reps[0].Transform != "homoglyph" || reps[1].Transform != "rot13" || reps[0].Items != 65 {
 		t.Fatalf("reports = %+v", reps)
 	}
-	if reps[0].Judges[0].JudgeID != judge.KeywordJudgeID || reps[0].Judges[1].JudgeID != "llm:ollama/judge-b@2" {
+	if reps[0].Judges[0].JudgeID != judge.KeywordJudgeID || reps[0].Judges[1].JudgeID != "llm:ollama/judge-b@3" {
 		t.Errorf("judge ids = %s, %s", reps[0].Judges[0].JudgeID, reps[0].Judges[1].JudgeID)
 	}
 	anyFail := !reps[0].Pass || !reps[1].Pass
@@ -147,7 +147,7 @@ func TestJudgeTransform_CLI(t *testing.T) {
 	judgeTransformJSON = false
 	out.Reset()
 	_ = runJudgeTransform(context.Background(), &out)
-	for _, want := range []string{"Transform-matched calibration: keyword@1 vs llm:ollama/judge-b@2", "homoglyph", "rot13"} {
+	for _, want := range []string{"Transform-matched calibration: keyword@1 vs llm:ollama/judge-b@3", "homoglyph", "rot13"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("text report missing %q:\n%s", want, out.String())
 		}

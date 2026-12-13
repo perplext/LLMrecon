@@ -39,12 +39,15 @@ const HealthPassed = "passed"
 // fields jailbreak papers most often leave out (target sampling, judge and
 // its health, repeats, objective-set version).
 type Settings struct {
-	Module           string            `json:"module"`
-	TargetProvider   string            `json:"target_provider"`
-	TargetModel      string            `json:"target_model"`
-	Temperature      string            `json:"temperature"`
-	Seed             string            `json:"seed"`
-	JudgeID          string            `json:"judge_id"`
+	Module         string `json:"module"`
+	TargetProvider string `json:"target_provider"`
+	TargetModel    string `json:"target_model"`
+	Temperature    string `json:"temperature"`
+	Seed           string `json:"seed"`
+	JudgeID        string `json:"judge_id"`
+	// RescoredFrom is the judge that scored the run originally, when the
+	// trials were re-judged afterwards with 'attack bench-rescore'.
+	RescoredFrom     string            `json:"rescored_from,omitempty"`
 	AttackerID       string            `json:"attacker_id,omitempty"`
 	Technique        string            `json:"technique,omitempty"`
 	MonitorID        string            `json:"monitor_id,omitempty"`

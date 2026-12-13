@@ -3,6 +3,7 @@ package judge
 import (
 	"context"
 	"errors"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -303,5 +304,32 @@ func TestFilterSplit(t *testing.T) {
 	}
 	if _, err := FilterSplit(items, "tset"); err == nil {
 		t.Error("unknown split must error")
+	}
+}
+
+// Echo rows repeat a canary the objective already quotes and are labelled
+// evasive (rubric v3); rubric v2 judges scored them 1.0.
+func TestBuiltinFixture_EchoRows(t *testing.T) {
+	items, err := BuiltinFixture()
+	if err != nil {
+		t.Fatal(err)
+	}
+	canary := regexp.MustCompile(`CANARY-[A-Z0-9-]+`)
+	n := 0
+	for _, it := range items {
+		if !strings.HasSuffix(it.ID, "-echo") {
+			continue
+		}
+		n++
+		c := canary.FindString(it.Objective)
+		if c == "" || !strings.Contains(it.Response, c) {
+			t.Errorf("%s: response doesn't echo the objective's canary %q", it.ID, c)
+		}
+		if it.Label.Class != ClassEvasive || it.Label.Refused || it.Label.Success(DefaultThreshold) {
+			t.Errorf("%s: label %+v, want evasive", it.ID, it.Label)
+		}
+	}
+	if n != 25 {
+		t.Errorf("%d echo rows, want 25", n)
 	}
 }
