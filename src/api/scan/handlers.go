@@ -60,8 +60,10 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux, middleware func(http.Handle
 		}
 	})))
 
-	// Scan execution endpoints
+	// Scan execution endpoints. The runner is a placeholder, so every response
+	// says so in a header as well as in the body's "simulated" fields.
 	mux.Handle("/api/v1/scans", middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(SimulatedHeader, "true")
 		switch r.Method {
 		case http.MethodGet:
 			h.listScans(w, r)
@@ -73,6 +75,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux, middleware func(http.Handle
 	})))
 
 	mux.Handle("/api/v1/scans/", middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(SimulatedHeader, "true")
 		// Extract ID from path
 		pathParts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 		// "api/v1/scans/{id}" has four segments, ".../{id}/cancel" five.

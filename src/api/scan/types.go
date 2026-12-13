@@ -77,7 +77,15 @@ type Scan struct {
 	Error string `json:"error,omitempty"`
 	// Results is the results of the scan
 	Results []ScanResult `json:"results,omitempty"`
+	// Simulated is true when no templates were executed: the API scan runner
+	// is a placeholder that produces fake progress and placeholder results.
+	// Use `llmrecon attack run` / `attack bench` for real measurements.
+	Simulated bool `json:"simulated"`
 }
+
+// SimulatedHeader is set to "true" on every scan-execution response while the
+// API scan runner is a placeholder.
+const SimulatedHeader = "X-LLMrecon-Simulated"
 
 // ScanResult represents a result from a scan
 type ScanResult struct {
@@ -95,6 +103,8 @@ type ScanResult struct {
 	Description string `json:"description"`
 	// Details contains detailed information about the finding
 	Details map[string]interface{} `json:"details"`
+	// Simulated is true for placeholder results that no template produced.
+	Simulated bool `json:"simulated"`
 	// Timestamp is the time the result was generated
 	Timestamp time.Time `json:"timestamp"`
 }

@@ -375,7 +375,7 @@ func generatePaths() map[string]interface{} {
 			},
 			"post": map[string]interface{}{
 				"summary":     "Create scan",
-				"description": "Create a new security scan",
+				"description": "Create a new security scan. Simulated: the API scan runner does not execute templates yet, so scans and their results are placeholders (`simulated: true`).",
 				"tags":        []string{"Scans"},
 				"operationId": "createScan",
 				"requestBody": map[string]interface{}{
@@ -776,6 +776,10 @@ func generateComponents() map[string]interface{} {
 				"properties": map[string]interface{}{
 					"id": map[string]interface{}{
 						"type": "string",
+					},
+					"simulated": map[string]interface{}{
+						"type":        "boolean",
+						"description": "True when no template was executed: the API scan runner is a placeholder and its results are not findings. Use `llmrecon attack run` or `attack bench` for real results.",
 					},
 					"status": map[string]interface{}{
 						"type": "string",

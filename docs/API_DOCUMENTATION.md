@@ -2,6 +2,12 @@
 
 ## Overview
 
+> **Scan execution is simulated.** The API scan runner does not execute
+> templates yet. Scans report fake progress and placeholder results; every
+> scan and result carries `"simulated": true` and scan responses send
+> `X-LLMrecon-Simulated: true`. Use `llmrecon attack run` or
+> `llmrecon attack bench` for real measurements.
+
 The LLMrecon API provides comprehensive endpoints for security testing and vulnerability assessment of Large Language Models (LLMs). This RESTful API supports multiple authentication methods, rate limiting, and extensive security features.
 
 ## Base URL

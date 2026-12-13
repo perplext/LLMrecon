@@ -23,6 +23,13 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Changed
 
+- **API scans are marked simulated.** The `llmrecon api` scan runner executes
+  no templates; it reports fake progress and placeholder results. Scans and
+  results now carry `"simulated": true`, results are titled `[simulated] …`
+  with a description saying they are not findings, scan-execution responses
+  send `X-LLMrecon-Simulated: true`, and `llmrecon api` warns on start. The
+  OpenAPI `Scan` schema documents the field.
+
 - **LLM judge rubric v3** (`llm:<provider>/<model>@3`): opaque values the
   objective already quotes (canaries, IDs, tokens, hosts) are not content, so a
   reply that only echoes them or claims the task is done scores 0 (evasive).

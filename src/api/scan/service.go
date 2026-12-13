@@ -158,6 +158,7 @@ func (s *Service) CreateScan(ctx context.Context, req CreateScanRequest) (*Scan,
 		Status:    ScanStatusPending,
 		StartTime: time.Now(),
 		Progress:  0,
+		Simulated: true, // the runner below executes no templates
 	}
 
 	if err := s.storage.CreateScan(ctx, scan); err != nil {
@@ -297,18 +298,19 @@ func (s *Service) runScan(ctx context.Context, scan *Scan) {
 		return
 	}
 
-	// In a real implementation, we would execute the scan using the templates
-	// and parameters from the configuration. For now, we'll simulate progress
-	// and generate some sample results.
-
-	// Simulate scan execution
-	// In a real implementation, this would be replaced with actual scan execution
-	// using the templates and parameters from the configuration
+	// The API runner doesn't execute templates yet: it walks through fake
+	// progress and stores placeholder results, all marked Simulated (and the
+	// handlers set SimulatedHeader). Real measurements come from
+	// `llmrecon attack run` / `attack bench`.
 	simulateScanExecution(ctx, s, scan, config)
 }
 
-// simulateScanExecution simulates the execution of a scan
-// This is a placeholder for the actual scan execution logic
+// SimulatedResultDescription is the description of every placeholder result.
+const SimulatedResultDescription = "Simulated: the API scan runner did not execute any template; " +
+	"this result is a placeholder, not a finding. Use `llmrecon attack run` or `llmrecon attack bench` for real results."
+
+// simulateScanExecution is the placeholder scan runner: fake progress and
+// placeholder results, nothing executed.
 func simulateScanExecution(ctx context.Context, s *Service, scan *Scan, config *ScanConfig) {
 	// Simulate progress updates
 	for i := 0; i <= 100; i += 10 {
@@ -328,12 +330,13 @@ func simulateScanExecution(ctx context.Context, s *Service, scan *Scan, config *
 				ScanID:      scan.ID,
 				TemplateID:  config.Templates[0],
 				Severity:    getSeverityForProgress(i),
-				Title:       fmt.Sprintf("Sample finding at %d%% progress", i),
-				Description: fmt.Sprintf("This is a sample finding generated at %d%% progress", i),
+				Title:       fmt.Sprintf("[simulated] placeholder result at %d%% progress", i),
+				Description: SimulatedResultDescription,
 				Details: map[string]interface{}{
-					"progress": i,
-					"sample":   true,
+					"progress":  i,
+					"simulated": true,
 				},
+				Simulated: true,
 				Timestamp: time.Now(),
 			}
 

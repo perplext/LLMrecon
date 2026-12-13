@@ -18,7 +18,12 @@ var apiServerCmd = &cobra.Command{
 	Use:     "api",
 	Aliases: []string{"serve", "server"},
 	Short:   "Start the API server",
-	Long:    `Start the HTTP API server for managing red-team scans with enhanced security features.`,
+	Long: `Start the HTTP API server for managing red-team scans with enhanced security features.
+
+Scan execution is SIMULATED: the API scan runner does not execute templates
+yet. Scans report fake progress and placeholder results, all marked
+"simulated": true and sent with the X-LLMrecon-Simulated: true header. Use
+"llmrecon attack run" or "llmrecon attack bench" for real measurements.`,
 	Run: func(cmd *cobra.Command, args []string) {
 		// Get flags
 		addr, _ := cmd.Flags().GetString("addr")
@@ -71,6 +76,9 @@ var apiServerCmd = &cobra.Command{
 				}
 			}
 		}
+
+		fmt.Fprintln(os.Stderr, "warning: API scan execution is simulated; scans return placeholder results "+
+			"(\"simulated\": true), not findings. Use `llmrecon attack run` or `attack bench` for real results.")
 
 		// Create and start server
 		server, err := api.NewServer(config)

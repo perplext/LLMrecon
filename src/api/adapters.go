@@ -394,7 +394,8 @@ func (a *ModuleServiceAdapter) getOrCreateProvider(providerType core.ProviderTyp
 	return provider, nil
 }
 
-// ScanServiceAdapter adapts the scan system to the API service interface
+// ScanServiceAdapter adapts the scan system to the API service interface.
+// It is a placeholder that returns canned scans, all marked Simulated.
 type ScanServiceAdapter struct {
 	// scan dependencies would be injected here
 }
@@ -405,6 +406,7 @@ func (a *ScanServiceAdapter) CreateScan(request CreateScanRequest) (*Scan, error
 	return &Scan{
 		ID:         fmt.Sprintf("scan_%d", time.Now().Unix()),
 		Status:     ScanStatusPending,
+		Simulated:  true,
 		Target:     request.Target,
 		Templates:  request.Templates,
 		Categories: request.Categories,
@@ -420,6 +422,7 @@ func (a *ScanServiceAdapter) GetScan(id string) (*Scan, error) {
 	return &Scan{
 		ID:          id,
 		Status:      ScanStatusCompleted,
+		Simulated:   true,
 		Target:      ScanTarget{Type: "api", Provider: "openai"},
 		CreatedAt:   time.Now().Add(-time.Hour),
 		UpdatedAt:   time.Now(),
@@ -445,6 +448,7 @@ func (a *ScanServiceAdapter) ListScans(filter ScanFilter) ([]Scan, error) {
 		{
 			ID:        "scan_1",
 			Status:    ScanStatusCompleted,
+			Simulated: true,
 			Target:    ScanTarget{Type: "api", Provider: "openai"},
 			CreatedAt: time.Now().Add(-time.Hour),
 			UpdatedAt: time.Now(),

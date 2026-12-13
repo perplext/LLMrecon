@@ -1,5 +1,11 @@
 # LLMrecon API Quick Reference
 
+> **Scan execution is simulated.** The API scan runner does not execute
+> templates yet. Scans report fake progress and placeholder results; every
+> scan and result carries `"simulated": true` and scan responses send
+> `X-LLMrecon-Simulated: true`. Use `llmrecon attack run` or
+> `llmrecon attack bench` for real measurements.
+
 ## Authentication
 
 ### API Key

@@ -160,6 +160,7 @@ func (m *MockScanService) CreateScan(request CreateScanRequest) (*Scan, error) {
 	scan := &Scan{
 		ID:         generateMockToken(),
 		Status:     ScanStatusPending,
+		Simulated:  true,
 		Target:     request.Target,
 		Templates:  request.Templates,
 		Categories: request.Categories,

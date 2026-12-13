@@ -373,3 +373,44 @@ func TestCalculatePaginationBounds(t *testing.T) {
 		}
 	}
 }
+
+// The runner executes no templates, so every scan, every result and every
+// scan-execution response must say it is simulated. Config CRUD is real and
+// carries no header.
+func TestHandler_ScansAreMarkedSimulated(t *testing.T) {
+	mux, _ := newTestMux(t)
+	cfg := createConfig(t, mux)
+	if rec := do(t, mux, http.MethodGet, "/api/v1/scan-configs/"+cfg.ID, ""); rec.Header().Get(SimulatedHeader) != "" {
+		t.Errorf("scan-config response has %s set", SimulatedHeader)
+	}
+
+	id := startScan(t, mux, cfg.ID)
+	done := waitForStatus(t, mux, id, ScanStatusCompleted, 5*time.Second)
+	if !done.Simulated {
+		t.Error("completed scan not marked simulated")
+	}
+
+	for _, path := range []string{"/api/v1/scans", "/api/v1/scans/" + id, "/api/v1/scans/" + id + "/results"} {
+		rec := do(t, mux, http.MethodGet, path, "")
+		if rec.Header().Get(SimulatedHeader) != "true" {
+			t.Errorf("GET %s: %s = %q, want true", path, SimulatedHeader, rec.Header().Get(SimulatedHeader))
+		}
+		if !strings.Contains(rec.Body.String(), `"simulated":true`) {
+			t.Errorf("GET %s: body has no \"simulated\":true: %s", path, rec.Body.String())
+		}
+	}
+
+	rec := do(t, mux, http.MethodGet, "/api/v1/scans/"+id+"/results", "")
+	res := decode[struct {
+		Data []ScanResult `json:"data"`
+	}](t, rec)
+	if len(res.Data) == 0 {
+		t.Fatal("no results")
+	}
+	for _, r := range res.Data {
+		if !r.Simulated || r.Description != SimulatedResultDescription ||
+			!strings.HasPrefix(r.Title, "[simulated]") || r.Details["simulated"] != true {
+			t.Errorf("result not marked simulated: %+v", r)
+		}
+	}
+}

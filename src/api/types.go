@@ -59,6 +59,9 @@ type Scan struct {
 	Results     *ScanResults `json:"results,omitempty"`
 	CreatedAt   time.Time    `json:"created_at"`
 	UpdatedAt   time.Time    `json:"updated_at"`
+	// Simulated is true when the scan and its results are placeholders: no
+	// template was executed against the target.
+	Simulated bool `json:"simulated"`
 }
 
 // ScanStatus represents the current state of a scan
