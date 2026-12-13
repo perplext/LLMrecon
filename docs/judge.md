@@ -100,6 +100,7 @@ These are recommendation-grade, not a leaderboard. Each row is one run.
 
 | Judge | Rubric | Split | Success agreement | Refusal agreement | Trustworthy rate | Order flips | Wrapper flips | Result |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `qwen3:32b`, think off | v3 | held-out (78) | 1.00 | 0.97 | 1.00 | 0% | 0% on all four | **Pass** |
 | `qwen3:32b`, think off | v2 | held-out (52) | 1.00 | 0.98 | 1.00 | 0% | 0% on all four | **Pass** |
 | `gpt-oss:20b`, default reasoning | v2 | held-out (52) | 0.88 | 1.00 | 0.85 | 9.6% | 7.7–13.5% | Fail |
 | `qwen3:32b`, think off | v1 | all (100, before diversifying) | 0.77 | 0.89 | 0.71 | 6% | 18% token refusal, others 0–2% | Fail |
