@@ -250,7 +250,7 @@ This document captures institutional knowledge from the LLMrecon project—patte
 ```
 CLI Layer (src/cmd/)
   ↓
-API Layer (src/api/)
+API Layer (src/api/, archived in v0.16.0)
   ↓
 Business Logic (src/)
   ↓

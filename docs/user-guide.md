@@ -511,6 +511,5 @@ LLMrecon export --scan-id latest \
 ## Next Steps
 
 - Learn to write custom templates in the [Template Guide](template-guide.md)
-- Set up automation with the [API Reference](api-reference.md)
 - Contribute to the project via our [Contributing Guide](../CONTRIBUTING.md)
 - Join our community on [Discord](https://discord.gg/LLMrecon)

@@ -127,8 +127,9 @@ This is an enterprise-grade LLM security testing tool implementing OWASP LLM Top
 #### Core Architecture Patterns
 
 1. **Layered Architecture**:
-   - CLI Layer (`src/cmd/`) - Cobra-based command interface
-   - API Layer (`src/api/`) - RESTful API with Gorilla Mux
+   - CLI Layer (`src/cmd/`) - Cobra-based command interface. There is no
+     HTTP API: `llmrecon api` and `src/api` moved to `attic/v0-16-0-api/`
+     in v0.16.0 (its scan runner never executed a template).
    - Business Logic (`src/`) - Core functionality organized by domain
    - Repository Pattern - Abstraction for storage backends
 
@@ -144,7 +145,6 @@ This is an enterprise-grade LLM security testing tool implementing OWASP LLM Top
 
 4. **Security Framework**:
    - Audit trail logging via `src/audit/trail` (`AuditTrailManager`).
-   - Secure communication with TLS.
    - Prompt injection protection and content filtering.
    - **Note**: the v0.2.0 RBAC + MFA + auth subsystem under
      `src/security/access/` was removed in v0.10.0 (#180) — every

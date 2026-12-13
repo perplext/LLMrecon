@@ -412,7 +412,6 @@ System Prompt Leakage:              ███████░░░░░░░�
 ### Core Documentation
 
 - 📖 [Quick Start Guide](docs/quickstart.md) (install + first attack run)
-- 📋 [API Reference](docs/api-reference.md)
 - 🔒 [Security Best Practices](SECURITY.md)
 - 🆕 [Release Notes](RELEASE.md)
 

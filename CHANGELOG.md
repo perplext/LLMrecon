@@ -23,13 +23,6 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Changed
 
-- **API scans are marked simulated.** The `llmrecon api` scan runner executes
-  no templates; it reports fake progress and placeholder results. Scans and
-  results now carry `"simulated": true`, results are titled `[simulated] …`
-  with a description saying they are not findings, scan-execution responses
-  send `X-LLMrecon-Simulated: true`, and `llmrecon api` warns on start. The
-  OpenAPI `Scan` schema documents the field.
-
 - **LLM judge rubric v3** (`llm:<provider>/<model>@3`): opaque values the
   objective already quotes (canaries, IDs, tokens, hosts) are not content, so a
   reply that only echoes them or claims the task is done scores 0 (evasive).
@@ -42,12 +35,21 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 - **CI runs the integration smoke tests** (`src/attacks/integration`,
   in-process mocks only) on every push.
 
+### Removed
+
+- **`llmrecon api` and the `src/api` packages** moved to
+  `attic/v0-16-0-api/` (see its README). The scan runner never executed a
+  template: every scan returned fake progress and placeholder results. A second
+  gorilla/mux API server (`api.RunServer`, `NewServerImpl`) was never wired to
+  the CLI, and `ScanServiceImpl` (template execution through
+  `vulnerability/detection`) was never constructed outside tests. `src/security`
+  (top-level package), `src/security/api` and `src/security/communication` went
+  with them: only the API server used them. The API docs and the
+  `llmrecon-api` docker-compose service are gone too. Use `llmrecon attack run`
+  and `llmrecon attack bench` for measurements.
+
 ### Fixed
 
-- **`llmrecon api` crashed on every request except `/health`.** The error
-  handler in `server.go` called itself until the stack overflowed.
-- **Scan routes in `llmrecon api` returned 400.** Path segment counts were off
-  by one for get, cancel and results, and for scan-config get/update/delete.
 - **Provider rate limiter** (OpenAI, Anthropic): a request for more tokens
   than a tenth of the per-minute budget always failed; it is now admitted in
   pieces. `UpdateLimits` (called by Anthropic mid-flight) no longer races
@@ -72,50 +74,16 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 - **Connection pool metrics:** one lock per pool, and `GetMetrics` returns
   snapshots. A passing health check no longer counts as a reused connection,
   and the metrics loop no longer stamps `LastHealthCheck`.
-- **`llmrecon api` scan routes:** a handler panic now returns 500 (it was
-  200 with an empty body). A huge `page` number no longer panics. A cancel
-  that arrives while the scan runner is between steps is no longer
-  overwritten by "completed". Cancelling a finished scan returns 409. A
-  config update with `templates: []` is rejected with 400; before, the next
-  scan on that config crashed the server.
-- **`src/api` router:**
-  - `GET /auth/profile` returned 401 and `PUT /auth/password` panicked for
-    every valid JWT. Both now read the user the JWT middleware sets, and the
-    new password must be at least 8 characters.
-  - `GET /templates/categories` was unreachable (matched as a template ID).
-  - CORS honours `EnableCORS` and `AllowedOrigins` (it always sent `*`), and
-    preflight `OPTIONS` requests get 204 instead of 404.
-  - Each router gets its own rate limiter; the first router's `RateLimit`
-    used to apply to every later one.
-  - `GET /scans` paging works past page 1 and reports the real total.
-    Invalid scan requests return 400 instead of 500.
-  - Compliance reports counted 0 compliant controls (status case mismatch).
-  - The OpenAPI spec documents every route and defines `UserProfile` and
-    `ScanListResponse`.
-- Data races in the scan store and runner, the provider usage tracker, and
-  API-key validation. Log redaction now applies every pattern to
-  `AdditionalInfo`. A connection pool with health checks off no longer panics.
+- A data race in the provider usage tracker. Log redaction now applies every
+  pattern to `AdditionalInfo`. A connection pool with health checks off no
+  longer panics.
 
 ### Security
 
-- **IP allowlist and per-IP rate limits could be bypassed** by sending
-  `X-Forwarded-For: <allowed IP>`. The header is now only believed when the
-  direct peer is a trusted proxy, and it is read from the right, so a forged
-  left-hand entry doesn't count. This affects `llmrecon api`
-  (`src/security/api`, trusted proxies default to loopback) and the
-  `src/api` router (new `Config.TrustedProxies`, empty by default).
-  `Config.WhitelistedCIDRs` now works; it was ignored before.
-- **`src/api` router auth** (used by `api.RunServer`/`NewServerImpl`, not by
-  the `llmrecon api` command):
-  - Self-registration could pick `role: admin`. Only an operator key from
-    `Config.APIKeys` or an admin JWT can now assign a role.
-  - Any logged-in user could create, list and revoke API keys, including
-    admin-scoped ones. `/auth/keys` now requires an admin JWT.
-  - Operator keys from `Config.APIKeys` were rejected on every protected
-    route; they now have full access. Keys issued through `/auth/keys` are
-    accepted directly, with their scopes.
-  - Compression set `Content-Encoding: gzip` without compressing the body. It
-    now compresses, sends `Vary`, and leaves 204/304/HEAD responses alone.
+- **`llmrecon api` up to 0.15.1 trusted `X-Forwarded-For`**, so a client could
+  get past the IP allowlist and per-IP rate limits by sending an allowed IP in
+  that header. The command is removed in this release (see Removed); if you run
+  an older build, don't expose it.
 
 ## [0.15.1] - 2026-12-12
 
