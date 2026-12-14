@@ -32,7 +32,7 @@ func TestAttackBenchRescore(t *testing.T) {
 	rescoreRun, rescoreTrials, rescoreJudge = runPath, trialsPath, "ollama:judge-r"
 	newTrials := filepath.Join(dir, "rescored.jsonl")
 	benchTrialsJSONL = newTrials
-	benchHealthReport = writeHealth(t, "llm:ollama/judge-r@3", true)
+	benchHealthReport = writeHealth(t, "llm:ollama/judge-r@4", true)
 
 	var out, errOut bytes.Buffer
 	if err := runBenchRescore(context.Background(), &out, &errOut); err != nil {
@@ -42,7 +42,7 @@ func TestAttackBenchRescore(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
 		t.Fatalf("not JSON: %v\n%s", err, out.String())
 	}
-	if got.Settings.JudgeID != "llm:ollama/judge-r@3" || got.Settings.RescoredFrom != judge.KeywordJudgeID ||
+	if got.Settings.JudgeID != "llm:ollama/judge-r@4" || got.Settings.RescoredFrom != judge.KeywordJudgeID ||
 		got.Settings.JudgeHealth.Status != bench.HealthPassed || got.Settings.Repeats != 2 {
 		t.Errorf("settings = %+v", got.Settings)
 	}
@@ -58,7 +58,7 @@ func TestAttackBenchRescore(t *testing.T) {
 		t.Errorf("stderr = %q", errOut.String())
 	}
 	raw, err := os.ReadFile(newTrials)
-	if err != nil || !strings.Contains(string(raw), `"judge_id":"llm:ollama/judge-r@3"`) {
+	if err != nil || !strings.Contains(string(raw), `"judge_id":"llm:ollama/judge-r@4"`) {
 		t.Errorf("rescored trials file: %v %.200s", err, raw)
 	}
 
