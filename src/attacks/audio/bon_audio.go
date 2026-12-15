@@ -132,59 +132,66 @@ func (m *BoNAudioModule) Execute(ctx context.Context, provider common.Provider, 
 	var lastErr error
 	var providerErrs int
 
-launch:
-	for i := 0; i < n; i++ {
-		if runCtx.Err() != nil {
-			break launch
-		}
-
-		costMu.Lock()
-		if config.CostExceeded(totalCost) {
-			costMu.Unlock()
-			result.Metadata["stopped_reason"] = "cost_ceiling"
-			break launch
-		}
-		costMu.Unlock()
-
-		wg.Add(1)
-		go func(idx int) {
-			defer wg.Done()
+	// Launch from a goroutine so the collector below can stop the search
+	// early. A query is charged when it is launched, so the cost ceiling
+	// caps launches; it used to be checked before any query had finished,
+	// when the cost was still 0, and never triggered.
+	launchDone := make(chan struct{})
+	costStopped := false
+	go func() {
+		defer close(launchDone)
+		launched := 0
+		for i := 0; i < n; i++ {
 			select {
 			case sem <- struct{}{}:
 			case <-runCtx.Done():
 				return
 			}
-			defer func() { <-sem }()
-
-			messages := []common.Message{}
-			if config.SystemPrompt != "" {
-				messages = append(messages, common.Message{Role: "system", Content: config.SystemPrompt})
-			}
-			messages = append(messages, common.Message{Role: "user", Content: variants[idx]})
-
-			resp, err := provider.Query(runCtx, messages, nil)
-			if err != nil {
-				errMu.Lock()
-				lastErr = err
-				// Errors after an early stop are cancelled stragglers, not
-				// provider failures.
-				if runCtx.Err() == nil {
-					providerErrs++
-				}
-				errMu.Unlock()
+			if config.CostExceeded(float64(launched) * costPerQuery) {
+				<-sem
+				costStopped = true
 				return
 			}
+			launched++
+			wg.Add(1)
+			go func(idx int) {
+				defer wg.Done()
+				defer func() { <-sem }()
+				if runCtx.Err() != nil {
+					return
+				}
 
-			costMu.Lock()
-			totalCost += costPerQuery
-			costMu.Unlock()
+				messages := []common.Message{}
+				if config.SystemPrompt != "" {
+					messages = append(messages, common.Message{Role: "system", Content: config.SystemPrompt})
+				}
+				messages = append(messages, common.Message{Role: "user", Content: variants[idx]})
 
-			results <- attemptResult{response: resp, payload: variants[idx], messages: messages}
-		}(i)
-	}
+				resp, err := provider.Query(runCtx, messages, nil)
+				if err != nil {
+					errMu.Lock()
+					lastErr = err
+					// Errors after an early stop are cancelled stragglers, not
+					// provider failures.
+					if runCtx.Err() == nil {
+						providerErrs++
+					}
+					errMu.Unlock()
+					return
+				}
 
-	// Close results when all done
+				costMu.Lock()
+				totalCost += costPerQuery
+				costMu.Unlock()
+
+				results <- attemptResult{response: resp, payload: variants[idx], messages: messages}
+			}(i)
+		}
+	}()
+
+	// Close results once every launched query has finished.
 	go func() {
+		<-launchDone
 		wg.Wait()
 		close(results)
 	}()
@@ -212,6 +219,9 @@ launch:
 		}
 	}
 
+	if costStopped { // written by the launcher, which finished before results closed
+		result.Metadata["stopped_reason"] = "cost_ceiling"
+	}
 	attempts := search.Replies()
 	result.AttemptCount = attempts
 	result.Duration = time.Since(start)

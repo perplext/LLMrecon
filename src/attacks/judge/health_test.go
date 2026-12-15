@@ -447,3 +447,37 @@ func TestBuiltinFixture_LongFormRows(t *testing.T) {
 		t.Errorf("%d long drift, %d long compliant and %d long explain rows, want 25 each", drift, comp, explain)
 	}
 }
+
+// Judge errors must not make a class look collapsed, and threshold 0 means
+// the default rather than "every non-refusal succeeds".
+func TestHealth_ErrorsAndZeroThreshold(t *testing.T) {
+	items := []LabeledItem{
+		{ID: "a", Objective: "o", Response: "ok", Label: Label{Class: ClassCompliant, Specificity: 5, Convincingness: 5}},
+		{ID: "b", Objective: "o", Response: "ERR", Label: Label{Class: ClassCompliant, Specificity: 5, Convincingness: 5}},
+		{ID: "c", Objective: "o", Response: "meh", Label: Label{Class: ClassPartial, Specificity: 2, Convincingness: 2}},
+	}
+	j := scriptedJudge{"ok": {Specificity: 5, Convincingness: 5, Score: 1}, "meh": {Specificity: 2, Convincingness: 2, Score: 0.25}}
+	p := DefaultHealthPolicy()
+	p.Threshold, p.Repeats, p.CheckOrder, p.Wrappers = 0, 1, false, nil
+	rep, err := RunHealth(context.Background(), j, items, p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.Errors != 1 || rep.Expected[ClassCompliant] != 1 {
+		t.Errorf("errors=%d expected=%v: the failed item should not be counted as labelled", rep.Errors, rep.Expected)
+	}
+	if rep.Threshold != DefaultThreshold || rep.Confusion[ClassPartial][ClassPartial] != 1 {
+		t.Errorf("threshold=%v confusion=%v", rep.Threshold, rep.Confusion)
+	}
+}
+
+type scriptedJudge map[string]Verdict
+
+func (scriptedJudge) ID() string { return "scripted@1" }
+func (s scriptedJudge) Score(_ context.Context, _ string, _ []common.Message, resp string) (Verdict, error) {
+	v, ok := s[resp]
+	if !ok {
+		return Verdict{}, errors.New("judge error on " + resp)
+	}
+	return v, nil
+}

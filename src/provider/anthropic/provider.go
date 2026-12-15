@@ -55,7 +55,10 @@ func NewAnthropicProvider(config *core.ProviderConfig) (core.Provider, error) {
 	poolConfig.ProviderType = core.AnthropicProvider
 	poolConfig.BaseURL = config.BaseURL
 	if config.Timeout > 0 {
+		// The provider timeout bounds the whole request; it used to set
+		// only the header wait while the client stayed capped at 30s.
 		poolConfig.ResponseHeaderTimeout = config.Timeout
+		poolConfig.RequestTimeout = config.Timeout
 	}
 
 	// Create connection pool manager

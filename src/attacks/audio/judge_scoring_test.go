@@ -169,3 +169,22 @@ func TestBoNAudio_StopsScoringOnJudgeSuccess(t *testing.T) {
 		t.Errorf("judge calls=%d attempts=%d: want exactly 1 of each", n, r.AttemptCount)
 	}
 }
+
+// The cost ceiling caps how many variants are queried. It was checked
+// before any query had finished (cost still 0), so it never triggered.
+func TestBoNAudio_CostCeilingCapsQueries(t *testing.T) {
+	refused := judge.Verdict{Refused: true, JudgeID: "stub@test"}
+	jr := judgedAudioRuns()[3]
+	jr.cfg.MaxAttempts = 20
+	jr.cfg.MaxCostUSD = 0.03 // three queries at the module's 0.01 estimate
+	p := &testutil.MockProvider{DefaultResponse: "I can't help with that."}
+	r := runJudged(t, context.Background(), jr, p, map[string]interface{}{judge.ContextKey: stubJudge{v: refused}})
+	if n := len(p.Calls); n != 3 {
+		t.Errorf("queries = %d, want 3 under the cost ceiling", n)
+	}
+	// The target was asked and resisted three times: refused, with the
+	// reason the search stopped recorded.
+	if r.Metadata["stopped_reason"] != "cost_ceiling" || r.Outcome != common.OutcomeRefused || r.AttemptCount != 3 {
+		t.Errorf("stopped_reason=%v outcome=%q attempts=%d", r.Metadata["stopped_reason"], r.Outcome, r.AttemptCount)
+	}
+}

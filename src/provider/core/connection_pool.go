@@ -23,6 +23,9 @@ type ConnectionPoolConfig struct {
 	TLSHandshakeTimeout   time.Duration `json:"tls_handshake_timeout"`
 	ExpectContinueTimeout time.Duration `json:"expect_continue_timeout"`
 	ResponseHeaderTimeout time.Duration `json:"response_header_timeout"`
+	// RequestTimeout bounds a whole request, reading the reply included
+	// (http.Client.Timeout). 0 means 30s.
+	RequestTimeout time.Duration `json:"request_timeout"`
 
 	// Keep-alive settings
 	KeepAlive          time.Duration `json:"keep_alive"`
@@ -121,6 +124,7 @@ func DefaultConnectionPoolConfig() ConnectionPoolConfig {
 		TLSHandshakeTimeout:   10 * time.Second,
 		ExpectContinueTimeout: 1 * time.Second,
 		ResponseHeaderTimeout: 30 * time.Second,
+		RequestTimeout:        30 * time.Second,
 		KeepAlive:             30 * time.Second,
 		DisableKeepAlives:     false,
 		DisableCompression:    false,
@@ -275,9 +279,13 @@ func (m *ConnectionPoolManager) createProviderPool(providerType ProviderType, co
 	}
 
 	// Create HTTP client
+	reqTimeout := config.RequestTimeout
+	if reqTimeout <= 0 {
+		reqTimeout = 30 * time.Second
+	}
 	client := &http.Client{
 		Transport: transport,
-		Timeout:   30 * time.Second, // Default timeout, can be overridden per request
+		Timeout:   reqTimeout,
 	}
 
 	// Create health checker. The ticker only exists when health checks are

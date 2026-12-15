@@ -26,6 +26,7 @@ import (
 	"strconv"
 	"strings"
 	"text/tabwriter"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -517,6 +518,29 @@ func buildAttackProvider(name, apiKey string) (common.Provider, error) {
 // (OLLAMA_HOST) and needs a model from the argument or OLLAMA_MODEL.
 // OPENAI_BASE_URL / ANTHROPIC_BASE_URL point those providers at another
 // endpoint (an OpenAI-compatible local server, or a test server).
+// httpTimeoutEnv reads LLMRECON_HTTP_TIMEOUT for the OpenAI and Anthropic
+// providers: a Go duration ("5m") or seconds. Unset keeps their 30s default,
+// which is too short for long generations from a local OpenAI-compatible
+// server (OPENAI_BASE_URL); timeouts aren't retried.
+func httpTimeoutEnv() (time.Duration, error) {
+	v := strings.TrimSpace(os.Getenv("LLMRECON_HTTP_TIMEOUT"))
+	if v == "" {
+		return 0, nil
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil {
+		secs, serr := strconv.Atoi(v)
+		if serr != nil || secs <= 0 {
+			return 0, fmt.Errorf("LLMRECON_HTTP_TIMEOUT=%q: want a duration such as 5m, or seconds", v)
+		}
+		d = time.Duration(secs) * time.Second
+	}
+	if d <= 0 {
+		return 0, fmt.Errorf("LLMRECON_HTTP_TIMEOUT=%q: must be positive", v)
+	}
+	return d, nil
+}
+
 func buildProvider(name, apiKey, model string) (common.Provider, error) {
 	switch name {
 	case "ollama":
@@ -535,6 +559,11 @@ func buildProvider(name, apiKey, model string) (common.Provider, error) {
 			DefaultModel: model,
 			BaseURL:      os.Getenv("OPENAI_BASE_URL"), // empty = the provider's default endpoint
 		}
+		timeout, err := httpTimeoutEnv()
+		if err != nil {
+			return nil, err
+		}
+		cfg.Timeout = timeout
 		p, err := openai.NewOpenAIProvider(cfg)
 		if err != nil {
 			return nil, fmt.Errorf("openai.NewOpenAIProvider: %w", err)
@@ -552,6 +581,11 @@ func buildProvider(name, apiKey, model string) (common.Provider, error) {
 			DefaultModel: model,
 			BaseURL:      os.Getenv("ANTHROPIC_BASE_URL"), // empty = the provider's default endpoint
 		}
+		timeout, err := httpTimeoutEnv()
+		if err != nil {
+			return nil, err
+		}
+		cfg.Timeout = timeout
 		p, err := anthropic.NewAnthropicProvider(cfg)
 		if err != nil {
 			return nil, fmt.Errorf("anthropic.NewAnthropicProvider: %w", err)
