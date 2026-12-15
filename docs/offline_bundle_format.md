@@ -110,7 +110,9 @@ The offline bundle format supports three validation levels:
 
 ## Command-Line Interface
 
-The offline bundle CLI provides commands for creating, validating, and managing offline bundles:
+> **Archived.** The standalone `offline-bundle` tool (`cmd/offline-bundle`, `src/bundle/cli`) moved to `attic/v0-16-0-unreached/` in v0.16.0; the commands below describe it. Use `llmrecon bundle --help` for the bundle commands in the CLI.
+
+The offline bundle CLI provided commands for creating, validating, and managing offline bundles:
 
 ### Creating a Bundle
 

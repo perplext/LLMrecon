@@ -147,3 +147,18 @@ func TestCacheMethods(t *testing.T) {
 		t.Fatalf("after clear size = %d, want 0", l.GetCacheSize())
 	}
 }
+
+func TestTemplateLoader_RemovedSourcesReturnClearError(t *testing.T) {
+	l := NewTemplateLoader(time.Minute, nil)
+	for _, src := range []string{"gitlab", "database"} {
+		_, err := l.LoadTemplates(context.Background(), "x", src)
+		want := src + " template sources were removed in v0.16.0; see attic/v0-16-0-unreached"
+		if err == nil || err.Error() != want {
+			t.Errorf("%s: err = %v, want %q", src, err, want)
+		}
+	}
+	if _, err := l.LoadFromURL("https://templates.example.invalid/t.yaml"); err == nil ||
+		err.Error() != "URL template sources were removed in v0.16.0; see attic/v0-16-0-unreached" {
+		t.Errorf("LoadFromURL: err = %v", err)
+	}
+}

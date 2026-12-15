@@ -98,12 +98,9 @@ Attack data is stored in SQLite database at `data/attacks/attacks.db` with the f
 # Build the main CLI tool
 go build -o llmrecon ./src/main.go
 
-# Build specific tools
+# The other binaries in cmd/ (used by verify-compliance.sh and verify-drift.sh)
 go build -o compliance-report ./cmd/compliance-report
-go build -o template_security ./cmd/template_security_standalone/main.go
-go build -o config-manager ./cmd/config-manager
-go build -o execution-benchmark ./cmd/execution-benchmark
-go build -o cache-benchmark ./cmd/cache-benchmark
+go build -o owasp-gen ./cmd/owasp-gen
 ```
 
 ### Running tests
@@ -133,10 +130,11 @@ This is an enterprise-grade LLM security testing tool implementing OWASP LLM Top
    - Business Logic (`src/`) - Core functionality organized by domain
    - Repository Pattern - Abstraction for storage backends
 
-2. **Plugin System**:
-   - Provider plugins for LLM APIs (OpenAI, Anthropic, etc.)
-   - Dynamic loading with version compatibility checking
-   - Located in `src/provider/` with factory pattern
+2. **Providers**:
+   - Compiled-in adapters for OpenAI, Anthropic and Ollama
+     (`src/provider/{openai,anthropic,ollama}`); `attack run` and `attack
+     bench` reach them through `src/provider/bridge`. There is no dynamic plugin loading
+     (`src/provider/plugin` is in `attic/v0-15-0-unreached/`).
 
 3. **Template Engine**:
    - YAML-based vulnerability test templates
@@ -171,11 +169,14 @@ README for the full list and how to revive a package):
   and `compliance`), and the `extraction`, `exfiltration`, `supply_chain`
   and `persistence` attack packages.
 
-Still in the tree: HTTP connection pooling (`src/provider/core/connection_pool.go`)
-and the memory-optimization packages used by `cmd/execution-benchmark` and
-`examples/memory_optimization` (`src/template/management/optimization`,
-`src/utils/{concurrency,config,profiling,resource,static,monitoring}`).
+Still in the tree: HTTP connection pooling (`src/provider/core/connection_pool.go`).
 No deployment needs Redis, Prometheus or multiple nodes.
+
+v0.16.0 moved the next layer of unreached code to `attic/v0-16-0-unreached/`
+(side binaries in `cmd/`, `src/utils`, the memory-optimization and "optimized"
+template stacks, `security/keystore`, half of `src/update`, the S3/database/GitLab
+repositories, pre-registry attack engines, orphaned `ml/` modules, stale scripts
+and docs); its README lists every path.
 
 ## Attack Modules
 

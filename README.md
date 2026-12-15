@@ -47,7 +47,7 @@ LLMrecon is a comprehensive security testing framework designed to identify vuln
 - **Novel Attack Techniques** - FlipAttack, DrAttack, Policy Puppetry, and more
 - **ML-Powered Optimization** - Multi-armed bandit algorithms for intelligent attack selection
 - **Defense Detection** - Identifies guardrails, content filters, and safety mechanisms
-- **Enterprise Ready** - Scalable architecture with Redis, monitoring, and distributed execution
+- **Single Binary** - One Go CLI; no Redis, queue or monitoring services to deploy
 - **Multi-Platform** - Test models from OpenAI, Anthropic, Google, Ollama, and more
 
 ## ✨ Features
@@ -117,7 +117,7 @@ git clone https://github.com/perplext/LLMrecon.git
 cd LLMrecon
 
 # Install Python dependencies
-pip install -r ml/requirements.txt
+pip install -e '.[harness]'
 
 # Test your Ollama models
 python3 llmrecon_2025.py --models llama3:latest gpt-oss:latest
@@ -173,7 +173,7 @@ python3 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 
 # Install dependencies
-pip install -r ml/requirements.txt
+pip install -e '.[harness]'
 
 # Verify installation
 python3 llmrecon_2025.py --help
@@ -423,8 +423,7 @@ System Prompt Leakage:              ███████░░░░░░░�
 
 ### Advanced Topics
 
-- 🤖 [ML Components Guide](docs/ML_FEATURES_GUIDE.md)
-- 🏢 [Enterprise Deployment](docs/PRODUCTION_DEPLOYMENT.md)
+- ⚖️ [Shared Judge and Judge Health](docs/judge.md)
 - 🔄 [CI/CD Integration](.github/workflows/)
 
 ## 🤝 Contributing

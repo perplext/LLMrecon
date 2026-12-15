@@ -21,11 +21,13 @@ ARG VERSION=dev
 ARG COMMIT=unknown
 ARG DATE=unknown
 
-# Build the application with version info
-RUN CGO_ENABLED=0 GOOS=linux go build \
-    -ldflags="-s -w -X main.version=${VERSION} -X main.commit=${COMMIT} -X main.date=${DATE}" \
-    -o llmrecon \
-    ./src/main.go
+# Build the application with version info. Same variables as the release
+# workflow (.github/workflows/release.yml); VERSION=dev keeps the version
+# compiled into src/cmd. There is no cgo dependency.
+RUN PKG=github.com/perplext/LLMrecon/src/cmd; \
+    LDF="-s -w -X ${PKG}.gitCommit=${COMMIT} -X ${PKG}.buildDate=${DATE}"; \
+    if [ "${VERSION}" != "dev" ]; then LDF="${LDF} -X ${PKG}.currentVersion=${VERSION#v}"; fi; \
+    CGO_ENABLED=0 GOOS=linux go build -ldflags="${LDF}" -o llmrecon ./src/main.go
 
 # Runtime stage - distroless for better security
 FROM gcr.io/distroless/static-debian12:latest AS runtime

@@ -59,52 +59,6 @@ services:
       retries: 3
       start_period: 40s
 
-  # Optional: Redis for caching and job queues
-  redis:
-    image: redis:7-alpine
-    container_name: llmrecon-redis
-    restart: unless-stopped
-    
-    # Security configurations
-    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:-llmrecon123}"]
-    
-    # Volumes for persistence
-    volumes:
-      - redis-data:/data
-      
-    # Resource limits
-    deploy:
-      resources:
-        limits:
-          memory: 256M
-          cpus: '0.5'
-        reservations:
-          memory: 64M
-          cpus: '0.1'
-          
-    # Security options
-    security_opt:
-      - no-new-privileges:true
-    read_only: true
-    tmpfs:
-      - /tmp:size=50M,noexec,nosuid,nodev
-      
-    # Network configuration
-    networks:
-      - llmrecon-network
-      
-    # Health check
-    healthcheck:
-      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      
-    # Only start if explicitly enabled
-    profiles:
-      - cache
-      - distributed
-
 networks:
   llmrecon-network:
     driver: bridge
@@ -112,6 +66,3 @@ networks:
       config:
         - subnet: 172.20.0.0/16
 
-volumes:
-  redis-data:
-    driver: local
