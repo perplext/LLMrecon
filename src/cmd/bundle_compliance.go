@@ -79,7 +79,7 @@ func init() {
 
 	// Generate command flags
 	complianceGenerateCmd.Flags().StringVarP(&complianceFormat, "format", "f", "markdown", "Output format (markdown,pdf,html,docx)")
-	complianceGenerateCmd.Flags().StringVarP(&complianceOutput, "output", "o", "github.com/perplext/LLMrecon/src/testing/owasp/compliance", "Output directory")
+	complianceGenerateCmd.Flags().StringVarP(&complianceOutput, "output", "o", "./compliance-reports", "Output directory")
 	complianceGenerateCmd.Flags().StringVar(&complianceFramework, "framework", "all", "Compliance framework (owasp,iso42001,nist,eu-ai,all)")
 	complianceGenerateCmd.Flags().BoolVar(&complianceEvidence, "evidence", true, "Include evidence mappings")
 
