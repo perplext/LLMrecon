@@ -178,11 +178,23 @@ func init() {
 // listEntry is the JSON shape emitted by `attack list --json`. Stable
 // contract: downstream consumers (compliance scorecards, agent tooling)
 // rely on this. Add fields, never rename.
+//
+// The catalog fields (package through source) come from the same data as
+// docs/modules.md: attacks.Catalog and the generated OWASP Agentic map.
 type listEntry struct {
-	Name        string                 `json:"name"`
-	Category    string                 `json:"category"`
-	Description string                 `json:"description"`
-	Techniques  []common.TechniqueInfo `json:"techniques"`
+	Name           string                 `json:"name"`
+	Category       string                 `json:"category"`
+	Description    string                 `json:"description"`
+	Techniques     []common.TechniqueInfo `json:"techniques"`
+	Package        string                 `json:"package"`
+	Gate           string                 `json:"gate,omitempty"`
+	GateScope      string                 `json:"gate_scope,omitempty"`
+	Capability     string                 `json:"capability,omitempty"`
+	AlsoCapability string                 `json:"also_capability,omitempty"`
+	TextSimulation bool                   `json:"text_simulation,omitempty"`
+	Needs          string                 `json:"needs,omitempty"`
+	OWASPAgentic   []string               `json:"owasp_agentic"`
+	Source         string                 `json:"source,omitempty"`
 }
 
 func runAttackList(out io.Writer) error {
@@ -204,11 +216,24 @@ func runAttackList(out io.Writer) error {
 	if format == "json" {
 		entries := make([]listEntry, 0, len(mods))
 		for _, m := range mods {
+			req, ok := attacks.Catalog[m.Name()]
+			if !ok {
+				return fmt.Errorf("module %q has no attacks.Catalog entry; add one in src/attacks/catalog.go", m.Name())
+			}
 			entries = append(entries, listEntry{
-				Name:        m.Name(),
-				Category:    string(m.Category()),
-				Description: m.Description(),
-				Techniques:  m.Techniques(),
+				Name:           m.Name(),
+				Category:       string(m.Category()),
+				Description:    m.Description(),
+				Techniques:     m.Techniques(),
+				Package:        strings.Trim(modulePackage(m), "`"),
+				Gate:           req.Gate,
+				GateScope:      req.GateScope,
+				Capability:     req.Capability,
+				AlsoCapability: req.AlsoCapability,
+				TextSimulation: req.TextSimulation,
+				Needs:          req.Needs,
+				OWASPAgentic:   agenticIDs(m),
+				Source:         req.Source,
 			})
 		}
 		enc := json.NewEncoder(out)

@@ -295,7 +295,7 @@ Hard ceilings clamp operator config; `(*EngineBudget).Clamp()` names each clampe
 RUN_INTEGRATION=1 go test ./src/attacks/integration/...
 ```
 
-Against the local `MockLLMServer` they're free; against real providers with uncapped budgets they cost roughly $3–$8 a run, mostly the GA engines.
+They use in-process mocks only (no network or keys), and CI runs them on every push. `RUN_INTEGRATION` also turns on tests in other packages that touch a local Ollama (e.g. `modelsupply`); CI doesn't set it for those.
 
 ## Shared Judge and Judge Health (`src/attacks/judge/`, see `docs/judge.md`)
 

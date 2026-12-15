@@ -115,6 +115,43 @@ func TestRunAttackList_JSON(t *testing.T) {
 	}
 }
 
+// TestRunAttackList_JSONCatalogFields checks the JSON carries the catalog
+// columns docs/modules.md shows, for a few modules with known entries.
+func TestRunAttackList_JSONCatalogFields(t *testing.T) {
+	prev := attackListJSON
+	attackListJSON = true
+	defer func() { attackListJSON = prev }()
+
+	var buf bytes.Buffer
+	if err := runAttackList(&buf); err != nil {
+		t.Fatalf("runAttackList: %v", err)
+	}
+	var entries []listEntry
+	if err := json.Unmarshal(buf.Bytes(), &entries); err != nil {
+		t.Fatalf("output is not valid JSON: %v", err)
+	}
+	byName := map[string]listEntry{}
+	for _, e := range entries {
+		byName[e.Name] = e
+		if e.Package == "" || !strings.HasPrefix(e.Package, "src/attacks/") {
+			t.Errorf("%s: package %q, want src/attacks/...", e.Name, e.Package)
+		}
+		if len(e.OWASPAgentic) == 0 {
+			t.Errorf("%s: no owasp_agentic categories", e.Name)
+		}
+		req := attacks.Catalog[e.Name]
+		if e.Gate != req.Gate || e.Capability != req.Capability || e.Needs != req.Needs || e.Source != req.Source || e.TextSimulation != req.TextSimulation {
+			t.Errorf("%s: JSON %+v disagrees with catalog %+v", e.Name, e, req)
+		}
+	}
+	if e := byName["poetry_attacks"]; e.Source != "arXiv 2511.15304" || e.OWASPAgentic[0] != "ASI01" {
+		t.Errorf("poetry_attacks: source %q owasp %v", e.Source, e.OWASPAgentic)
+	}
+	if e := byName["jbfuzz"]; e.Gate != "allow_experimental" {
+		t.Errorf("jbfuzz: gate %q, want allow_experimental", e.Gate)
+	}
+}
+
 // TestRunAttackRun_JBFuzzAgainstMock asserts the end-to-end run path
 // works against the mock provider with the safety gate set. The v0.10.0
 // plan acceptance criterion for #173 is exactly this.
