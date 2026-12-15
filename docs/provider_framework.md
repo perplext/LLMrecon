@@ -190,4 +190,4 @@ loggingMiddleware.AddHandler(middleware.LogLevelInfo, middleware.ConsoleLogHandl
 
 ## Examples
 
-See the `examples/provider` directory for complete examples of using the framework.
+The `examples/provider` demos (and the `provider/cache` and `provider/registry` packages they used) moved to `attic/v0-16-0-unreached/` in v0.16.0. The providers the CLI uses live in `src/provider/{openai,anthropic,ollama}`; see `llmrecon attack run --help`.
