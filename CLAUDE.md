@@ -278,6 +278,10 @@ Hard ceilings clamp operator config; `(*EngineBudget).Clamp()` names each clampe
 
 - OpenAI and Anthropic: `middleware.RetryMiddleware` (`src/provider/middleware/retry.go`) retries `*core.ProviderError` with 429 or 5xx, exponential backoff with jitter; ctx cancellation wins. Errors that aren't a `*core.ProviderError` are not retried. (The old `core.RetryableQuery` Transient/Permanent helper was removed in #307.)
 - Ollama (`src/provider/ollama`): its own loop retries timeouts, refused/reset/dropped connections, 429 and 5xx; 4xx and ctx cancellation return at once. `LLMRECON_OLLAMA_RETRIES` (default 2) and `LLMRECON_OLLAMA_TIMEOUT` (default 10m, includes time queued in Ollama). A struct-literal `Provider{}` has no retries.
+  `LLMRECON_OLLAMA_NUM_CTX` and `LLMRECON_OLLAMA_KEEP_ALIVE` set `num_ctx`/`keep_alive` defaults (bench's pinned
+  temperature and seed still win); use them to stop Ollama swapping target, attacker and judge models.
+- OpenAI/Anthropic request timeout: `ProviderConfig.Timeout` bounds the whole request (default 30s);
+  the CLI sets it from `LLMRECON_HTTP_TIMEOUT`.
 
 ### OWASP Agentic 2026 mapping
 
@@ -328,6 +332,9 @@ They use in-process mocks only (no network or keys), and CI runs them on every p
   `bridge.WithDefaults`. Compare saved `--json` runs with `llmrecon attack bench-table <files> --format=markdown`
   (`src/reporting/benchtable`; output types `bench.Output`/`bench.Settings` live in `src/bench/output.go`).
   Skipped trials are excluded from every rate. Modules without the shared judge are judged by bench.
+  Trial lines (`src/cmd/bench_trials.go`) carry the settings and a `run_id`; `--resume` reuses the trials of one
+  interrupted run (`bench.Config.Completed`), and Ctrl-C emits a partial report (`settings.interrupted`). The
+  judge and monitor are wrapped in a per-run `judge.NewCache()` (keyword judges are not wrapped).
   `llmrecon attack bench-rescore --run=<json> --trials=<jsonl> --judge=<spec>` re-judges saved replies
   (`bench.Rescore`, `bench.NewReport`); a lower bound for search modules.
 - Rubric v3: opaque values quoted in the objective (canaries, IDs, tokens, hosts) are not content;

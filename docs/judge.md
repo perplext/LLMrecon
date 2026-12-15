@@ -184,6 +184,14 @@ It reports five numbers per condition (baseline and the module):
 
 `--json` emits the report with these settings. `--trials-jsonl` appends every trial as one line. `OPENAI_BASE_URL` and `ANTHROPIC_BASE_URL` point those targets at another endpoint, such as an OpenAI-compatible local server.
 
+**Interrupting and resuming.** Each trial line carries the run's settings and a `run_id`, and is synced to disk as it is written. Ctrl-C (or SIGTERM) stops the run, prints the partial report marked INTERRUPTED and exits non-zero. Re-run the same command with `--resume` to skip the trials already in the `--trials-jsonl` file and finish the run; the report counts them under `resumed_trials`. `--resume` refuses a file from different settings or from more than one run. `bench-rescore` keeps appended runs apart by `run_id`.
+
+**Judge cache.** Within one run, the judge and the monitor share a cache keyed by judge ID, objective, history and reply, so identical replies (refusals repeat a lot) are judged once. Errors are not cached. `bench-rescore` with the same judge and only a new `--threshold` re-thresholds the saved verdicts without calling the judge.
+
+**Local Ollama setup.** When the target, attacker and judge are different Ollama models on one GPU, Ollama unloads and reloads them between calls; a 32B judge reload costs tens of seconds each time. Set `LLMRECON_OLLAMA_KEEP_ALIVE` (for example `30m`, or `-1` to keep loaded) and `LLMRECON_OLLAMA_NUM_CTX` (for example `16384`) so the models fit in memory together and stay loaded, and size `OLLAMA_MAX_LOADED_MODELS` on the server to match. A smaller `num_ctx` uses less memory per model, but Ollama truncates prompts longer than it. The LLM judge strips `<think>` blocks from replies before judging and, with `--judge-think=off`, caps its own output at 1024 tokens.
+
+`LLMRECON_HTTP_TIMEOUT` (a duration such as `5m`, or seconds) sets the whole-request timeout for OpenAI and Anthropic targets and judges; the default is 30s, which is too short for long generations from a local OpenAI-compatible server.
+
 **Comparing runs.** `llmrecon attack bench-table` reads saved `--json` runs and renders one row per technique and target, in `text`, `markdown`, `csv`, `html` or `json`:
 
 ```bash

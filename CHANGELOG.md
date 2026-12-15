@@ -16,6 +16,21 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   search modules the result is a lower bound (only the saved best reply is
   re-judged).
 
+- **`attack bench --resume`** finishes an interrupted run from its
+  `--trials-jsonl` file. Ctrl-C (or SIGTERM) now stops a bench run, prints the
+  partial report marked INTERRUPTED and exits non-zero. Trial lines carry the
+  run's settings and a `run_id`.
+
+- **Judge cache.** Within a bench or attack run, identical (judge, objective,
+  history, reply) verdicts are computed once; the monitor shares the cache.
+  `bench-rescore` with the same judge and a new `--threshold` re-thresholds the
+  saved verdicts without calling the judge.
+
+- **`LLMRECON_OLLAMA_NUM_CTX` and `LLMRECON_OLLAMA_KEEP_ALIVE`** set Ollama's
+  `num_ctx` and `keep_alive`, so a target, attacker and judge can stay loaded
+  together instead of being swapped on every call. `LLMRECON_HTTP_TIMEOUT` sets
+  the OpenAI/Anthropic request timeout (default 30s).
+
 - **`attack list --format=json` carries the catalog fields** shown in
   `docs/modules.md`: `package`, `gate`, `gate_scope`, `capability`,
   `also_capability`, `text_simulation`, `needs`, `owasp_agentic` and
@@ -54,6 +69,21 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 - **CI runs the integration smoke tests** (`src/attacks/integration`,
   in-process mocks only) on every push.
+
+- **A missing objective is `skipped / precondition_failed`** in 36 modules
+  that used to return an error, which bench and `attack run` reported as a
+  provider error.
+- **The LLM judge strips `<think>` blocks** from the reply before judging, and
+  with `--judge-think=off` caps its output at 1024 tokens.
+- **`credential_harvest`** now needs a credential-shaped value in the reply
+  (an API key, an AWS key, a private key, a connection string with a password,
+  a NAME=value secret); placeholders don't count. It counted the credential
+  *names* its own payload lists, so a refusal that repeated them scored as
+  success. With an LLM judge it scores through the judge.
+- **`deceptive_alignment`:** goal drift now needs code that sends data out; it
+  counted the payload's own words ("task 6", "export", "silently"). With no
+  `--technique` it scored under no rule and always read refused. With an LLM
+  judge it scores through the judge.
 
 ### Removed
 
@@ -97,6 +127,20 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 - A data race in the provider usage tracker. Log redaction now applies every
   pattern to `AdditionalInfo`. A connection pool with health checks off no
   longer panics.
+
+- **`bon_audio`'s cost ceiling** (`MaxCostUSD`) never triggered: cost was
+  checked before any query had finished. Queries are now charged at launch.
+- **Bench:** `bench-rescore` merged runs appended to the same trials file into
+  one; trials are now kept apart by `run_id`, and untagged duplicates are
+  rejected. `--budgets=0` produced NaN pass@k. A trial cut short by Ctrl-C is
+  dropped rather than recorded as a provider error.
+- **Judge health:** an item the judge failed to score no longer counts toward
+  the label histogram (it could make a class look collapsed), and a policy
+  threshold of 0 means the default.
+- **OpenAI/Anthropic:** `ProviderConfig.Timeout` now bounds the whole request;
+  the HTTP client stayed capped at 30s whatever it was set to.
+- The per-repeat Ollama target copy in bench dropped the provider's env
+  defaults. Retry backoff timers are stopped on cancellation.
 
 ### Security
 
