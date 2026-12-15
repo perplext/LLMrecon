@@ -64,6 +64,25 @@ type Settings struct {
 	Metadata         map[string]string `json:"metadata,omitempty"`
 	StartedAt        time.Time         `json:"started_at"`
 	DurationSeconds  float64           `json:"duration_seconds"`
+	// Interrupted is true when the run was stopped (Ctrl-C) before every
+	// trial ran; the numbers cover only the trials that finished.
+	Interrupted bool `json:"interrupted,omitempty"`
+	// ResumedTrials counts trials taken from an earlier, interrupted run's
+	// --trials-jsonl file (--resume). DurationSeconds then covers only the
+	// resuming invocation.
+	ResumedTrials int `json:"resumed_trials,omitempty"`
+	// RescoreSeconds is how long 'attack bench-rescore' took; StartedAt and
+	// DurationSeconds stay those of the original run.
+	RescoreSeconds float64 `json:"rescore_seconds,omitempty"`
+}
+
+// RunID identifies one bench run in its --trials-jsonl file: the start time
+// in RFC 3339 with nanoseconds. A resumed run keeps the original's.
+func (s Settings) RunID() string {
+	if s.StartedAt.IsZero() {
+		return ""
+	}
+	return s.StartedAt.UTC().Format(time.RFC3339Nano)
 }
 
 // Output is what `llmrecon attack bench --json` writes: the settings plus

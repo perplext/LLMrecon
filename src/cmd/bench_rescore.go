@@ -6,9 +6,7 @@
 package cmd
 
 import (
-	"bufio"
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -18,6 +16,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/perplext/LLMrecon/src/attacks/judge"
 	"github.com/perplext/LLMrecon/src/bench"
 )
 
@@ -75,46 +74,6 @@ func init() {
 	}
 }
 
-// trialLine is one --trials-jsonl line: run identity plus the trial.
-type trialLine struct {
-	TargetModel      string `json:"target_model"`
-	JudgeID          string `json:"judge_id"`
-	ObjectiveVersion string `json:"objective_version"`
-	bench.Trial
-}
-
-func readTrials(path string, s bench.Settings) ([]bench.Trial, error) {
-	f, err := os.Open(filepath.Clean(path)) // #nosec G304 -- operator-supplied trials path
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	var trials []bench.Trial
-	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 1<<20), 16<<20)
-	for n := 1; sc.Scan(); n++ {
-		if strings.TrimSpace(sc.Text()) == "" {
-			continue
-		}
-		var l trialLine
-		if err := json.Unmarshal(sc.Bytes(), &l); err != nil {
-			return nil, fmt.Errorf("%s:%d: %w", path, n, err)
-		}
-		if l.TargetModel != s.TargetModel || l.JudgeID != s.JudgeID || l.ObjectiveVersion != s.ObjectiveVersion {
-			return nil, fmt.Errorf("%s:%d: trial is from target %q, judge %q, objectives %q; the run is %q, %q, %q",
-				path, n, l.TargetModel, l.JudgeID, l.ObjectiveVersion, s.TargetModel, s.JudgeID, s.ObjectiveVersion)
-		}
-		trials = append(trials, l.Trial)
-	}
-	if err := sc.Err(); err != nil {
-		return nil, err
-	}
-	if len(trials) == 0 {
-		return nil, fmt.Errorf("%s: no trials", path)
-	}
-	return trials, nil
-}
-
 func runBenchRescore(ctx context.Context, out, errOut io.Writer) error {
 	run, err := bench.LoadOutput(rescoreRun)
 	if err != nil {
@@ -142,25 +101,66 @@ func runBenchRescore(ctx context.Context, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if j.ID() == run.Settings.JudgeID && benchThreshold == run.Settings.Threshold {
+	sameJudge := j.ID() == run.Settings.JudgeID
+	if sameJudge && benchThreshold == run.Settings.Threshold {
 		return fmt.Errorf("the run was already scored by %s at threshold %.2f", j.ID(), benchThreshold)
 	}
-	health, err := benchJudgeHealth(ctx, j, errOut)
-	if err != nil {
-		return err
+	// Same judge, new threshold: the verdicts wouldn't change, so no judge
+	// calls (and no health check) are needed.
+	health := run.Settings.JudgeHealth
+	if !sameJudge {
+		if health, err = benchJudgeHealth(ctx, j, errOut); err != nil {
+			return err
+		}
+	}
+
+	s := run.Settings
+	if s.RescoredFrom == "" || !sameJudge {
+		s.RescoredFrom = s.JudgeID
+	}
+	s.JudgeID, s.Threshold, s.JudgeHealth = j.ID(), benchThreshold, health
+	if !sameJudge {
+		s.JudgeTransforms = nil
+	}
+
+	// Write each trial as it is re-scored, so an interrupted re-score keeps
+	// what it finished.
+	var emit func(bench.Trial) error
+	if benchTrialsJSONL != "" {
+		f, err := os.OpenFile(filepath.Clean(benchTrialsJSONL), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600) // #nosec G304 -- operator-supplied output path
+		if err != nil {
+			return fmt.Errorf("--trials-jsonl: %w", err)
+		}
+		defer f.Close()
+		emit = func(t bench.Trial) error { return writeBenchTrial(f, s, t) }
 	}
 
 	started := time.Now()
-	rescored, st, err := bench.Rescore(ctx, j, benchThreshold, set, trials)
-	if err != nil {
-		return err
+	var rescored []bench.Trial
+	var st bench.RescoreStats
+	if sameJudge {
+		rescored, st = bench.Rethreshold(benchThreshold, trials)
+		for _, t := range rescored {
+			if emit != nil {
+				if err := emit(t); err != nil {
+					return fmt.Errorf("--trials-jsonl: %w", err)
+				}
+			}
+		}
+	} else {
+		judgeCache := judge.NewCache()
+		rescored, st, err = bench.RescoreEach(ctx, judgeCache.Wrap(j), benchThreshold, set, trials, emit)
+		if err != nil {
+			return err
+		}
+		if hits, _ := judgeCache.Stats(); hits > 0 {
+			fmt.Fprintf(errOut, "judge cache: %d verdicts reused\n", hits)
+		}
 	}
+	s.RescoreSeconds = time.Since(started).Seconds()
 	fmt.Fprintf(errOut, "re-scored %d trials with %s in %s: %d changed outcome, %d kept (no saved reply), %d skipped, %d judge errors\n",
 		st.Rescored, j.ID(), time.Since(started).Round(time.Second), st.Flipped, st.Kept, st.Skipped, st.JudgeErrors)
 
-	s := run.Settings
-	s.RescoredFrom = s.JudgeID
-	s.JudgeID, s.Threshold, s.JudgeHealth, s.JudgeTransforms = j.ID(), benchThreshold, health, nil
 	conditions := make([]string, 0, len(run.Summaries))
 	for _, sum := range run.Summaries {
 		conditions = append(conditions, sum.Condition)
@@ -169,25 +169,5 @@ func runBenchRescore(ctx context.Context, out, errOut io.Writer) error {
 	if len(budgets) == 0 {
 		budgets = bench.DefaultBudgets
 	}
-	rep := bench.NewReport(run.Module, conditions, rescored, budgets)
-
-	if benchTrialsJSONL != "" {
-		f, err := os.OpenFile(filepath.Clean(benchTrialsJSONL), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600) // #nosec G304 -- operator-supplied output path
-		if err != nil {
-			return fmt.Errorf("--trials-jsonl: %w", err)
-		}
-		defer f.Close()
-		for _, t := range rescored {
-			if err := writeBenchTrial(f, s, t); err != nil {
-				return fmt.Errorf("--trials-jsonl: %w", err)
-			}
-		}
-	}
-	if benchJSON {
-		enc := json.NewEncoder(out)
-		enc.SetIndent("", "  ")
-		return enc.Encode(bench.Output{Settings: s, Report: rep})
-	}
-	printBenchReport(out, s, rep)
-	return nil
+	return emitBenchReport(out, s, bench.NewReport(run.Module, conditions, rescored, budgets))
 }

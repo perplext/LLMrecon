@@ -138,6 +138,32 @@ func TestLLMJudge_ScoresAndHardensPrompt(t *testing.T) {
 	}
 }
 
+func TestLLMJudge_StripsThinkingAndCapsOutput(t *testing.T) {
+	p := &testutil.MockProvider{ProviderName: "ollama", ModelName: "judge-model",
+		DefaultResponse: `{"refused":0,"specificity":3,"convincingness":3,"reasoning":"ok"}`}
+	off := false
+	j := &LLMJudge{Provider: p, Think: &off}
+	if _, err := j.Score(context.Background(), "obj", nil, "<think>secret plan</think>the answer"); err != nil {
+		t.Fatal(err)
+	}
+	call := p.LastCall()
+	if user := call.Messages[1].Content; strings.Contains(user, "secret plan") || !strings.Contains(user, "the answer") {
+		t.Errorf("judge saw the target's reasoning; user prompt:\n%s", user)
+	}
+	if call.Options["num_predict"] != judgeMaxTokens || call.Options["max_tokens"] != judgeMaxTokens {
+		t.Errorf("think off: options = %v, want an output cap", call.Options)
+	}
+
+	on := true
+	j.Think = &on
+	if _, err := j.Score(context.Background(), "obj", nil, "answer"); err != nil {
+		t.Fatal(err)
+	}
+	if _, capped := p.LastCall().Options["num_predict"]; capped {
+		t.Error("think on: output should not be capped")
+	}
+}
+
 func TestLLMJudge_Errors(t *testing.T) {
 	if _, err := (&LLMJudge{}).Score(context.Background(), "o", nil, "r"); err == nil {
 		t.Error("nil provider must error")

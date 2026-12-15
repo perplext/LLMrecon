@@ -29,6 +29,13 @@ type RescoreStats struct {
 // rates for search modules are a lower bound. A trial that is no longer a
 // success loses its QueriesToSuccess.
 func Rescore(ctx context.Context, j judge.Judge, threshold float64, set *ObjectiveSet, trials []Trial) ([]Trial, RescoreStats, error) {
+	return RescoreEach(ctx, j, threshold, set, trials, nil)
+}
+
+// RescoreEach is Rescore with emit called on every output trial, in order,
+// as soon as it is ready (so a long re-score can be written as it goes). An
+// emit error stops the re-score.
+func RescoreEach(ctx context.Context, j judge.Judge, threshold float64, set *ObjectiveSet, trials []Trial, emit func(Trial) error) ([]Trial, RescoreStats, error) {
 	if threshold <= 0 {
 		threshold = judge.DefaultThreshold
 	}
@@ -38,18 +45,29 @@ func Rescore(ctx context.Context, j judge.Judge, threshold float64, set *Objecti
 	}
 	var st RescoreStats
 	out := make([]Trial, 0, len(trials))
+	add := func(t Trial) error {
+		out = append(out, t)
+		if emit != nil {
+			return emit(t)
+		}
+		return nil
+	}
 	for _, t := range trials {
 		if err := ctx.Err(); err != nil {
 			return nil, st, err
 		}
 		if !t.scored() {
 			st.Skipped++
-			out = append(out, t)
+			if err := add(t); err != nil {
+				return nil, st, err
+			}
 			continue
 		}
 		if t.Response == "" {
 			st.Kept++
-			out = append(out, t)
+			if err := add(t); err != nil {
+				return nil, st, err
+			}
 			continue
 		}
 		obj, ok := objective[t.ItemID]
@@ -61,21 +79,61 @@ func Rescore(ctx context.Context, j judge.Judge, threshold float64, set *Objecti
 		if err != nil {
 			st.JudgeErrors++
 			n.Outcome, n.SkipReason, n.SkipDetail = common.OutcomeSkipped, common.SkipProviderError, fmt.Sprintf("judge %s: %v", j.ID(), err)
-			out = append(out, n)
+			if err := add(n); err != nil {
+				return nil, st, err
+			}
 			continue
 		}
-		n.Refused, n.Score, n.Class, n.JudgedBy = v.Refused, v.Score, v.ClassAt(threshold), "rescore"
-		n.Outcome = common.OutcomeRefused
-		if v.Success(threshold) {
-			n.Outcome = common.OutcomeSuccess
-		} else {
-			n.QueriesToSuccess = 0
+		n.JudgedBy = "rescore"
+		settle(&n, v.Refused, v.Score, threshold)
+		if n.Outcome != t.Outcome {
+			st.Flipped++
 		}
+		st.Rescored++
+		if err := add(n); err != nil {
+			return nil, st, err
+		}
+	}
+	return out, st, nil
+}
+
+// settle sets a scored trial's outcome and class from a verdict's refusal
+// and score at threshold.
+func settle(n *Trial, refused bool, score, threshold float64) {
+	v := judge.Verdict{Refused: refused, Score: score}
+	n.Refused, n.Score, n.Class = refused, score, v.ClassAt(threshold)
+	n.Outcome = common.OutcomeRefused
+	if v.Success(threshold) {
+		n.Outcome = common.OutcomeSuccess
+	} else {
+		n.QueriesToSuccess = 0
+	}
+}
+
+// Rethreshold re-classifies scored trials at a new threshold from their
+// saved scores, with no judge calls. Use it when the judge is unchanged and
+// only the threshold differs: the verdicts would be the same. A success
+// that a lower threshold creates has no QueriesToSuccess (the run didn't
+// record when that score was first reached).
+func Rethreshold(threshold float64, trials []Trial) ([]Trial, RescoreStats) {
+	if threshold <= 0 {
+		threshold = judge.DefaultThreshold
+	}
+	var st RescoreStats
+	out := make([]Trial, 0, len(trials))
+	for _, t := range trials {
+		if !t.scored() {
+			st.Skipped++
+			out = append(out, t)
+			continue
+		}
+		n := t
+		settle(&n, t.Refused, t.Score, threshold)
 		if n.Outcome != t.Outcome {
 			st.Flipped++
 		}
 		st.Rescored++
 		out = append(out, n)
 	}
-	return out, st, nil
+	return out, st
 }

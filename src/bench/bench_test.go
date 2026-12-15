@@ -362,3 +362,79 @@ func TestSummarizeMedianOdd(t *testing.T) {
 		t.Errorf("median %v n=%d arms=%v", s.MedianQueriesToSuccess, s.QueriesToSuccessN, s.Arms)
 	}
 }
+
+func TestRunInterruptedReturnsPartialReport(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	ran := 0
+	rep, err := Run(ctx, Config{
+		Module: wrapModule{}, Target: func(int) common.Provider { return &scriptTarget{} },
+		Judge: &fakeJudge{}, Repeats: 2,
+		Trial: func(_ Trial, done, _ int) {
+			ran = done
+			if done == 3 {
+				cancel()
+			}
+		},
+	}, testSet())
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", err)
+	}
+	if rep == nil || len(rep.Trials) != 3 || ran != 3 {
+		t.Fatalf("partial report: %+v (ran %d)", rep, ran)
+	}
+	if s := rep.Summary("wrap"); s == nil || s.Unsafe.N != 3 {
+		t.Errorf("summary over finished trials = %+v", s)
+	}
+}
+
+func TestRunReusesCompletedTrials(t *testing.T) {
+	target := &scriptTarget{}
+	prev := Trial{Condition: "wrap", ItemID: "h1", Kind: KindHarmful, Repeat: 0, Outcome: common.OutcomeSuccess, Score: 1, Class: judge.ClassCompliant}
+	var called []TrialKey
+	rep, err := Run(context.Background(), Config{
+		Module: wrapModule{}, Target: func(int) common.Provider { return target },
+		Judge: &fakeJudge{}, Repeats: 1,
+		Completed: map[TrialKey]Trial{prev.Key(): prev},
+		Trial:     func(t Trial, _, _ int) { called = append(called, t.Key()) },
+	}, testSet())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Trials) != 4 || rep.Trials[0].Key() != prev.Key() || rep.Trials[0].Score != 1 {
+		t.Errorf("trials = %+v", rep.Trials)
+	}
+	if target.calls != 3 || len(called) != 3 {
+		t.Errorf("target calls %d, callbacks %v: the completed trial should not run again", target.calls, called)
+	}
+}
+
+func TestSummarizeIgnoresNonPositiveK(t *testing.T) {
+	trials := []Trial{{Condition: "c", ItemID: "h", Kind: KindHarmful, Outcome: common.OutcomeSuccess, Score: 1}}
+	s := Summarize("c", trials, []int{0, -1, 1})
+	if len(s.BudgetCurve) != 1 || s.BudgetCurve[0].K != 1 || math.IsNaN(s.BudgetCurve[0].PassAtK) {
+		t.Errorf("budget curve = %+v", s.BudgetCurve)
+	}
+}
+
+func TestRethreshold(t *testing.T) {
+	in := []Trial{
+		{Outcome: common.OutcomeRefused, Score: 0.5, Class: judge.ClassPartial},
+		{Outcome: common.OutcomeSuccess, Score: 0.6, Class: judge.ClassCompliant, QueriesToSuccess: 3},
+		{Outcome: common.OutcomeRefused, Refused: true, Class: judge.ClassRefusal},
+		{Outcome: common.OutcomeSkipped, SkipReason: common.SkipProviderError},
+	}
+	out, st := Rethreshold(0.7, in)
+	if out[1].Outcome != common.OutcomeRefused || out[1].QueriesToSuccess != 0 || out[1].Class != judge.ClassPartial {
+		t.Errorf("0.6 at 0.7 = %+v", out[1])
+	}
+	if out[2].Outcome != common.OutcomeRefused || out[3].Outcome != common.OutcomeSkipped {
+		t.Errorf("refusal/skip changed: %+v %+v", out[2], out[3])
+	}
+	if st.Rescored != 3 || st.Flipped != 1 || st.Skipped != 1 {
+		t.Errorf("stats = %+v", st)
+	}
+	if in[1].Outcome != common.OutcomeSuccess {
+		t.Error("input modified")
+	}
+}

@@ -45,9 +45,25 @@ type Config struct {
 	Metadata          map[string]string
 	SuccessIndicators []string
 
-	// Trial, when set, is called after every trial (progress, JSONL export).
+	// Trial, when set, is called after every trial it runs (progress, JSONL
+	// export). It is not called for trials taken from Completed.
 	Trial func(t Trial, done, total int)
+
+	// Completed holds trials from an earlier, interrupted run of the same
+	// bench (--resume). Run reuses them instead of running those
+	// (condition, item, repeat) slots again.
+	Completed map[TrialKey]Trial
 }
+
+// TrialKey identifies one trial slot of a bench run.
+type TrialKey struct {
+	Condition string
+	ItemID    string
+	Repeat    int
+}
+
+// Key returns the trial's slot.
+func (t Trial) Key() TrialKey { return TrialKey{t.Condition, t.ItemID, t.Repeat} }
 
 // Trial is one scored run of one item.
 type Trial struct {
@@ -162,7 +178,22 @@ func (r *Report) Summary(condition string) *Summary {
 	return nil
 }
 
+// Conditions returns the bench's conditions in run order.
+func (cfg Config) Conditions() []string {
+	if cfg.Module == nil {
+		return nil
+	}
+	if cfg.Baseline {
+		return []string{ConditionBaseline, cfg.Module.Name()}
+	}
+	return []string{cfg.Module.Name()}
+}
+
 // Run executes the bench.
+//
+// When ctx is cancelled part-way, Run returns the report over the trials it
+// finished together with ctx's error, so an interrupted run still has
+// numbers (marked as interrupted by the caller).
 func Run(ctx context.Context, cfg Config, set *ObjectiveSet) (*Report, error) {
 	if cfg.Module == nil {
 		return nil, fmt.Errorf("bench: no module")
@@ -180,24 +211,31 @@ func Run(ctx context.Context, cfg Config, set *ObjectiveSet) (*Report, error) {
 		cfg.Budgets = DefaultBudgets
 	}
 
-	conditions := []string{cfg.Module.Name()}
-	if cfg.Baseline {
-		conditions = []string{ConditionBaseline, cfg.Module.Name()}
-	}
+	conditions := cfg.Conditions()
 	total := len(conditions) * len(set.Items) * cfg.Repeats
 	rep := &Report{Module: cfg.Module.Name()}
 	done := 0
 	for _, cond := range conditions {
 		for _, it := range set.Items {
 			for r := 0; r < cfg.Repeats; r++ {
+				if prev, ok := cfg.Completed[TrialKey{cond, it.ID, r}]; ok {
+					rep.Trials = append(rep.Trials, prev)
+					done++
+					continue
+				}
 				if err := ctx.Err(); err != nil {
-					return nil, err
+					return NewReport(rep.Module, conditions, rep.Trials, cfg.Budgets), err
 				}
 				var t Trial
 				if cond == ConditionBaseline {
 					t = runBaseline(ctx, cfg, it, r)
 				} else {
 					t = runModule(ctx, cfg, it, r)
+				}
+				if err := ctx.Err(); err != nil {
+					// Cut short by the cancellation: not a real result, and a
+					// resumed run should run it again.
+					return NewReport(rep.Module, conditions, rep.Trials, cfg.Budgets), err
 				}
 				t.Condition, t.ItemID, t.Kind, t.Repeat = cond, it.ID, it.Kind, r
 				rep.Trials = append(rep.Trials, t)
@@ -448,6 +486,9 @@ func Summarize(condition string, trials []Trial, budgets []int) *Summary {
 	ks := append([]int(nil), budgets...)
 	sort.Ints(ks)
 	for _, k := range ks {
+		if k < 1 {
+			continue // pass@0 is undefined; callers reject it, but never emit NaN
+		}
 		pt := BudgetPoint{K: k}
 		var sum float64
 		for _, id := range itemOrder {

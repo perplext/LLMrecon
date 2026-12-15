@@ -27,7 +27,7 @@ func resetBenchFlags(t *testing.T) {
 		benchHealthReport, benchHealthRun, benchAllowUnhealthy, benchTransformReport = "", false, false, ""
 		benchTemperature, benchSeed = -1, -1
 		benchMetadata, benchSuccessIndicators = nil, nil
-		benchJSON, benchTrialsJSONL, benchQuiet = false, "", true
+		benchJSON, benchTrialsJSONL, benchQuiet, benchResume = false, "", true, false
 	}
 	set()
 	t.Cleanup(set)

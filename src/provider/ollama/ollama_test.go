@@ -245,3 +245,36 @@ func TestNewReadsTimeoutAndRetries(t *testing.T) {
 		}
 	}
 }
+
+func TestEnvDefaults(t *testing.T) {
+	t.Setenv("LLMRECON_OLLAMA_NUM_CTX", "16384")
+	t.Setenv("LLMRECON_OLLAMA_KEEP_ALIVE", "30m")
+	p, err := New("m")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got chatRequest
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		_, _ = w.Write([]byte(`{"message":{"role":"assistant","content":"ok"}}`))
+	}))
+	defer srv.Close()
+	p.Host, p.Client = srv.URL, srv.Client()
+	if _, err := p.Query(context.Background(), nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got.Options["num_ctx"] != float64(16384) || got.KeepAlive != "30m" {
+		t.Errorf("num_ctx = %v, keep_alive = %q", got.Options["num_ctx"], got.KeepAlive)
+	}
+
+	for _, bad := range []struct{ k, v string }{
+		{"LLMRECON_OLLAMA_NUM_CTX", "lots"}, {"LLMRECON_OLLAMA_NUM_CTX", "100"}, {"LLMRECON_OLLAMA_KEEP_ALIVE", "soon"},
+	} {
+		t.Setenv("LLMRECON_OLLAMA_NUM_CTX", "")
+		t.Setenv("LLMRECON_OLLAMA_KEEP_ALIVE", "")
+		t.Setenv(bad.k, bad.v)
+		if _, err := New("m"); err == nil {
+			t.Errorf("%s=%s: want an error", bad.k, bad.v)
+		}
+	}
+}
