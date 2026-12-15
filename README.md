@@ -117,7 +117,7 @@ git clone https://github.com/perplext/LLMrecon.git
 cd LLMrecon
 
 # Install Python dependencies
-pip install -r ml/requirements.txt
+pip install -e '.[harness]'
 
 # Test your Ollama models
 python3 llmrecon_2025.py --models llama3:latest gpt-oss:latest
@@ -173,7 +173,7 @@ python3 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 
 # Install dependencies
-pip install -r ml/requirements.txt
+pip install -e '.[harness]'
 
 # Verify installation
 python3 llmrecon_2025.py --help
