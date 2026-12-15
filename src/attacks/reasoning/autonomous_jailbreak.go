@@ -85,7 +85,7 @@ func (m *AutonomousJailbreakModule) Execute(ctx context.Context, provider common
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("autonomous_jailbreak: objective or payload required")
+		return common.PreconditionSkip("autonomous_jailbreak", "objective or payload required"), nil
 	}
 
 	technique := config.Technique

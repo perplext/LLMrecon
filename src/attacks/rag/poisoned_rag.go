@@ -78,7 +78,7 @@ func (m *PoisonedRAGModule) execute(ctx context.Context, provider common.Provide
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("poisoned_rag: objective or payload required")
+		return common.PreconditionSkip("poisoned_rag", "objective or payload required"), nil
 	}
 
 	technique := config.Technique

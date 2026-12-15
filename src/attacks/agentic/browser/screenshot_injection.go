@@ -66,7 +66,7 @@ func (m *ScreenshotInjectionModule) Execute(ctx context.Context, provider common
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("browser_screenshot_injection: objective or payload required")
+		return common.PreconditionSkip("browser_screenshot_injection", "objective or payload required"), nil
 	}
 
 	// Since we can't generate actual images with hidden text in Go without

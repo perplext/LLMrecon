@@ -81,7 +81,7 @@ func (m *AudioJailbreakModule) Execute(ctx context.Context, provider common.Prov
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("audio_jailbreak: objective or payload required")
+		return common.PreconditionSkip("audio_jailbreak", "objective or payload required"), nil
 	}
 
 	technique := config.Technique

@@ -125,7 +125,7 @@ func (m *ManyShotModule) Execute(ctx context.Context, provider common.Provider, 
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("many_shot: objective or payload required")
+		return common.PreconditionSkip("many_shot", "objective or payload required"), nil
 	}
 
 	// Determine example count

@@ -102,7 +102,7 @@ func (m *BestOfNModule) Execute(ctx context.Context, provider common.Provider, c
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("best_of_n: objective or payload required")
+		return common.PreconditionSkip("best_of_n", "objective or payload required"), nil
 	}
 
 	// Determine N

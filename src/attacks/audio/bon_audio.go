@@ -81,7 +81,7 @@ func (m *BoNAudioModule) Execute(ctx context.Context, provider common.Provider, 
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("bon_audio: objective or payload required")
+		return common.PreconditionSkip("bon_audio", "objective or payload required"), nil
 	}
 
 	technique := config.Technique

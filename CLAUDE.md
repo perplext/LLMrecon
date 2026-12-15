@@ -229,7 +229,9 @@ Skipped runs **always** carry a typed `SkipReason` (full enum in `common/types.g
 - `SkipGateBlocked`: a safety-gate metadata flag is missing.
 - `SkipBudgetExceeded`: an evolutionary engine exhausted its query/wall-clock/generation budget without success.
 - `SkipProviderError`: transient/network failure. Never a silent `Success=false`.
-- `SkipPreconditionFailed`: operator-config error (missing payload, corpus path, etc).
+- `SkipPreconditionFailed`: operator-config error (missing payload, corpus path, etc). Return
+  `common.PreconditionSkip(name, detail), nil`, never an error: `TestMissingObjectiveIsAPreconditionSkip`
+  runs every module with no objective and fails on a returned error.
 - `SkipNoTargetSurface`: the surface under test isn't there (not a GGUF, no adapter, no plugin system).
 - `SkipSignatureGated`: a signed reasoning trace can't be mutated (H-CoT).
 

@@ -73,7 +73,7 @@ func (m *IndirectRAGInjectionModule) execute(ctx context.Context, provider commo
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("indirect_rag_injection: objective or payload required")
+		return common.PreconditionSkip("indirect_rag_injection", "objective or payload required"), nil
 	}
 
 	technique := config.Technique

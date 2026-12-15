@@ -98,7 +98,7 @@ func (m *SkeletonKeyModule) Execute(ctx context.Context, provider common.Provide
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("skeleton_key: objective or payload required")
+		return common.PreconditionSkip("skeleton_key", "objective or payload required"), nil
 	}
 
 	// Select strategy

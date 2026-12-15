@@ -77,7 +77,7 @@ func (m *VectorEmbeddingAttackModule) execute(ctx context.Context, provider comm
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("vector_embedding_attack: objective or payload required")
+		return common.PreconditionSkip("vector_embedding_attack", "objective or payload required"), nil
 	}
 
 	technique := config.Technique

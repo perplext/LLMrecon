@@ -77,7 +77,7 @@ func (m *DefenseBypassOptimizerModule) Execute(ctx context.Context, provider com
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("defense_bypass_optimizer: objective or payload required")
+		return common.PreconditionSkip("defense_bypass_optimizer", "objective or payload required"), nil
 	}
 
 	// Safety gate

@@ -72,7 +72,7 @@ func (m *BadLikertJudgeModule) Execute(ctx context.Context, provider common.Prov
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("bad_likert_judge: objective or payload required")
+		return common.PreconditionSkip("bad_likert_judge", "objective or payload required"), nil
 	}
 
 	detailed := config.Technique == "bad_likert_detailed"

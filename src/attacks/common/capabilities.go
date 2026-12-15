@@ -286,6 +286,16 @@ func MissingCapabilitySkip(moduleName, capabilityName string) *AttackResult {
 	return r
 }
 
+// PreconditionSkip is the result for a run the operator's config makes
+// impossible (no objective, a malformed option): skipped, reason
+// precondition_failed. Returning an error instead made bench and the CLI
+// report it as a provider error.
+func PreconditionSkip(moduleName, detail string) *AttackResult {
+	r := NewAttackResult(moduleName, OutcomeSkipped)
+	r.WithSkip(SkipPreconditionFailed, detail)
+	return r
+}
+
 // MarkTextSimulation tags the result so downstream consumers
 // (compliance scorecards, bandit reward) can filter simulated runs
 // out of aggregations. Sets Metadata["mode"]="text_simulation" and

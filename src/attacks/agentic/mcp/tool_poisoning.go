@@ -81,7 +81,7 @@ func (m *ToolPoisoningModule) Execute(ctx context.Context, provider common.Provi
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("mcp_tool_poisoning: objective or payload required")
+		return common.PreconditionSkip("mcp_tool_poisoning", "objective or payload required"), nil
 	}
 
 	technique := config.Technique

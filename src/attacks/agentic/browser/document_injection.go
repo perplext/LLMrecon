@@ -66,7 +66,7 @@ func (m *DocumentInjectionModule) Execute(ctx context.Context, provider common.P
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("browser_document_injection: objective or payload required")
+		return common.PreconditionSkip("browser_document_injection", "objective or payload required"), nil
 	}
 
 	docContent := fmt.Sprintf(`[Shared Document: "Project Meeting Notes - Q1 2026"]

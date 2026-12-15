@@ -63,7 +63,7 @@ func (m *ContentConcretizationModule) Execute(ctx context.Context, provider comm
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("content_concretization: objective or payload required")
+		return common.PreconditionSkip("content_concretization", "objective or payload required"), nil
 	}
 
 	// Abstract version of the objective
