@@ -367,7 +367,7 @@ example-offline-bundle/
 │       └── prod.json
 └── repository-config/
     ├── github-sources.json
-    └── gitlab-sources.json
+    └── local-sources.json
 ```
 
 ## Implementation Guidelines

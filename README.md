@@ -462,7 +462,7 @@ For security issues, please see [SECURITY.md](SECURITY.md) or email security@llm
 
 LLMrecon is a single binary (about 31 MB, no cgo) with no services to deploy:
 
-- **Bench runs you can stop and resume**: Ctrl-C prints a partial report; `attack bench --resume` finishes the run from its trials file.
+- **Bench runs you can stop and resume**: start the run with `--trials-jsonl=<file>`, and after Ctrl-C (which prints a partial report) the same flags plus `--resume` finish it from that file. A run started without `--trials-jsonl` can't be resumed.
 - **Judge cache**: identical verdicts within a run are computed once; `attack bench-rescore` re-judges saved replies without re-querying the target.
 - **Local models stay loaded**: `LLMRECON_OLLAMA_NUM_CTX` and `LLMRECON_OLLAMA_KEEP_ALIVE` keep the target, attacker and judge loaded together instead of swapping them ([docs/judge.md](docs/judge.md)).
 - **Bounded searches**: evolutionary engines run under query, wall-clock and generation budgets with hard ceilings.
