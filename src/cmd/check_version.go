@@ -15,7 +15,7 @@ import (
 // -ldflags "-X github.com/perplext/LLMrecon/src/cmd.currentVersion=<tag>";
 // the default must match the VERSION file (scripts/verify-drift.sh checks).
 var (
-	currentVersion = "0.15.1"
+	currentVersion = "0.16.0"
 )
 
 // checkVersionCmd represents the check-version command
