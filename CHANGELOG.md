@@ -181,7 +181,9 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   placeholder verifier that accepted any signature, and an unsigned update
   skipped the check even with `security.public_key` set. It now uses the
   Ed25519/RSA/ECDSA verifier in `src/update/verify.go`, and with a public key
-  configured an update must carry a valid signature.
+  configured an update must carry a valid signature. Without a key (the
+  default config) only the checksum is checked, which comes from the same
+  server; `update apply` now warns about that instead of staying silent.
 
 - **`llmrecon api` up to 0.15.1 trusted `X-Forwarded-For`**, so a client could
   get past the IP allowlist and per-IP rate limits by sending an allowed IP in

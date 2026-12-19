@@ -205,6 +205,11 @@ selective updates and automatic backup creation.`,
 			// Verify update integrity
 			if !noVerifyFlag && cfg.Security.VerifySignatures {
 				fmt.Println("Verifying update integrity...")
+				if cfg.Security.PublicKey == "" {
+					// Only the checksum, which comes from the same server, is
+					// checked; say so rather than imply a signature check.
+					fmt.Fprintln(os.Stderr, "Warning: security.public_key is not set, so the update's signature is NOT checked (checksum only). Set it to verify signed updates.")
+				}
 				err = update.VerifyUpdate(
 					downloadPath,
 					u.ChecksumSHA256,

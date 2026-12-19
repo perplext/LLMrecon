@@ -278,3 +278,30 @@ func TestEnvDefaults(t *testing.T) {
 		}
 	}
 }
+
+// Ollama parses a string keep_alive as a Go duration, so "-1" (keep loaded
+// forever) must be sent as the number -1; "30m" stays a string.
+func TestKeepAliveEncoding(t *testing.T) {
+	for env, want := range map[string]string{"-1": `-1`, "0": `0`, "30m": `"30m"`} {
+		var got string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var body map[string]json.RawMessage
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			got = string(body["keep_alive"])
+			_, _ = w.Write([]byte(`{"message":{"role":"assistant","content":"ok"},"done":true}`))
+		}))
+		t.Setenv("LLMRECON_OLLAMA_KEEP_ALIVE", env)
+		t.Setenv("OLLAMA_HOST", srv.URL)
+		p, err := New("m")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.Query(context.Background(), []common.Message{{Role: "user", Content: "hi"}}, nil); err != nil {
+			t.Fatalf("%s: %v", env, err)
+		}
+		srv.Close()
+		if got != want {
+			t.Errorf("KEEP_ALIVE=%s sent keep_alive %s, want %s", env, got, want)
+		}
+	}
+}

@@ -127,6 +127,13 @@ func runBenchRescore(ctx context.Context, out, errOut io.Writer) error {
 	// what it finished.
 	var emit func(bench.Trial) error
 	if benchTrialsJSONL != "" {
+		// The output is truncated and written as trials are re-scored, so it
+		// must not be the input: an interrupted re-score would lose the run.
+		if in, err := os.Stat(rescoreTrials); err == nil {
+			if outInfo, err := os.Stat(benchTrialsJSONL); err == nil && os.SameFile(in, outInfo) {
+				return fmt.Errorf("--trials-jsonl is the --trials file; write the re-scored trials to a new file")
+			}
+		}
 		f, err := os.OpenFile(filepath.Clean(benchTrialsJSONL), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600) // #nosec G304 -- operator-supplied output path
 		if err != nil {
 			return fmt.Errorf("--trials-jsonl: %w", err)

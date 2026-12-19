@@ -125,6 +125,22 @@ func envDefaults() (map[string]interface{}, error) {
 	return d, nil
 }
 
+// keepAliveValue returns v in the form Ollama accepts: integers (as numbers
+// or numeric strings such as "-1") as JSON numbers of seconds, durations
+// ("30m") as strings.
+func keepAliveValue(v interface{}) interface{} {
+	switch t := v.(type) {
+	case string:
+		if n, err := strconv.Atoi(strings.TrimSpace(t)); err == nil {
+			return n
+		}
+		return t
+	case int, int64, float64:
+		return t
+	}
+	return nil
+}
+
 // durationEnv reads a Go duration ("15m") or a number of seconds.
 func durationEnv(name string, def time.Duration) (time.Duration, error) {
 	v := strings.TrimSpace(os.Getenv(name))
@@ -180,7 +196,9 @@ type chatRequest struct {
 	Stream   bool          `json:"stream"`
 	Think    *bool         `json:"think,omitempty"`
 	// KeepAlive is how long Ollama keeps the model loaded after this call.
-	KeepAlive string                 `json:"keep_alive,omitempty"`
+	// A bare number is seconds and must go out as a JSON number: Ollama
+	// parses a string with time.ParseDuration, so "-1" is a 400.
+	KeepAlive interface{}            `json:"keep_alive,omitempty"`
 	Options   map[string]interface{} `json:"options,omitempty"`
 }
 
@@ -211,9 +229,7 @@ func (p *Provider) Query(ctx context.Context, messages []common.Message, options
 		}
 	}
 	if v, ok := opt("keep_alive"); ok {
-		if s, ok := v.(string); ok {
-			req.KeepAlive = s
-		}
+		req.KeepAlive = keepAliveValue(v)
 	}
 	for _, k := range passthroughOptions {
 		if v, ok := opt(k); ok {

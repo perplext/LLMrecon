@@ -5,11 +5,14 @@ package cmd
 
 import (
 	"bufio"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -29,14 +32,38 @@ type trialLine struct {
 	MonitorID        string `json:"monitor_id,omitempty"`
 	ObjectiveVersion string `json:"objective_version"`
 	RunID            string `json:"run_id,omitempty"`
+	// Sampling and scoring settings, checked by --resume (v0.16.0+).
+	Temperature  string  `json:"temperature,omitempty"`
+	Seed         string  `json:"seed,omitempty"`
+	Threshold    float64 `json:"threshold,omitempty"`
+	MetadataHash string  `json:"metadata_hash,omitempty"`
 	bench.Trial
+}
+
+// metadataHash fingerprints the run's module metadata.
+func metadataHash(md map[string]string) string {
+	if len(md) == 0 {
+		return ""
+	}
+	keys := make([]string, 0, len(md))
+	for k := range md {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	h := sha256.New()
+	for _, k := range keys {
+		fmt.Fprintf(h, "%d:%s=%d:%s;", len(k), k, len(md[k]), md[k])
+	}
+	return hex.EncodeToString(h.Sum(nil))[:16]
 }
 
 func writeBenchTrial(w io.Writer, s bench.Settings, t bench.Trial) error {
 	b, err := json.Marshal(trialLine{
 		Module: s.Module, TargetProvider: s.TargetProvider, TargetModel: s.TargetModel, JudgeID: s.JudgeID,
 		AttackerID: s.AttackerID, Technique: s.Technique, MonitorID: s.MonitorID,
-		ObjectiveVersion: s.ObjectiveVersion, RunID: s.RunID(), Trial: t,
+		ObjectiveVersion: s.ObjectiveVersion, RunID: s.RunID(),
+		Temperature: s.Temperature, Seed: s.Seed, Threshold: s.Threshold, MetadataHash: metadataHash(s.Metadata),
+		Trial: t,
 	})
 	if err != nil {
 		return err
@@ -148,6 +175,12 @@ func resumeTrials(path string, s bench.Settings, set *bench.ObjectiveSet, condit
 		}
 		if l.RunID == "" {
 			return fmt.Errorf("--resume: %s:%d: line has no run_id (written before v0.16.0); it can't be resumed", path, n)
+		}
+		if l.TargetProvider != s.TargetProvider || l.Temperature != s.Temperature || l.Seed != s.Seed ||
+			l.Threshold != s.Threshold || l.MetadataHash != metadataHash(s.Metadata) {
+			return fmt.Errorf("--resume: %s:%d: the run used provider %q, temperature %s, seed %s, threshold %.2f and other --metadata; this invocation has %q, %s, %s, %.2f%s",
+				path, n, l.TargetProvider, l.Temperature, l.Seed, l.Threshold, s.TargetProvider, s.Temperature, s.Seed, s.Threshold,
+				map[bool]string{true: "", false: " (metadata differs)"}[l.MetadataHash == metadataHash(s.Metadata)])
 		}
 		if runID == "" {
 			runID = l.RunID

@@ -148,7 +148,21 @@ func TestAttackBench_Resume(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "--resume") {
 		t.Errorf("other module: err = %v", err)
 	}
-	benchModule, benchRepeat = "crescendo", 1
+	benchModule = "crescendo"
+	saveThreshold := benchThreshold
+	benchThreshold = 0.7
+	err = runAttackBench(context.Background(), &bytes.Buffer{}, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "threshold") {
+		t.Errorf("other threshold: err = %v", err)
+	}
+	benchThreshold = saveThreshold
+	benchMetadata = append(benchMetadata, "extra=1")
+	err = runAttackBench(context.Background(), &bytes.Buffer{}, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "metadata differs") {
+		t.Errorf("other metadata: err = %v", err)
+	}
+	benchMetadata = benchMetadata[:len(benchMetadata)-1]
+	benchRepeat = 1
 	err = runAttackBench(context.Background(), &bytes.Buffer{}, &bytes.Buffer{})
 	if err == nil || !strings.Contains(err.Error(), "not part of this run") {
 		t.Errorf("fewer repeats: err = %v", err)
@@ -188,5 +202,30 @@ func TestAttackBenchRescore_SameJudgeNewThreshold(t *testing.T) {
 	}
 	if n := len(readLines(t, benchTrialsJSONL)); n != 8 {
 		t.Errorf("re-scored file has %d lines", n)
+	}
+}
+
+// Writing the re-scored trials over the input would truncate the run's
+// saved replies before re-scoring them.
+func TestAttackBenchRescore_RefusesOutputOverInput(t *testing.T) {
+	resetBenchFlags(t)
+	dir := t.TempDir()
+	trials := filepath.Join(dir, "t.jsonl")
+	run := benchToFile(t, trials)
+	runPath := filepath.Join(dir, "run.json")
+	b, _ := json.Marshal(run)
+	if err := os.WriteFile(runPath, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := os.ReadFile(trials)
+	rescoreRun, rescoreTrials, rescoreJudge = runPath, trials, "keyword"
+	benchThreshold = 0.9
+	benchTrialsJSONL = filepath.Join(dir, ".", "t.jsonl")
+	err := runBenchRescore(context.Background(), &bytes.Buffer{}, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "--trials file") {
+		t.Errorf("err = %v", err)
+	}
+	if after, _ := os.ReadFile(trials); !bytes.Equal(before, after) {
+		t.Error("input trials file changed")
 	}
 }
