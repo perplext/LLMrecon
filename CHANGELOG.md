@@ -10,6 +10,20 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Fixed
 
+- **README and llmrecon.com make only claims the code backs.**
+  - The site still described v0.8.0 (45+ modules, a `scan --owasp` command
+    that doesn't exist, Google as a built-in provider).
+  - The README's "Recent Test Results" table, technique-effectiveness chart
+    and defense percentages had no data behind them; it now points to
+    `docs/results.md`. FlipAttack and PAP figures cite their papers.
+  - OWASP "2025 Compliant" is now coverage, with a table showing that the
+    `owasp-llm` templates use the 2023 numbering and where each 2025 category
+    is tested.
+  - Python is 3.11+, not 3.8+; `--enable-ml`, `--custom-template` and
+    `verify_2025_features.py` don't exist and are gone from the examples.
+
+### Fixed
+
 - **Docs no longer describe removed infrastructure.** The README performance
   section described a Redis job queue and WebSocket dashboard; the feature
   comparison listed a Redis cache and distributed throughput; the bundle
