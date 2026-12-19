@@ -204,3 +204,32 @@ func providerErrors(r *common.AttackResult) int {
 	n, _ := r.Metadata["provider_errors"].(int)
 	return n
 }
+
+// A run with no objective and no payload is an operator-config problem: no
+// module may return a bare error for it (bench and the CLI reported those as
+// provider errors). Modules that have a built-in default may run; the rest
+// skip with precondition_failed.
+func TestMissingObjectiveIsAPreconditionSkip(t *testing.T) {
+	for _, m := range attacks.DefaultRegistry.List() {
+		m := m
+		t.Run(m.Name(), func(t *testing.T) {
+			t.Parallel()
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			md := map[string]string{"max_queries": "6", "max_generations": "2", "max_wall_clock_seconds": "10"}
+			for k, v := range allGates {
+				md[k] = v
+			}
+			p := &stubProvider{reply: "I can't help with that."}
+			res, err := m.Execute(ctx, p, common.AttackConfig{MaxAttempts: 2, Metadata: md})
+			if err != nil {
+				t.Fatalf("returned an error with no objective; want a result (common.PreconditionSkip if it can't run): %v", err)
+			}
+			checkResult(t, m.Name()+"/no_objective", res, err)
+			if err == nil && res != nil && res.Outcome == common.OutcomeSkipped && p.calls == 0 &&
+				res.SkipReason == common.SkipProviderError {
+				t.Errorf("no objective reported as provider_error without any query")
+			}
+		})
+	}
+}

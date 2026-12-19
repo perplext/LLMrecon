@@ -163,7 +163,7 @@ This ensures a complete audit trail for compliance and security purposes.
 
 ## Complete Example
 
-See the `examples/offline_bundle_integration_example.go` file for a complete example of integrating offline bundles with the template management system.
+The old example (`examples/offline_bundle_integration_example.go`) no longer compiled and moved to `attic/v0-16-0-unreached/` in v0.16.0.
 
 ## Next Steps
 

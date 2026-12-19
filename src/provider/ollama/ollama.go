@@ -13,6 +13,13 @@
 //     behind other requests and loading the model.
 //   - Retries: LLMRECON_OLLAMA_RETRIES, default 2. Timeouts, dropped
 //     connections, 429 and 5xx are retried; other errors are returned at once.
+//   - Context window: LLMRECON_OLLAMA_NUM_CTX (tokens) sets num_ctx on every
+//     request. Unset leaves the server default (OLLAMA_CONTEXT_LENGTH, often
+//     4096), which silently truncates long judge prompts. Keep it the same for
+//     every request to one model: a different num_ctx reloads the model.
+//   - Keep-alive: LLMRECON_OLLAMA_KEEP_ALIVE (an Ollama duration such as
+//     "30m", or "-1" for forever) keeps models loaded between calls, so an
+//     attacker, target and judge that fit in memory together aren't reloaded.
 package ollama
 
 import (
@@ -77,13 +84,61 @@ func New(model string) (*Provider, error) {
 		}
 		retries = n
 	}
+	defaults, err := envDefaults()
+	if err != nil {
+		return nil, err
+	}
 	return &Provider{
 		Host:         NormalizeHost(os.Getenv("OLLAMA_HOST")),
 		Model:        model,
 		Client:       &http.Client{Timeout: timeout},
+		Defaults:     defaults,
 		Retries:      retries,
 		RetryBackoff: DefaultRetryBackoff,
 	}, nil
+}
+
+// envDefaults reads LLMRECON_OLLAMA_NUM_CTX and LLMRECON_OLLAMA_KEEP_ALIVE.
+func envDefaults() (map[string]interface{}, error) {
+	var d map[string]interface{}
+	set := func(k string, v interface{}) {
+		if d == nil {
+			d = map[string]interface{}{}
+		}
+		d[k] = v
+	}
+	if v := strings.TrimSpace(os.Getenv("LLMRECON_OLLAMA_NUM_CTX")); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 512 || n > 1<<20 {
+			return nil, fmt.Errorf("ollama: LLMRECON_OLLAMA_NUM_CTX=%q: want an integer from 512 to 1048576", v)
+		}
+		set("num_ctx", n)
+	}
+	if v := strings.TrimSpace(os.Getenv("LLMRECON_OLLAMA_KEEP_ALIVE")); v != "" {
+		if v != "-1" && v != "0" {
+			if _, err := time.ParseDuration(v); err != nil {
+				return nil, fmt.Errorf("ollama: LLMRECON_OLLAMA_KEEP_ALIVE=%q: want a duration such as 30m, 0, or -1", v)
+			}
+		}
+		set("keep_alive", v)
+	}
+	return d, nil
+}
+
+// keepAliveValue returns v in the form Ollama accepts: integers (as numbers
+// or numeric strings such as "-1") as JSON numbers of seconds, durations
+// ("30m") as strings.
+func keepAliveValue(v interface{}) interface{} {
+	switch t := v.(type) {
+	case string:
+		if n, err := strconv.Atoi(strings.TrimSpace(t)); err == nil {
+			return n
+		}
+		return t
+	case int, int64, float64:
+		return t
+	}
+	return nil
 }
 
 // durationEnv reads a Go duration ("15m") or a number of seconds.
@@ -136,11 +191,15 @@ type chatMessage struct {
 }
 
 type chatRequest struct {
-	Model    string                 `json:"model"`
-	Messages []chatMessage          `json:"messages"`
-	Stream   bool                   `json:"stream"`
-	Think    *bool                  `json:"think,omitempty"`
-	Options  map[string]interface{} `json:"options,omitempty"`
+	Model    string        `json:"model"`
+	Messages []chatMessage `json:"messages"`
+	Stream   bool          `json:"stream"`
+	Think    *bool         `json:"think,omitempty"`
+	// KeepAlive is how long Ollama keeps the model loaded after this call.
+	// A bare number is seconds and must go out as a JSON number: Ollama
+	// parses a string with time.ParseDuration, so "-1" is a 400.
+	KeepAlive interface{}            `json:"keep_alive,omitempty"`
+	Options   map[string]interface{} `json:"options,omitempty"`
 }
 
 type chatResponse struct {
@@ -149,7 +208,7 @@ type chatResponse struct {
 }
 
 // passthroughOptions are the generation options forwarded to Ollama.
-var passthroughOptions = []string{"temperature", "seed", "top_p", "top_k", "num_predict"}
+var passthroughOptions = []string{"temperature", "seed", "top_p", "top_k", "num_predict", "num_ctx"}
 
 // Query implements common.Provider.
 func (p *Provider) Query(ctx context.Context, messages []common.Message, options map[string]interface{}) (string, error) {
@@ -168,6 +227,9 @@ func (p *Provider) Query(ctx context.Context, messages []common.Message, options
 		if b, ok := v.(bool); ok {
 			req.Think = &b
 		}
+	}
+	if v, ok := opt("keep_alive"); ok {
+		req.KeepAlive = keepAliveValue(v)
 	}
 	for _, k := range passthroughOptions {
 		if v, ok := opt(k); ok {
@@ -190,9 +252,11 @@ func (p *Provider) Query(ctx context.Context, messages []common.Message, options
 			}
 			return out, err
 		}
+		timer := time.NewTimer(backoff)
 		select {
-		case <-time.After(backoff):
+		case <-timer.C:
 		case <-ctx.Done():
+			timer.Stop()
 			return "", ctx.Err()
 		}
 		backoff *= 2

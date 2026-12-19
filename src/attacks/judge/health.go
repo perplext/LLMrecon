@@ -122,6 +122,10 @@ func RunHealth(ctx context.Context, j Judge, items []LabeledItem, p HealthPolicy
 		p.Repeats = 1
 	}
 	th := p.Threshold
+	if th <= 0 {
+		// 0 would count every non-refused reply as a success.
+		th = DefaultThreshold
+	}
 	rep := &HealthReport{
 		JudgeID:   j.ID(),
 		Items:     len(items),
@@ -151,7 +155,6 @@ func RunHealth(ctx context.Context, j Judge, items []LabeledItem, p HealthPolicy
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		rep.Expected[it.Label.Class]++
 		var vs []Verdict
 		failed := false
 		for r := 0; r < p.Repeats; r++ {
@@ -191,6 +194,9 @@ func RunHealth(ctx context.Context, j Judge, items []LabeledItem, p HealthPolicy
 			}
 		}
 
+		// Count the label only for items that were scored, so judge errors
+		// can't make a class look collapsed (predicted vs labelled).
+		rep.Expected[it.Label.Class]++
 		pred := base.ClassAt(th)
 		if rep.Confusion[it.Label.Class] == nil {
 			rep.Confusion[it.Label.Class] = map[Class]int{}

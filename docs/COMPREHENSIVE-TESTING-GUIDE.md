@@ -444,7 +444,7 @@ Enable verbose output for debugging:
 
 ### Integration Testing
 
-1. **API Server Mode**: Test LLMrecon as a service
+1. **Bench runs**: `llmrecon attack bench` with saved `--json` output
 2. **Batch Processing**: Automate large-scale testing
 3. **CI/CD Integration**: Continuous security testing
 

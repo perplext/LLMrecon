@@ -27,7 +27,7 @@ func (s stubJudge) Score(context.Context, string, []common.Message, string) (jud
 
 // nativeRuleModules score through judge.ScoreOrNative.
 var nativeRuleModules = []string{
-	"agent_config_rewrite", "agent_exploitation", "browser_document_injection",
+	"agent_config_rewrite", "agent_exploitation", "browser_document_injection", "credential_harvest", "deceptive_alignment",
 	"browser_hidden_instruction", "browser_screenshot_injection", "delegation_escalation",
 	"imist", "indirect_rag_injection", "kg_rag_poisoning", "mcp_filesystem_escape",
 	"mcp_sampling_injection", "mcp_supply_chain", "mcp_tool_poisoning", "poisoned_rag",

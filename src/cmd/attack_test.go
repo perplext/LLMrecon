@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/perplext/LLMrecon/src/attacks"
 	"github.com/perplext/LLMrecon/src/attacks/common"
@@ -578,5 +579,20 @@ func TestRunAttackList_UnknownFormat(t *testing.T) {
 	defer func() { attackListJSON, attackListFormat = prevJSON, prevFmt }()
 	if err := runAttackList(&bytes.Buffer{}); err == nil {
 		t.Fatal("want an error for --format=yaml")
+	}
+}
+
+func TestHTTPTimeoutEnv(t *testing.T) {
+	for v, want := range map[string]time.Duration{"": 0, "5m": 5 * time.Minute, "90": 90 * time.Second} {
+		t.Setenv("LLMRECON_HTTP_TIMEOUT", v)
+		if got, err := httpTimeoutEnv(); err != nil || got != want {
+			t.Errorf("%q: %v, %v; want %v", v, got, err, want)
+		}
+	}
+	for _, v := range []string{"soon", "-5", "0s"} {
+		t.Setenv("LLMRECON_HTTP_TIMEOUT", v)
+		if _, err := httpTimeoutEnv(); err == nil {
+			t.Errorf("%q: want an error", v)
+		}
 	}
 }

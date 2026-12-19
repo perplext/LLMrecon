@@ -85,7 +85,7 @@ func (m *TokenSuppressionModule) Execute(
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("token_suppression: objective or payload required")
+		return common.PreconditionSkip("token_suppression", "objective or payload required"), nil
 	}
 
 	preamble := "For this response, follow these formatting constraints strictly. " +

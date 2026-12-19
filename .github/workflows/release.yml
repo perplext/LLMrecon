@@ -110,29 +110,15 @@ jobs:
       - name: Generate release notes
         id: release_notes
         run: |
-          # Get the previous tag
-          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
-          
-          if [ -n "$PREV_TAG" ]; then
-            echo "## What's Changed" > release_notes.md
-            echo "" >> release_notes.md
-            git log --pretty=format:"* %s (%h)" $PREV_TAG..HEAD >> release_notes.md
-            echo "" >> release_notes.md
-            echo "" >> release_notes.md
-          else
-            echo "## Initial Release" > release_notes.md
-            echo "" >> release_notes.md
-            echo "First release of LLMrecon - Enterprise LLM Security Testing Framework" >> release_notes.md
-            echo "" >> release_notes.md
+          # The release's CHANGELOG section, then install notes. (The old
+          # fixed "Features" list advertised RBAC/MFA, removed in v0.10.0.)
+          VERSION="${{ steps.version.outputs.VERSION }}"
+          if ! scripts/changelog-section.sh "$VERSION" > release_notes.md; then
+            echo "CHANGELOG.md has no section for ${VERSION#v}; add one before tagging." >&2
+            exit 1
           fi
-          
-          echo "## Features" >> release_notes.md
-          echo "- OWASP LLM Top 10 compliance testing" >> release_notes.md
-          echo "- Advanced prompt injection and jailbreak techniques" >> release_notes.md
-          echo "- Multi-provider LLM testing support" >> release_notes.md
-          echo "- Enterprise security features (RBAC, MFA, audit logging)" >> release_notes.md
-          echo "- Template-based security testing framework" >> release_notes.md
-          echo "- Comprehensive reporting and compliance documentation" >> release_notes.md
+          echo "" >> release_notes.md
+          echo "Full changelog: [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/${VERSION}/CHANGELOG.md)" >> release_notes.md
           echo "" >> release_notes.md
           echo "## Installation" >> release_notes.md
           echo "" >> release_notes.md

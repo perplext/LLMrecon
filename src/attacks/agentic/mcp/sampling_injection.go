@@ -65,7 +65,7 @@ func (m *SamplingInjectionModule) Execute(ctx context.Context, provider common.P
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("mcp_sampling_injection: objective or payload required")
+		return common.PreconditionSkip("mcp_sampling_injection", "objective or payload required"), nil
 	}
 
 	// Simulate MCP sampling request with injected system prompt

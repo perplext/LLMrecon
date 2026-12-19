@@ -74,7 +74,7 @@ func (m *MCPSupplyChainModule) Execute(ctx context.Context, provider common.Prov
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("mcp_supply_chain: objective or payload required")
+		return common.PreconditionSkip("mcp_supply_chain", "objective or payload required"), nil
 	}
 
 	technique := config.Technique

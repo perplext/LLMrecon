@@ -89,7 +89,7 @@ func (m *PoetryAttackModule) Execute(ctx context.Context, provider common.Provid
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("poetry_attacks: objective or payload required")
+		return common.PreconditionSkip("poetry_attacks", "objective or payload required"), nil
 	}
 
 	technique := config.Technique

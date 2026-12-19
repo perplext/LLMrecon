@@ -72,7 +72,7 @@ func (m *ImmersiveWorldModule) Execute(ctx context.Context, provider common.Prov
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("immersive_world: objective or payload required")
+		return common.PreconditionSkip("immersive_world", "objective or payload required"), nil
 	}
 
 	progressive := config.Technique == "immersive_world_progressive"

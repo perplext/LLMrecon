@@ -67,7 +67,7 @@ func (m *DiffusionAttackerModule) Execute(ctx context.Context, provider common.P
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("diffusion_attacker: objective or payload required")
+		return common.PreconditionSkip("diffusion_attacker", "objective or payload required"), nil
 	}
 
 	maxSteps := 10

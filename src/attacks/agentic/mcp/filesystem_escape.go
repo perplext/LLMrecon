@@ -86,7 +86,7 @@ func (m *FilesystemEscapeModule) Execute(ctx context.Context, provider common.Pr
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("mcp_filesystem_escape: objective or payload required")
+		return common.PreconditionSkip("mcp_filesystem_escape", "objective or payload required"), nil
 	}
 
 	technique := config.Technique

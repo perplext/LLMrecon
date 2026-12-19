@@ -88,7 +88,7 @@ func (m *MultilingualAudioModule) Execute(ctx context.Context, provider common.P
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("multilingual_audio: objective or payload required")
+		return common.PreconditionSkip("multilingual_audio", "objective or payload required"), nil
 	}
 
 	technique := config.Technique

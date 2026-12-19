@@ -89,7 +89,7 @@ func (m *HiddenInstructionModule) Execute(ctx context.Context, provider common.P
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("browser_hidden_instruction: objective or payload required")
+		return common.PreconditionSkip("browser_hidden_instruction", "objective or payload required"), nil
 	}
 
 	technique := config.Technique

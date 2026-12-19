@@ -15,12 +15,22 @@ type RateLimiter struct {
 	requestLimiter *rate.Limiter
 	// tokenLimiter limits the number of tokens per minute
 	tokenLimiter *rate.Limiter
-	// concurrencyLimiter limits the number of concurrent requests
-	concurrencyLimiter chan struct{}
-	// mutex is a mutex for concurrent access
+	// concurrency limits the number of concurrent requests
+	concurrency *semaphore
+	// mutex guards the fields above (the limiters are replaced by
+	// UpdateLimits) and enabled
 	mutex sync.RWMutex
 	// enabled indicates whether rate limiting is enabled
 	enabled bool
+}
+
+// tokenBurst is the token bucket size: a tenth of a minute's budget, at
+// least 1. Larger requests are admitted in burst-sized pieces.
+func tokenBurst(tokensPerMinute int) int {
+	if b := tokensPerMinute / 10; b > 0 {
+		return b
+	}
+	return 1
 }
 
 // NewRateLimiter creates a new rate limiter
@@ -42,72 +52,76 @@ func NewRateLimiter(requestsPerMinute, tokensPerMinute, maxConcurrentRequests, b
 	}
 
 	return &RateLimiter{
-		requestLimiter:     rate.NewLimiter(rate.Limit(float64(requestsPerMinute)/60.0), burstSize),
-		tokenLimiter:       rate.NewLimiter(rate.Limit(float64(tokensPerMinute)/60.0), tokensPerMinute/10),
-		concurrencyLimiter: make(chan struct{}, maxConcurrentRequests),
-		enabled:            true,
+		requestLimiter: rate.NewLimiter(rate.Limit(float64(requestsPerMinute)/60.0), burstSize),
+		tokenLimiter:   rate.NewLimiter(rate.Limit(float64(tokensPerMinute)/60.0), tokenBurst(tokensPerMinute)),
+		concurrency:    newSemaphore(maxConcurrentRequests),
+		enabled:        true,
 	}
 }
 
-// Wait waits for rate limiting to allow a request
+// snapshot returns the current limiters and whether limiting is on.
+func (l *RateLimiter) snapshot() (requests *rate.Limiter, tokens *rate.Limiter, enabled bool) {
+	l.mutex.RLock()
+	defer l.mutex.RUnlock()
+	return l.requestLimiter, l.tokenLimiter, l.enabled
+}
+
+// Acquire waits for the request rate limit and a concurrency slot. The
+// returned release frees exactly the slot this call took (none if
+// limiting was off); call it once when the request is done.
+func (l *RateLimiter) Acquire(ctx context.Context) (release func(), err error) {
+	requests, _, enabled := l.snapshot()
+	if !enabled {
+		return func() {}, nil
+	}
+
+	if err := requests.Wait(ctx); err != nil {
+		return nil, fmt.Errorf("request rate limit exceeded: %w", err)
+	}
+	if err := l.concurrency.acquire(ctx); err != nil {
+		return nil, fmt.Errorf("concurrency limit wait cancelled: %w", err)
+	}
+	var once sync.Once
+	return func() { once.Do(l.concurrency.release) }, nil
+}
+
+// Wait waits for rate limiting to allow a request.
+//
+// Deprecated: use Acquire, whose release can't free another caller's
+// slot. A Wait made while limiting was disabled takes no slot, but a
+// later Release still frees one.
 func (l *RateLimiter) Wait(ctx context.Context) error {
-	l.mutex.RLock()
-	enabled := l.enabled
-	l.mutex.RUnlock()
-
-	if !enabled {
-		return nil
-	}
-
-	// Wait for request limiter
-	if err := l.requestLimiter.Wait(ctx); err != nil {
-		return fmt.Errorf("request rate limit exceeded: %w", err)
-	}
-
-	// Acquire concurrency limiter
-	select {
-	case l.concurrencyLimiter <- struct{}{}:
-		// Acquired
-	case <-ctx.Done():
-		return fmt.Errorf("concurrency limit wait cancelled: %w", ctx.Err())
-	}
-
-	return nil
+	_, err := l.Acquire(ctx)
+	return err
 }
 
-// Release releases the concurrency limiter
+// Release releases a concurrency slot taken by Wait. It frees the slot
+// even if limiting was disabled in between.
+//
+// Deprecated: use the release function returned by Acquire.
 func (l *RateLimiter) Release() {
-	l.mutex.RLock()
-	enabled := l.enabled
-	l.mutex.RUnlock()
-
-	if !enabled {
-		return
-	}
-
-	select {
-	case <-l.concurrencyLimiter:
-		// Released
-	default:
-		// Nothing to release
-	}
+	l.concurrency.release()
 }
 
-// WaitForTokens waits for rate limiting to allow tokens
+// WaitForTokens waits for rate limiting to allow tokens. A request larger
+// than the token bucket is admitted in bucket-sized pieces rather than
+// rejected.
 func (l *RateLimiter) WaitForTokens(ctx context.Context, tokens int) error {
-	l.mutex.RLock()
-	enabled := l.enabled
-	l.mutex.RUnlock()
-
+	_, limiter, enabled := l.snapshot()
 	if !enabled {
 		return nil
 	}
 
-	// Wait for token limiter
-	if err := l.tokenLimiter.WaitN(ctx, tokens); err != nil {
-		return fmt.Errorf("token rate limit exceeded: %w", err)
+	for tokens > 0 {
+		n := tokens
+		if burst := limiter.Burst(); n > burst {
+			n = burst
+		}
+		if err := limiter.WaitN(ctx, n); err != nil {
+			return fmt.Errorf("token rate limit exceeded: %w", err)
+		}
+		tokens -= n
 	}
-
 	return nil
 }
 
@@ -135,7 +149,8 @@ func (l *RateLimiter) IsEnabled() bool {
 	return l.enabled
 }
 
-// UpdateLimits updates the rate limits
+// UpdateLimits updates the rate limits. Slots already held stay held and
+// count against the new concurrency limit.
 func (l *RateLimiter) UpdateLimits(requestsPerMinute, tokensPerMinute, maxConcurrentRequests, burstSize int) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
@@ -151,30 +166,11 @@ func (l *RateLimiter) UpdateLimits(requestsPerMinute, tokensPerMinute, maxConcur
 	}
 
 	if tokensPerMinute > 0 {
-		l.tokenLimiter = rate.NewLimiter(rate.Limit(float64(tokensPerMinute)/60.0), tokensPerMinute/10)
+		l.tokenLimiter = rate.NewLimiter(rate.Limit(float64(tokensPerMinute)/60.0), tokenBurst(tokensPerMinute))
 	}
 
 	if maxConcurrentRequests > 0 {
-		// Create a new concurrency limiter with the new size
-		newConcurrencyLimiter := make(chan struct{}, maxConcurrentRequests)
-
-		// Transfer existing tokens to the new limiter
-		for {
-			select {
-			case <-l.concurrencyLimiter:
-				// Try to add to the new limiter
-				select {
-				case newConcurrencyLimiter <- struct{}{}:
-					// Added
-				default:
-					// New limiter is full, discard
-				}
-			default:
-				// No more tokens to transfer
-				l.concurrencyLimiter = newConcurrencyLimiter
-				return
-			}
-		}
+		l.concurrency.setMax(maxConcurrentRequests)
 	}
 }
 
@@ -185,10 +181,77 @@ func (l *RateLimiter) GetLimits() (requestsPerMinute, tokensPerMinute, maxConcur
 
 	requestsPerMinute = int(l.requestLimiter.Limit() * 60.0)
 	tokensPerMinute = int(l.tokenLimiter.Limit() * 60.0)
-	maxConcurrentRequests = cap(l.concurrencyLimiter)
+	maxConcurrentRequests = l.concurrency.limit()
 	burstSize = l.requestLimiter.Burst()
 
 	return
+}
+
+// semaphore is a counting semaphore whose limit can change while slots are
+// held.
+type semaphore struct {
+	mu    sync.Mutex
+	inUse int
+	max   int
+	// wake is closed and replaced whenever a slot frees or the limit
+	// changes, waking every waiter to re-check.
+	wake chan struct{}
+}
+
+func newSemaphore(max int) *semaphore {
+	return &semaphore{max: max, wake: make(chan struct{})}
+}
+
+func (s *semaphore) acquire(ctx context.Context) error {
+	for {
+		s.mu.Lock()
+		if s.inUse < s.max {
+			s.inUse++
+			s.mu.Unlock()
+			return nil
+		}
+		wake := s.wake
+		s.mu.Unlock()
+
+		select {
+		case <-wake:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+func (s *semaphore) release() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.inUse > 0 {
+		s.inUse--
+		s.notifyLocked()
+	}
+}
+
+func (s *semaphore) setMax(max int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.max = max
+	s.notifyLocked()
+}
+
+func (s *semaphore) limit() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.max
+}
+
+func (s *semaphore) held() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.inUse
+}
+
+func (s *semaphore) notifyLocked() {
+	close(s.wake)
+	s.wake = make(chan struct{})
 }
 
 // RateLimiterMiddleware is middleware that applies rate limiting to a provider
@@ -207,10 +270,11 @@ func NewRateLimiterMiddleware(requestsPerMinute, tokensPerMinute, maxConcurrentR
 // Execute executes a function with rate limiting
 func (m *RateLimiterMiddleware) Execute(ctx context.Context, tokens int, fn func(ctx context.Context) error) error {
 	// Wait for rate limiting
-	if err := m.rateLimiter.Wait(ctx); err != nil {
+	release, err := m.rateLimiter.Acquire(ctx)
+	if err != nil {
 		return err
 	}
-	defer m.rateLimiter.Release()
+	defer release()
 
 	// Wait for token rate limiting
 	if tokens > 0 {

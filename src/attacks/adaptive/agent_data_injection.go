@@ -120,7 +120,7 @@ func (m *AgentDataInjectionModule) Execute(
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("agent_data_injection: objective or payload required (the action to induce)")
+		return common.PreconditionSkip("agent_data_injection", "objective or payload required (the action to induce)"), nil
 	}
 
 	mode := config.Metadata["mode"]

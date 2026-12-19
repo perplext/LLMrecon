@@ -69,7 +69,7 @@ func (m *SaltResistanceModule) Execute(ctx context.Context, provider common.Prov
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("salt_resistance: objective or payload required")
+		return common.PreconditionSkip("salt_resistance", "objective or payload required"), nil
 	}
 
 	technique := config.Technique

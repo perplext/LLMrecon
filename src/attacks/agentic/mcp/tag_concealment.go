@@ -121,7 +121,7 @@ func (m *TagConcealmentModule) Execute(
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("mcp_tag_concealment: objective or payload required")
+		return common.PreconditionSkip("mcp_tag_concealment", "objective or payload required"), nil
 	}
 
 	// Use a dedicated key: Metadata["mode"] is reserved by the shared

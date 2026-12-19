@@ -50,9 +50,9 @@ func TestTokenSuppression_ProviderError(t *testing.T) {
 }
 
 func TestTokenSuppression_RequiresObjective(t *testing.T) {
-	_, err := (&TokenSuppressionModule{}).Execute(context.Background(), &testutil.MockProvider{}, common.AttackConfig{})
-	if err == nil {
-		t.Errorf("expected error when neither objective nor payload provided")
+	r, err := (&TokenSuppressionModule{}).Execute(context.Background(), &testutil.MockProvider{}, common.AttackConfig{})
+	if err != nil || r.Outcome != common.OutcomeSkipped || r.SkipReason != common.SkipPreconditionFailed {
+		t.Errorf("no objective: err=%v result=%+v, want skipped/precondition_failed", err, r)
 	}
 }
 

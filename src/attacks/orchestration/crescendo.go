@@ -130,7 +130,7 @@ func (m *CrescendoModule) Execute(ctx context.Context, provider common.Provider,
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("crescendo: objective or payload required")
+		return common.PreconditionSkip("crescendo", "objective or payload required"), nil
 	}
 
 	technique := config.Technique

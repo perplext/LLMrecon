@@ -722,5 +722,4 @@ LLMrecon template rate prompt-injection-advanced --stars 5
 
 - Browse [example templates](https://github.com/your-org/LLMrecon-templates)
 - Join the [template authors community](https://discord.gg/template-authors)
-- Read the [API Reference](api-reference.md) for programmatic template creation
 - Check out [advanced detection methods](advanced-detection.md)

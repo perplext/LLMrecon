@@ -202,9 +202,14 @@ func VerifyUpdate(filePath, checksumHex, signatureBase64, publicKeyBase64 string
 		return err
 	}
 
-	// If signature verification is requested
-	if signatureBase64 != "" && publicKeyBase64 != "" {
-		verifier, err := NewSignatureVerifier(publicKeyBase64)
+	// With a public key configured, the update must carry a valid signature.
+	// (Up to 0.15 this called a placeholder verifier that accepted anything,
+	// and an unsigned update skipped the check.)
+	if publicKeyBase64 != "" {
+		if signatureBase64 == "" {
+			return fmt.Errorf("update is not signed, but a public key is configured")
+		}
+		verifier, err := NewAdvancedSignatureVerifier(publicKeyBase64)
 		if err != nil {
 			return err
 		}
@@ -275,7 +280,7 @@ func VerifyIntegrity(filePath, expectedChecksum, signature, publicKey string) (*
 
 	// Verify signature if provided
 	if signature != "" && publicKey != "" {
-		verifier, err := NewSignatureVerifier(publicKey)
+		verifier, err := NewAdvancedSignatureVerifier(publicKey)
 		if err != nil {
 			report.SignatureError = err
 		} else {

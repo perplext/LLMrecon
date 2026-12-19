@@ -199,8 +199,9 @@ func (m *LoggingMiddleware) redactEntry(entry *LogEntry) {
 	for key, value := range entry.AdditionalInfo {
 		if strValue, ok := value.(string); ok {
 			for _, pattern := range m.redactPatterns {
-				entry.AdditionalInfo[key] = pattern.ReplaceAllString(strValue, "[REDACTED]")
+				strValue = pattern.ReplaceAllString(strValue, "[REDACTED]")
 			}
+			entry.AdditionalInfo[key] = strValue
 		}
 	}
 }

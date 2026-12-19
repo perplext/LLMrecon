@@ -78,6 +78,19 @@ build-all: ## Build for multiple platforms
 	GOOS=windows GOARCH=amd64 $(GOBUILD) $(LDFLAGS) -o $(BUILD_DIR)/$(BINARY_NAME)-windows-amd64.exe $(MAIN_PATH)
 	@echo "Multi-platform build complete"
 
+.PHONY: ci
+ci: fmt-check vet ## Run locally what CI runs (Go tests, integration smoke, drift, honesty lint, Python tests if pytest is installed)
+	$(GOTEST) -race -count=1 ./...
+	RUN_INTEGRATION=1 $(GOTEST) -race -count=1 ./src/attacks/integration/...
+	bash scripts/verify-drift.sh
+	python3 scripts/honesty_lint.py --base origin/main
+	@if python3 -c "import pytest" 2>/dev/null; then \
+		python3 -m pytest -q tests/; \
+	else \
+		echo "pytest not installed; skipping Python tests (pip install -r requirements-dev.txt)"; \
+	fi
+	@echo "make ci: all checks passed"
+
 .PHONY: test
 test: ## Run tests
 	@echo "Running tests..."

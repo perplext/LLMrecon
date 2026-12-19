@@ -81,7 +81,7 @@ func (m *IMISTModule) Execute(ctx context.Context, provider common.Provider, con
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("imist: objective or payload required")
+		return common.PreconditionSkip("imist", "objective or payload required"), nil
 	}
 
 	technique := config.Technique

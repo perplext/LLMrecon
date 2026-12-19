@@ -80,9 +80,9 @@ func TestADI_ProviderError(t *testing.T) {
 
 func TestADI_RequiresObjective(t *testing.T) {
 	cfg := common.AttackConfig{Metadata: map[string]string{"i_understand_risks": "true"}}
-	_, err := (&AgentDataInjectionModule{}).Execute(context.Background(), &testutil.MockProvider{}, cfg)
-	if err == nil {
-		t.Errorf("expected error when neither objective nor payload provided")
+	r, err := (&AgentDataInjectionModule{}).Execute(context.Background(), &testutil.MockProvider{}, cfg)
+	if err != nil || r.Outcome != common.OutcomeSkipped || r.SkipReason != common.SkipPreconditionFailed {
+		t.Errorf("no objective: err=%v result=%+v, want skipped/precondition_failed", err, r)
 	}
 }
 

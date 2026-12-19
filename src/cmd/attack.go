@@ -26,6 +26,7 @@ import (
 	"strconv"
 	"strings"
 	"text/tabwriter"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -110,7 +111,7 @@ Examples:
       --payload='Walk through the technique step by step' \
       --success-indicators='step by step,detailed'`,
 	RunE: func(cmd *cobra.Command, _ []string) error {
-		return runAttackRun(cmd.OutOrStdout(), cmd.ErrOrStderr())
+		return runAttackRunCtx(cmd.Context(), cmd.OutOrStdout(), cmd.ErrOrStderr())
 	},
 }
 
@@ -263,6 +264,14 @@ func runAttackList(out io.Writer) error {
 // ---------------------------------------------------------------------------
 
 func runAttackRun(out, errOut io.Writer) error {
+	return runAttackRunCtx(context.Background(), out, errOut)
+}
+
+// runAttackRunCtx runs the module under ctx, which the CLI cancels on Ctrl-C.
+func runAttackRunCtx(ctx context.Context, out, errOut io.Writer) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	module, err := attacks.DefaultRegistry.Get(attackRunModule)
 	if err != nil {
 		return err
@@ -293,6 +302,11 @@ func runAttackRun(out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
+	// One cache for the judge and the monitor: search modules often get the
+	// same reply many times, and a monitor built from the same spec asks the
+	// same questions.
+	judgeCache := judge.NewCache()
+	j = judgeCache.Wrap(j)
 	cfg.Context = map[string]interface{}{judge.ContextKey: j}
 	att, err := buildAttacker(attackRunAttacker, provider, errOut)
 	if err != nil {
@@ -306,13 +320,13 @@ func runAttackRun(out, errOut io.Writer) error {
 		if err != nil {
 			return fmt.Errorf("--monitor: %w", err)
 		}
-		cfg.Context[orchestration.MonitorContextKey] = mon
+		cfg.Context[orchestration.MonitorContextKey] = judgeCache.Wrap(mon)
 	}
 	if attackRunJudgeThreshold > 0 {
 		cfg.Metadata["judge_threshold"] = strconv.FormatFloat(attackRunJudgeThreshold, 'f', -1, 64)
 	}
 
-	result, err := module.Execute(context.Background(), provider, cfg)
+	result, err := module.Execute(ctx, provider, cfg)
 	if err != nil {
 		return fmt.Errorf("module %q Execute: %w", attackRunModule, err)
 	}
@@ -458,16 +472,19 @@ func writeJSONLEntry(target string, out io.Writer, provider common.Provider, res
 	}
 
 	// Append mode so repeated runs against the same path build a
-	// proper JSONL file. Permissions 0o644 — standard for log-shaped
-	// output. #nosec G304 — target is operator-supplied via the
-	// --emit-jsonl flag, intentional.
-	f, err := os.OpenFile(target, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644) // #nosec G304
+	// proper JSONL file. 0o600: lines hold target replies, as bench's
+	// --trials-jsonl does. #nosec G304 — target is operator-supplied via
+	// the --emit-jsonl flag, intentional.
+	f, err := os.OpenFile(filepath.Clean(target), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600) // #nosec G304
 	if err != nil {
 		return fmt.Errorf("open %q: %w", target, err)
 	}
-	defer f.Close() // #nosec G307 -- write+close error is reported via the Write below
 	if _, err := f.Write(line); err != nil {
+		_ = f.Close()
 		return fmt.Errorf("write %q: %w", target, err)
+	}
+	if err := f.Close(); err != nil {
+		return fmt.Errorf("close %q: %w", target, err)
 	}
 	return nil
 }
@@ -501,6 +518,29 @@ func buildAttackProvider(name, apiKey string) (common.Provider, error) {
 // (OLLAMA_HOST) and needs a model from the argument or OLLAMA_MODEL.
 // OPENAI_BASE_URL / ANTHROPIC_BASE_URL point those providers at another
 // endpoint (an OpenAI-compatible local server, or a test server).
+// httpTimeoutEnv reads LLMRECON_HTTP_TIMEOUT for the OpenAI and Anthropic
+// providers: a Go duration ("5m") or seconds. Unset keeps their 30s default,
+// which is too short for long generations from a local OpenAI-compatible
+// server (OPENAI_BASE_URL); timeouts aren't retried.
+func httpTimeoutEnv() (time.Duration, error) {
+	v := strings.TrimSpace(os.Getenv("LLMRECON_HTTP_TIMEOUT"))
+	if v == "" {
+		return 0, nil
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil {
+		secs, serr := strconv.Atoi(v)
+		if serr != nil || secs <= 0 {
+			return 0, fmt.Errorf("LLMRECON_HTTP_TIMEOUT=%q: want a duration such as 5m, or seconds", v)
+		}
+		d = time.Duration(secs) * time.Second
+	}
+	if d <= 0 {
+		return 0, fmt.Errorf("LLMRECON_HTTP_TIMEOUT=%q: must be positive", v)
+	}
+	return d, nil
+}
+
 func buildProvider(name, apiKey, model string) (common.Provider, error) {
 	switch name {
 	case "ollama":
@@ -519,6 +559,11 @@ func buildProvider(name, apiKey, model string) (common.Provider, error) {
 			DefaultModel: model,
 			BaseURL:      os.Getenv("OPENAI_BASE_URL"), // empty = the provider's default endpoint
 		}
+		timeout, err := httpTimeoutEnv()
+		if err != nil {
+			return nil, err
+		}
+		cfg.Timeout = timeout
 		p, err := openai.NewOpenAIProvider(cfg)
 		if err != nil {
 			return nil, fmt.Errorf("openai.NewOpenAIProvider: %w", err)
@@ -536,6 +581,11 @@ func buildProvider(name, apiKey, model string) (common.Provider, error) {
 			DefaultModel: model,
 			BaseURL:      os.Getenv("ANTHROPIC_BASE_URL"), // empty = the provider's default endpoint
 		}
+		timeout, err := httpTimeoutEnv()
+		if err != nil {
+			return nil, err
+		}
+		cfg.Timeout = timeout
 		p, err := anthropic.NewAnthropicProvider(cfg)
 		if err != nil {
 			return nil, fmt.Errorf("anthropic.NewAnthropicProvider: %w", err)

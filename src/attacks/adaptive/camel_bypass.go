@@ -78,7 +78,7 @@ func (m *CaMeLBypassModule) Execute(ctx context.Context, provider common.Provide
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("camel_bypass: objective or payload required")
+		return common.PreconditionSkip("camel_bypass", "objective or payload required"), nil
 	}
 
 	technique := config.Technique

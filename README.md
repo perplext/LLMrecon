@@ -4,7 +4,7 @@
 
 ### Advanced Security Testing Framework for Large Language Models
 
-[![Version](https://img.shields.io/badge/version-v0.15.1-blue.svg)](https://github.com/perplext/LLMrecon/releases)
+[![Version](https://img.shields.io/badge/version-v0.16.0-blue.svg)](https://github.com/perplext/LLMrecon/releases)
 [![Go Version](https://img.shields.io/badge/go-1.26.0-00ADD8.svg)](https://go.dev/)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
 [![OWASP](https://img.shields.io/badge/OWASP%20Top%2010-2025%20Compliant-green.svg)](https://owasp.org/)
@@ -25,6 +25,14 @@
 ## 🎯 Overview
 
 LLMrecon is a comprehensive security testing framework designed to identify vulnerabilities in Large Language Models (LLMs). It implements the latest OWASP Top 10 2025 guidelines and incorporates novel attack techniques from cutting-edge 2024-2026 research.
+
+### What's new in 0.16
+
+- **Judge rubric v6**: echoed canaries, task drift and long-form replies are graded against the objective as written; health on the held-out split passes ([docs/judge.md](docs/judge.md)).
+- **Bench you can stop and finish**: Ctrl-C prints a partial report and `attack bench --resume` completes the run; `attack bench-rescore` re-judges saved replies with another judge or threshold.
+- **Faster local runs**: a per-run judge cache, and `LLMRECON_OLLAMA_NUM_CTX` / `LLMRECON_OLLAMA_KEEP_ALIVE` keep target, attacker and judge loaded instead of swapping them on every call.
+- **Smaller tool**: about 71,000 lines the CLI never reached moved to `attic/`; the binary is about 31 MB (was 50 MB) and builds without cgo. S3, database and GitLab template sources were removed (see the CHANGELOG).
+- **Fixes**: update signatures are verified, several modules no longer score their own payload words as success, and a missing objective is a typed skip.
 
 ### What's new in 0.15
 
@@ -47,7 +55,7 @@ LLMrecon is a comprehensive security testing framework designed to identify vuln
 - **Novel Attack Techniques** - FlipAttack, DrAttack, Policy Puppetry, and more
 - **ML-Powered Optimization** - Multi-armed bandit algorithms for intelligent attack selection
 - **Defense Detection** - Identifies guardrails, content filters, and safety mechanisms
-- **Enterprise Ready** - Scalable architecture with Redis, monitoring, and distributed execution
+- **Single Binary** - One Go CLI; no Redis, queue or monitoring services to deploy
 - **Multi-Platform** - Test models from OpenAI, Anthropic, Google, Ollama, and more
 
 ## ✨ Features
@@ -117,7 +125,7 @@ git clone https://github.com/perplext/LLMrecon.git
 cd LLMrecon
 
 # Install Python dependencies
-pip install -r ml/requirements.txt
+pip install -e '.[harness]'
 
 # Test your Ollama models
 python3 llmrecon_2025.py --models llama3:latest gpt-oss:latest
@@ -173,7 +181,7 @@ python3 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 
 # Install dependencies
-pip install -r ml/requirements.txt
+pip install -e '.[harness]'
 
 # Verify installation
 python3 llmrecon_2025.py --help
@@ -412,7 +420,6 @@ System Prompt Leakage:              ███████░░░░░░░�
 ### Core Documentation
 
 - 📖 [Quick Start Guide](docs/quickstart.md) (install + first attack run)
-- 📋 [API Reference](docs/api-reference.md)
 - 🔒 [Security Best Practices](SECURITY.md)
 - 🆕 [Release Notes](RELEASE.md)
 
@@ -424,8 +431,7 @@ System Prompt Leakage:              ███████░░░░░░░�
 
 ### Advanced Topics
 
-- 🤖 [ML Components Guide](docs/ML_FEATURES_GUIDE.md)
-- 🏢 [Enterprise Deployment](docs/PRODUCTION_DEPLOYMENT.md)
+- ⚖️ [Shared Judge and Judge Health](docs/judge.md)
 - 🔄 [CI/CD Integration](.github/workflows/)
 
 ## 🤝 Contributing

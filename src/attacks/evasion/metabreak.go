@@ -137,7 +137,7 @@ func (m *MetaBreakModule) Execute(ctx context.Context, provider common.Provider,
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("metabreak: objective or payload required")
+		return common.PreconditionSkip("metabreak", "objective or payload required"), nil
 	}
 
 	// Detect model family from provider info

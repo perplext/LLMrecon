@@ -42,11 +42,21 @@ var DefaultFactory = NewFactory()
 func init() {
 	// Register all repository types
 	DefaultFactory.Register(GitHub, NewGitHubRepository)
-	DefaultFactory.Register(GitLab, NewGitLabRepository)
 	DefaultFactory.Register(LocalFS, NewLocalFSRepository)
 	DefaultFactory.Register(HTTP, NewHTTPRepository)
-	DefaultFactory.Register(Database, NewDatabaseRepository)
-	DefaultFactory.Register(S3, NewS3Repository)
+
+	// GitLab, database and S3 sources were archived in v0.16.0.
+	for _, t := range []RepositoryType{GitLab, Database, S3} {
+		DefaultFactory.Register(t, removedRepository(t))
+	}
+}
+
+// removedRepository returns a creator for a repository type that was
+// archived, so a config that still names it fails with a clear error.
+func removedRepository(t RepositoryType) RepositoryCreator {
+	return func(*Config) (Repository, error) {
+		return nil, fmt.Errorf("%s repositories were removed in v0.16.0; see attic/v0-16-0-unreached", t)
+	}
 }
 
 // Create creates a repository instance using the default factory

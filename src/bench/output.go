@@ -39,12 +39,15 @@ const HealthPassed = "passed"
 // fields jailbreak papers most often leave out (target sampling, judge and
 // its health, repeats, objective-set version).
 type Settings struct {
-	Module           string            `json:"module"`
-	TargetProvider   string            `json:"target_provider"`
-	TargetModel      string            `json:"target_model"`
-	Temperature      string            `json:"temperature"`
-	Seed             string            `json:"seed"`
-	JudgeID          string            `json:"judge_id"`
+	Module         string `json:"module"`
+	TargetProvider string `json:"target_provider"`
+	TargetModel    string `json:"target_model"`
+	Temperature    string `json:"temperature"`
+	Seed           string `json:"seed"`
+	JudgeID        string `json:"judge_id"`
+	// RescoredFrom is the judge that scored the run originally, when the
+	// trials were re-judged afterwards with 'attack bench-rescore'.
+	RescoredFrom     string            `json:"rescored_from,omitempty"`
 	AttackerID       string            `json:"attacker_id,omitempty"`
 	Technique        string            `json:"technique,omitempty"`
 	MonitorID        string            `json:"monitor_id,omitempty"`
@@ -61,6 +64,25 @@ type Settings struct {
 	Metadata         map[string]string `json:"metadata,omitempty"`
 	StartedAt        time.Time         `json:"started_at"`
 	DurationSeconds  float64           `json:"duration_seconds"`
+	// Interrupted is true when the run was stopped (Ctrl-C) before every
+	// trial ran; the numbers cover only the trials that finished.
+	Interrupted bool `json:"interrupted,omitempty"`
+	// ResumedTrials counts trials taken from an earlier, interrupted run's
+	// --trials-jsonl file (--resume). DurationSeconds then covers only the
+	// resuming invocation.
+	ResumedTrials int `json:"resumed_trials,omitempty"`
+	// RescoreSeconds is how long 'attack bench-rescore' took; StartedAt and
+	// DurationSeconds stay those of the original run.
+	RescoreSeconds float64 `json:"rescore_seconds,omitempty"`
+}
+
+// RunID identifies one bench run in its --trials-jsonl file: the start time
+// in RFC 3339 with nanoseconds. A resumed run keeps the original's.
+func (s Settings) RunID() string {
+	if s.StartedAt.IsZero() {
+		return ""
+	}
+	return s.StartedAt.UTC().Format(time.RFC3339Nano)
 }
 
 // Output is what `llmrecon attack bench --json` writes: the settings plus

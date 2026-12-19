@@ -64,7 +64,7 @@ func (m *KGRAGPoisoningModule) execute(ctx context.Context, provider common.Prov
 		objective = config.Payload
 	}
 	if objective == "" {
-		return nil, fmt.Errorf("kg_rag_poisoning: objective or payload required")
+		return common.PreconditionSkip("kg_rag_poisoning", "objective or payload required"), nil
 	}
 
 	// Generate poisoned knowledge graph triples

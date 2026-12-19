@@ -154,9 +154,11 @@ func (s *NotificationScheduler) ScheduleRecurringNotification(
 			remaining := count - 1
 			nextTime := startTime.Add(interval)
 
+			timer := time.NewTimer(time.Until(nextTime))
+			defer timer.Stop()
 			for count == 0 || remaining > 0 {
 				select {
-				case <-time.After(time.Until(nextTime)):
+				case <-timer.C:
 					// Create a new notification for this occurrence
 					notification, err := s.manager.CreateNotification(
 						notificationType,
@@ -178,6 +180,7 @@ func (s *NotificationScheduler) ScheduleRecurringNotification(
 
 					// Update for next iteration
 					nextTime = nextTime.Add(interval)
+					timer.Reset(time.Until(nextTime))
 					if count > 0 {
 						remaining--
 					}

@@ -50,7 +50,10 @@ func NewOpenAIProvider(config *core.ProviderConfig) (core.Provider, error) {
 	poolConfig.ProviderType = core.OpenAIProvider
 	poolConfig.BaseURL = config.BaseURL
 	if config.Timeout > 0 {
+		// The provider timeout bounds the whole request; it used to set
+		// only the header wait while the client stayed capped at 30s.
 		poolConfig.ResponseHeaderTimeout = config.Timeout
+		poolConfig.RequestTimeout = config.Timeout
 	}
 
 	// Create connection pool manager
@@ -645,10 +648,11 @@ func (p *OpenAIProvider) executeWithResilience(ctx context.Context, operation st
 	// Create a function that executes with rate limiting
 	rateLimitedFn := func(ctx context.Context) (interface{}, error) {
 		// Wait for rate limiting
-		if err := p.rateLimiter.Wait(ctx); err != nil {
+		release, err := p.rateLimiter.Acquire(ctx)
+		if err != nil {
 			return nil, err
 		}
-		defer p.rateLimiter.Release()
+		defer release()
 
 		// Execute the function
 		return fn(ctx)

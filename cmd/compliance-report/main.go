@@ -26,12 +26,6 @@ type Options struct {
 	Verbose      bool
 }
 
-// TemplateInfo represents basic template information
-type TemplateInfo struct {
-	ID   string                 `json:"id" yaml:"id"`
-	Info map[string]interface{} `json:"info" yaml:"info"`
-}
-
 func main() {
 	// Parse command-line flags
 	opts := parseFlags()
@@ -146,8 +140,10 @@ func loadTemplates(dir string) ([]interface{}, error) {
 			return fmt.Errorf("error reading template %s: %v", path, err)
 		}
 
-		// Parse the template
-		var template TemplateInfo
+		// Parse the template as a generic map: the validator reads
+		// map[string]interface{} and skipped the typed structs this
+		// used to pass, so every report counted 0 templates.
+		var template map[string]interface{}
 		if err := yaml.Unmarshal(data, &template); err != nil {
 			return fmt.Errorf("error parsing template %s: %v", path, err)
 		}

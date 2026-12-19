@@ -134,12 +134,8 @@ func (l *TemplateLoader) LoadTemplates(ctx context.Context, source string, sourc
 		options := make(map[string]interface{})
 		options["repo_url"] = source
 		return l.LoadFromRepository(ctx, source, options)
-	case interfaces.GitLabSource:
-		// GitLab source not implemented yet
-		return nil, fmt.Errorf("GitLab source not implemented yet")
-	case interfaces.DatabaseSource:
-		// Database source not implemented yet
-		return nil, fmt.Errorf("database source not implemented yet")
+	case interfaces.GitLabSource, interfaces.DatabaseSource:
+		return nil, fmt.Errorf("%s template sources were removed in v0.16.0; see attic/v0-16-0-unreached", sourceType)
 	default:
 		return nil, fmt.Errorf("unsupported source type: %s", sourceType)
 	}
@@ -491,6 +487,5 @@ func (l *TemplateLoader) LoadFromBytes(data []byte) (interfaces.Template, error)
 
 // LoadFromURL loads a template from a URL (interface compatibility)
 func (l *TemplateLoader) LoadFromURL(url string) (interfaces.Template, error) {
-	// This would require HTTP client implementation
-	return nil, fmt.Errorf("LoadFromURL not implemented yet")
+	return nil, fmt.Errorf("URL template sources were removed in v0.16.0; see attic/v0-16-0-unreached")
 }

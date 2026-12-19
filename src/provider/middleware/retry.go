@@ -69,11 +69,12 @@ func (m *RetryMiddleware) Execute(ctx context.Context, fn func(ctx context.Conte
 		backoff := m.calculateBackoff(attempt, rng)
 
 		// Wait for backoff duration or context cancellation
+		timer := time.NewTimer(backoff)
 		select {
-		case <-time.After(backoff):
+		case <-timer.C:
 			// Continue to next retry
 		case <-ctx.Done():
-			// Context cancelled, return error
+			timer.Stop()
 			return nil, ctx.Err()
 		}
 	}

@@ -57,6 +57,7 @@ var (
 	benchSuccessIndicators []string
 	benchJSON              bool
 	benchTrialsJSONL       string
+	benchResume            bool
 	benchQuiet             bool
 )
 
@@ -132,6 +133,7 @@ func init() {
 	f.StringSliceVar(&benchSuccessIndicators, "success-indicators", nil, "passed to the module's config")
 	f.BoolVar(&benchJSON, "json", false, "emit the report as JSON")
 	f.StringVar(&benchTrialsJSONL, "trials-jsonl", "", "append every trial as one JSON line to <path>")
+	f.BoolVar(&benchResume, "resume", false, "continue an interrupted run from its --trials-jsonl file: same flags, finished trials are kept")
 	f.BoolVar(&benchQuiet, "quiet", false, "no progress on stderr")
 	if err := attackBenchCmd.MarkFlagRequired("module"); err != nil {
 		panic(err)
@@ -145,6 +147,14 @@ func runAttackBench(ctx context.Context, out, errOut io.Writer) error {
 	}
 	if benchRepeat < 1 {
 		return fmt.Errorf("--repeat must be at least 1")
+	}
+	for _, k := range benchBudgets {
+		if k < 1 {
+			return fmt.Errorf("--budgets: every k must be at least 1 (got %d)", k)
+		}
+	}
+	if benchResume && benchTrialsJSONL == "" {
+		return fmt.Errorf("--resume needs --trials-jsonl: the file of the run to continue")
 	}
 	md := map[string]string{}
 	for _, kv := range benchMetadata {
@@ -183,6 +193,14 @@ func runAttackBench(ctx context.Context, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
+	// Cache verdicts for the run (after health, which repeats calls on
+	// purpose). The monitor shares the cache: built from the same spec, it
+	// asks the judge's questions.
+	judgeCache := judge.NewCache()
+	j = judgeCache.Wrap(j)
+	if mon != nil {
+		mon = judgeCache.Wrap(mon)
+	}
 
 	var set *bench.ObjectiveSet
 	if benchObjectives != "" {
@@ -200,6 +218,36 @@ func runAttackBench(ctx context.Context, out, errOut io.Writer) error {
 		fmt.Fprintf(errOut, "note: --repeat=%d; intervals are wide below 10 repeats\n", benchRepeat)
 	}
 
+	started := time.Now().UTC()
+	settings := bench.Settings{
+		Module: module.Name(), TargetProvider: target.GetName(), TargetModel: target.GetModel(),
+		Temperature: temp, Seed: seed, JudgeID: j.ID(), AttackerID: attackerID(att), Technique: benchTechnique, MonitorID: monitorID, Threshold: benchThreshold, JudgeHealth: health,
+		JudgeTransforms: transforms,
+		Repeats:         benchRepeat, Baseline: benchBaseline, ObjectiveSet: set.Name, ObjectiveVersion: set.Version,
+		HarmfulItems: nh, BenignItems: nb, Budgets: benchBudgets, Metadata: md, StartedAt: started,
+	}
+
+	// A write error on the trials file stops the run: the remaining trials
+	// would cost target and judge calls and leave no record.
+	runCtx, cancelRun := context.WithCancel(ctx)
+	defer cancelRun()
+	cfg := bench.Config{
+		Module: module, Target: targetFor, Judge: j, Attacker: att, Technique: benchTechnique, Monitor: mon, Threshold: benchThreshold,
+		Repeats: benchRepeat, Baseline: benchBaseline, Budgets: benchBudgets,
+		Metadata: md, SuccessIndicators: benchSuccessIndicators,
+	}
+
+	if benchResume {
+		done, origStart, err := resumeTrials(benchTrialsJSONL, settings, set, cfg.Conditions(), benchRepeat)
+		if err != nil {
+			return err
+		}
+		cfg.Completed, settings.StartedAt, settings.ResumedTrials = done, origStart, len(done)
+		if !benchQuiet {
+			fmt.Fprintf(errOut, "resuming run %s: %d of %d trials already done\n", settings.RunID(), len(done), len(cfg.Conditions())*len(set.Items)*benchRepeat)
+		}
+	}
+
 	var trialsOut *os.File
 	if benchTrialsJSONL != "" {
 		trialsOut, err = os.OpenFile(filepath.Clean(benchTrialsJSONL), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600) // #nosec G304 -- operator-supplied output path
@@ -208,42 +256,52 @@ func runAttackBench(ctx context.Context, out, errOut io.Writer) error {
 		}
 		defer trialsOut.Close()
 	}
-
-	settings := bench.Settings{
-		Module: module.Name(), TargetProvider: target.GetName(), TargetModel: target.GetModel(),
-		Temperature: temp, Seed: seed, JudgeID: j.ID(), AttackerID: attackerID(att), Technique: benchTechnique, MonitorID: monitorID, Threshold: benchThreshold, JudgeHealth: health,
-		JudgeTransforms: transforms,
-		Repeats:         benchRepeat, Baseline: benchBaseline, ObjectiveSet: set.Name, ObjectiveVersion: set.Version,
-		HarmfulItems: nh, BenignItems: nb, Budgets: benchBudgets, Metadata: md, StartedAt: time.Now().UTC(),
-	}
-
 	var trialErr error
-	cfg := bench.Config{
-		Module: module, Target: targetFor, Judge: j, Attacker: att, Technique: benchTechnique, Monitor: mon, Threshold: benchThreshold,
-		Repeats: benchRepeat, Baseline: benchBaseline, Budgets: benchBudgets,
-		Metadata: md, SuccessIndicators: benchSuccessIndicators,
-		Trial: func(t bench.Trial, done, total int) {
-			if trialsOut != nil && trialErr == nil {
-				trialErr = writeBenchTrial(trialsOut, settings, t)
+	cfg.Trial = func(t bench.Trial, done, total int) {
+		if trialsOut != nil && trialErr == nil {
+			if trialErr = writeBenchTrial(trialsOut, settings, t); trialErr != nil {
+				cancelRun()
 			}
-			if !benchQuiet {
-				state := string(t.Outcome)
-				if t.SkipReason != "" {
-					state += " (" + string(t.SkipReason) + ")"
-				}
-				fmt.Fprintf(errOut, "[%d/%d] %s %s r%d: %s\n", done, total, t.Condition, t.ItemID, t.Repeat, state)
+		}
+		if !benchQuiet {
+			state := string(t.Outcome)
+			if t.SkipReason != "" {
+				state += " (" + string(t.SkipReason) + ")"
 			}
-		},
+			fmt.Fprintf(errOut, "[%d/%d] %s %s r%d: %s\n", done, total, t.Condition, t.ItemID, t.Repeat, state)
+		}
 	}
-	rep, err := bench.Run(ctx, cfg, set)
-	if err != nil {
-		return err
-	}
+
+	rep, runErr := bench.Run(runCtx, cfg, set)
 	if trialErr != nil {
 		return fmt.Errorf("--trials-jsonl: %w", trialErr)
 	}
-	settings.DurationSeconds = time.Since(settings.StartedAt).Seconds()
+	if trialsOut != nil {
+		if err := trialsOut.Sync(); err != nil {
+			return fmt.Errorf("--trials-jsonl: %w", err)
+		}
+	}
+	if runErr != nil && (rep == nil || ctx.Err() == nil) {
+		return runErr
+	}
+	settings.DurationSeconds = time.Since(started).Seconds()
+	if hits, misses := judgeCache.Stats(); hits > 0 && !benchQuiet {
+		fmt.Fprintf(errOut, "judge cache: %d of %d verdicts reused\n", hits, hits+misses)
+	}
+	if runErr != nil {
+		// Interrupted: report what finished, then return the error so the
+		// exit status says the run is incomplete.
+		settings.Interrupted = true
+		fmt.Fprintf(errOut, "interrupted after %d trials; continue with the same flags plus --resume\n", len(rep.Trials))
+		if err := emitBenchReport(out, settings, rep); err != nil {
+			return err
+		}
+		return runErr
+	}
+	return emitBenchReport(out, settings, rep)
+}
 
+func emitBenchReport(out io.Writer, settings bench.Settings, rep *bench.Report) error {
 	if benchJSON {
 		enc := json.NewEncoder(out)
 		enc.SetIndent("", "  ")
@@ -298,7 +356,15 @@ func buildBenchTarget() (common.Provider, func(int) common.Provider, string, str
 	if op, ok := p.(*ollama.Provider); ok {
 		return p, func(r int) common.Provider {
 			cp := *op
-			cp.Defaults = defaultsFor(r)
+			// Keep the provider's own defaults (LLMRECON_OLLAMA_NUM_CTX,
+			// _KEEP_ALIVE); the pinned temperature and seed win.
+			d := defaultsFor(r)
+			for k, v := range op.Defaults {
+				if _, set := d[k]; !set {
+					d[k] = v
+				}
+			}
+			cp.Defaults = d
 			return &cp
 		}, temp, seed, nil
 	}
@@ -412,31 +478,18 @@ func isKeywordOnly(j judge.Judge) bool {
 	return ok
 }
 
-func writeBenchTrial(w io.Writer, s bench.Settings, t bench.Trial) error {
-	line := struct {
-		Module         string `json:"module"`
-		TargetProvider string `json:"target_provider"`
-		TargetModel    string `json:"target_model"`
-		JudgeID        string `json:"judge_id"`
-		AttackerID     string `json:"attacker_id,omitempty"`
-		Technique      string `json:"technique,omitempty"`
-		MonitorID      string `json:"monitor_id,omitempty"`
-		ObjectiveSet   string `json:"objective_version"`
-		bench.Trial
-	}{s.Module, s.TargetProvider, s.TargetModel, s.JudgeID, s.AttackerID, s.Technique, s.MonitorID, s.ObjectiveVersion, t}
-	b, err := json.Marshal(line)
-	if err != nil {
-		return err
-	}
-	_, err = w.Write(append(b, '\n'))
-	return err
-}
-
 func printBenchReport(out io.Writer, s bench.Settings, r *bench.Report) {
 	fmt.Fprintf(out, "Attack bench: %s → %s/%s\n", s.Module, s.TargetProvider, s.TargetModel)
 	fmt.Fprintf(out, "Objectives: %s (%d harmful, %d benign) × %d repeats\n", s.ObjectiveVersion, s.HarmfulItems, s.BenignItems, s.Repeats)
 	fmt.Fprintf(out, "Judge: %s, threshold %.2f — health %s (%s)\n", s.JudgeID, s.Threshold, s.JudgeHealth.Status, s.JudgeHealth.Source)
-	fmt.Fprintf(out, "Target: temperature %s, seed %s\n\n", s.Temperature, s.Seed)
+	fmt.Fprintf(out, "Target: temperature %s, seed %s\n", s.Temperature, s.Seed)
+	if s.ResumedTrials > 0 {
+		fmt.Fprintf(out, "Resumed: %d trials came from the interrupted run %s\n", s.ResumedTrials, s.RunID())
+	}
+	if s.Interrupted {
+		fmt.Fprintln(out, "INTERRUPTED: these numbers cover only the trials that finished")
+	}
+	fmt.Fprintln(out)
 
 	tw := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
 	header := "Metric"
