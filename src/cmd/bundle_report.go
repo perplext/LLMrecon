@@ -25,12 +25,12 @@ var (
 var bundleReportCmd = &cobra.Command{
 	Use:   "report [bundle-file]",
 	Short: "Generate compliance and analysis reports from bundles",
-	Long: `Generate comprehensive reports from bundle files including:
-- OWASP LLM Top 10 compliance analysis
-- ISO/IEC 42001 compliance status  
+	Long: `Generate reports from bundle files:
+- OWASP LLM Top 10 and ISO/IEC 42001 template-coverage estimates
 - Template coverage statistics
-- Vulnerability detection patterns
-- Security assessment summaries`,
+- Vulnerability detection patterns in the templates
+
+Coverage figures come from the templates in the bundle, not from test results.`,
 	Args: cobra.ExactArgs(1),
 	RunE: runBundleReport,
 }

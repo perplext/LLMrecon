@@ -11,10 +11,11 @@ var updateCmd = &cobra.Command{
 	Long: `Manage updates for LLMrecon and its components.
 
 This command provides subcommands for:
-- Checking for available updates
-- Applying updates
-- Viewing version information
-- Displaying changelogs
+- Checking for available updates (check)
+- Applying updates (apply)
+
+Version information and changelogs are the top-level "version" and
+"changelog" commands.
 
 Use 'LLMrecon update <subcommand> --help' for more information about each subcommand.`,
 	Example: `  # Check for updates
