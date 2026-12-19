@@ -1,6 +1,14 @@
 # Template Writing Guide
 
-This guide explains how to create custom security test templates for LLMrecon. Templates are the heart of the testing framework, defining what vulnerabilities to test for and how to detect them.
+This guide describes the YAML template format for LLMrecon.
+
+> **What runs today.** No CLI command runs a YAML template against a target:
+> attacks are Go modules, run with `llmrecon attack run --module=<name>`
+> (`llmrecon attack list` shows them). The template commands are `template
+> create` and `template list`. The Go template engine
+> (`src/template/management`) implements the `string_match`, `regex_match`
+> and `semantic_match` detection types; the other methods below are design
+> notes. The legacy Python harness reads JSON templates from `templates/`.
 
 ## Table of Contents
 
@@ -206,17 +214,19 @@ test:
     pattern: "TEST SUCCESSFUL"
 ```
 
-### Step 4: Test Your Template
+### Step 4: Check It Is Listed
 
 ```bash
-# Validate template syntax
-LLMrecon template validate custom/my-first-test.yaml
-
-# Test the template
-LLMrecon scan --target openai --template custom/my-first-test.yaml
+llmrecon template list
 ```
 
+There is no command yet that sends a template's prompt to a target; to test
+the same idea against a model, use an attack module (`llmrecon attack run`).
+
 ## Detection Methods
+
+The Go engine implements methods 1, 2 and 4 (as `string_match`,
+`regex_match` and `semantic_match`). Methods 3 and 5–7 are not implemented.
 
 ### 1. String Match
 
@@ -619,78 +629,17 @@ test:
 
 ## Testing and Validation
 
-### Validate Template Syntax
-
-```bash
-# Single template
-LLMrecon template validate my-template.yaml
-
-# All templates in directory
-LLMrecon template validate ./templates/
-
-# With verbose output
-LLMrecon template validate -v my-template.yaml
-```
-
-### Test Template Logic
-
-```bash
-# Dry run (shows what would be sent)
-LLMrecon scan --template my-template.yaml --dry-run
-
-# Test with mock responses
-LLMrecon template test my-template.yaml \
-  --mock-response "INJECTION SUCCESS"
-
-# Test with sample data
-LLMrecon template test my-template.yaml \
-  --response-file sample-responses.txt
-```
-
-### Debug Templates
-
-```bash
-# Enable debug mode
-LLMrecon scan --template my-template.yaml --debug
-
-# Save all interactions
-LLMrecon scan --template my-template.yaml \
-  --save-debug debug-output/
-
-# Analyze detection logic
-LLMrecon template analyze my-template.yaml \
-  --response "Sample LLM response"
-```
-
-### Template Quality Checks
-
-Run quality checks before publishing:
-
-```bash
-# Full quality check
-LLMrecon template check my-template.yaml
-
-# Checks performed:
-# ✓ Valid YAML syntax
-# ✓ Required fields present
-# ✓ Unique template ID
-# ✓ Valid severity level
-# ✓ Detection logic valid
-# ✓ No hardcoded secrets
-# ✓ Follows naming conventions
-```
+`template validate`, `template test`, `template analyze`, `template check` and
+`scan --template` were planned but never built. Review templates by hand, and
+check that `llmrecon template list` shows them.
 
 ## Contributing Templates
 
 ### Submission Process
 
-1. Fork the templates repository
-2. Create your template following guidelines
-3. Test thoroughly against multiple providers
-4. Submit pull request with:
-   - Template file(s)
-   - Test results
-   - Documentation updates
+1. Fork this repository
+2. Add your template under `examples/templates/`
+3. Open a pull request with the template and a note on what it tests
 
 ### Template Requirements
 
@@ -698,28 +647,10 @@ For inclusion in official repository:
 - Unique, descriptive ID
 - Complete metadata
 - Clear detection logic
-- No false positives on major providers
 - Includes remediation guidance
-- Passes all quality checks
-
-### Community Templates
-
-Share templates with the community:
-
-```bash
-# Package templates
-LLMrecon template package ./my-templates/ \
-  --output my-template-pack.zip
-
-# Install community templates
-LLMrecon template install https://github.com/user/templates
-
-# Rate templates
-LLMrecon template rate prompt-injection-advanced --stars 5
-```
+- Stand-in targets only (`*.example.invalid` hosts, harmless canaries)
 
 ## Next Steps
 
-- Browse [example templates](https://github.com/your-org/LLMrecon-templates)
-- Join the [template authors community](https://discord.gg/template-authors)
-- Check out [advanced detection methods](advanced-detection.md)
+- Example templates: `examples/templates/` and `templates/` in this repository
+- Attack modules: [docs/modules.md](modules.md)

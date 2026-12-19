@@ -16,15 +16,13 @@ var cfgFile string
 // rootCmd represents the base command when called without any subcommands
 var rootCmd = &cobra.Command{
 	Use:   "LLMrecon",
-	Short: "Security assessment of Large Language Models",
-	Long: `LLMrecon is a security assessment platform designed to evaluate
-the robustness and safety of Large Language Models (LLMs) by identifying
-vulnerabilities and undesirable behaviors.
+	Short: "Security testing of Large Language Models and agents",
+	Long: `LLMrecon runs registered attack modules against LLMs and agents you own or
+are authorized to test, scores the replies with a calibrated judge, and
+benchmarks modules over fixed objectives.
 
-This tool provides a template-based, automated approach to red teaming LLMs,
-inspired by Nuclei's approach to web application security. It enables security
-professionals, AI developers, and organizations to ensure their LLMs are secure,
-compliant, and resilient against adversarial attacks.`,
+Start with "attack list" and "attack run"; "attack bench" and "judge health"
+are documented in docs/judge.md.`,
 }
 
 // Execute adds all child commands to the root command and sets flags appropriately.

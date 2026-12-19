@@ -9,7 +9,7 @@ it consolidates what used to be spread across several overlapping guides.
 
 ## 1. Build
 
-LLMrecon is built from source with Go (1.21+).
+LLMrecon is built from source with Go (1.26+), or downloaded as a release binary.
 
 ```bash
 # Clone, then build the CLI

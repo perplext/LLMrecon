@@ -123,20 +123,23 @@ The credential manager can install git hooks to prevent committing sensitive fil
 The credential management system includes a CLI tool for managing credentials:
 
 ```
-# List all credentials
-LLMrecon credentials list
+# List all credentials (filter with --service, --type or --tags)
+llmrecon credential list
 
 # Add a credential
-LLMrecon credentials add --service openai --value your-api-key --description "OpenAI API Key"
+llmrecon credential add --service openai --type api_key --value your-api-key --description "OpenAI API Key"
 
-# Get a credential
-LLMrecon credentials get --service openai
+# Show a credential (add --show-value to print the secret)
+llmrecon credential show <id>
 
 # Delete a credential
-LLMrecon credentials delete --id credential-id
+llmrecon credential delete <id>
 
 # Rotate a credential
-LLMrecon credentials rotate --id credential-id --value new-api-key
+llmrecon credential rotate <id> --value new-api-key
+
+# List credentials due for rotation
+llmrecon credential check-rotation
 ```
 
 ## Best Practices

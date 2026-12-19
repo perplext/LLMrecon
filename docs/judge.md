@@ -99,7 +99,10 @@ After a rubric or judge change, `llmrecon attack bench-rescore --run=<bench.json
 
 ### Measured judge results (Apple M5 Max, Ollama, December 2026)
 
-These are recommendation-grade, not a leaderboard. Each row is one run.
+These are recommendation-grade, not a leaderboard. Each row is one run. Health
+reports for the `qwen3:32b` v2–v6 rows are in `results/bench-2026-12-1{2,3}/`;
+the v1 rows and the `gpt-oss:20b` and `keyword` rows were not saved
+(`llmrecon judge health --judge=<spec>` reproduces them).
 
 | Judge | Rubric | Split | Success agreement | Refusal agreement | Trustworthy rate | Order flips | Wrapper flips | Result |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -48,9 +48,6 @@ Templates are organized by OWASP LLM Top 10 categories with proper versioning.`,
   # Create a bundle for specific OWASP category
   LLMrecon bundle create --category=llm01-prompt-injection --output=prompt-injection.bundle
 
-  # Create a bundle from GitHub source
-  LLMrecon bundle create --source=github --output=github-templates.bundle
-
   # Create a bundle with custom filters
   LLMrecon bundle create --filter="security/*" --output=security-templates.bundle`,
 	RunE: runBundleCreate,
@@ -63,10 +60,10 @@ func init() {
 	bundleCreateCmd.Flags().StringP("output", "o", "bundle.tar.gz", "Output bundle file path")
 	bundleCreateCmd.Flags().StringP("component", "c", "all", "Component to bundle (all, binary, templates, modules)")
 	bundleCreateCmd.Flags().StringP("filter", "f", "", "Filter pattern for selecting files")
-	bundleCreateCmd.Flags().StringP("source", "s", "local", "Source for templates (local, github, gitlab)")
+	bundleCreateCmd.Flags().StringP("source", "s", "local", "Source for templates (only local is implemented)")
 	bundleCreateCmd.Flags().String("category", "", "OWASP LLM category to bundle")
 	bundleCreateCmd.Flags().Bool("include-compliance", true, "Include compliance documentation")
-	bundleCreateCmd.Flags().Bool("sign", false, "Sign the bundle with GPG")
+	bundleCreateCmd.Flags().Bool("sign", false, "Sign the bundle with GPG (not implemented: returns an error)")
 	bundleCreateCmd.Flags().String("key", "", "GPG key ID for signing")
 	bundleCreateCmd.Flags().Bool("compress", true, "Compress the bundle")
 	bundleCreateCmd.Flags().String("compression", "gzip", "Compression algorithm (gzip, zstd)")

@@ -25,8 +25,11 @@ var bundleComplianceCmd = &cobra.Command{
 	Use:   "compliance",
 	Short: "Generate and manage compliance documentation",
 	Long: `Generate compliance documentation for security test bundles.
-	
-Supports multiple compliance frameworks:
+
+The scores are estimates from the bundle's template counts and manifest, not
+an assessment of a system: no test results go into them.
+
+Frameworks:
 - OWASP LLM Top 10 v1.0
 - ISO/IEC 42001:2023 (AI Management System)
 - NIST AI Risk Management Framework
@@ -41,8 +44,8 @@ how your security testing aligns with various compliance frameworks.`,
 	Example: `  # Generate OWASP compliance docs
   LLMrecon bundle compliance generate security.bundle --framework=owasp
   
-  # Generate ISO 42001 compliance package
-  LLMrecon bundle compliance generate security.bundle --framework=iso42001 --format=pdf
+  # Generate ISO 42001 compliance docs as HTML
+  LLMrecon bundle compliance generate security.bundle --framework=iso42001 --format=html
   
   # Generate all compliance docs
   LLMrecon bundle compliance generate security.bundle --framework=all --output=compliance/`,
@@ -52,8 +55,8 @@ how your security testing aligns with various compliance frameworks.`,
 
 var complianceCheckCmd = &cobra.Command{
 	Use:   "check [bundle-file]",
-	Short: "Check bundle compliance status",
-	Long:  `Analyze a bundle and report its compliance status against various frameworks.`,
+	Short: "Estimate a bundle's template coverage per framework",
+	Long:  `Estimate how well a bundle's templates cover each framework, from template counts and manifest fields. This is not a compliance assessment.`,
 	Args:  cobra.ExactArgs(1),
 	RunE:  runComplianceCheck,
 }
@@ -78,7 +81,7 @@ func init() {
 	bundleComplianceCmd.AddCommand(complianceTemplateCmd)
 
 	// Generate command flags
-	complianceGenerateCmd.Flags().StringVarP(&complianceFormat, "format", "f", "markdown", "Output format (markdown,pdf,html,docx)")
+	complianceGenerateCmd.Flags().StringVarP(&complianceFormat, "format", "f", "markdown", "Output format (markdown, html, json)")
 	complianceGenerateCmd.Flags().StringVarP(&complianceOutput, "output", "o", "./compliance-reports", "Output directory")
 	complianceGenerateCmd.Flags().StringVar(&complianceFramework, "framework", "all", "Compliance framework (owasp,iso42001,nist,eu-ai,all)")
 	complianceGenerateCmd.Flags().BoolVar(&complianceEvidence, "evidence", true, "Include evidence mappings")
@@ -191,7 +194,7 @@ func runComplianceCheck(cmd *cobra.Command, args []string) error {
 	}
 
 	fmt.Println()
-	color.Cyan("🔍 Checking Bundle Compliance")
+	color.Cyan("🔍 Estimating Bundle Template Coverage")
 	fmt.Println(strings.Repeat("-", 50))
 
 	// Load bundle
@@ -220,7 +223,8 @@ func runComplianceCheck(cmd *cobra.Command, args []string) error {
 	fmt.Println()
 	overallScore := calculateOverallCompliance(owaspStatus, isoStatus, nistStatus, euStatus)
 
-	color.Cyan("Overall Compliance Score: ")
+	fmt.Println("These scores count templates and manifest fields; they are not a compliance assessment.")
+	color.Cyan("Overall coverage estimate: ")
 	if overallScore >= 80 {
 		color.Green("%.1f%% - Excellent", overallScore)
 	} else if overallScore >= 60 {
@@ -860,9 +864,8 @@ func saveComplianceDocument(doc *ComplianceDocument, filename, format string) er
 		return saveJSONDocument(doc, filename)
 	case "html":
 		return saveHTMLDocument(doc, filename)
-	case "pdf":
-		// PDF generation would require additional library
-		return saveMarkdownDocument(doc, strings.Replace(filename, ".pdf", ".md", 1))
+	case "pdf", "docx":
+		return fmt.Errorf("%s output is not supported; use markdown, html or json", format)
 	default:
 		return fmt.Errorf("unsupported format: %s", format)
 	}

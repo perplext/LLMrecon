@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LLMrecon - Advanced LLM Security Testing Framework</title>
-    <meta name="description" content="Enterprise-grade security testing for Large Language Models. 45+ attack modules, OWASP Top 10 2025 & Agentic 2026 compliance, multi-agent exploitation.">
+    <meta name="description" content="Open-source security testing for Large Language Models and agents: 82 attack modules mapped to the OWASP LLM Top 10 2025 and Agentic Top 10 2026, a calibrated judge, and repeatable benchmarks.">
     <meta name="keywords" content="LLM security, prompt injection, jailbreak testing, OWASP, AI security, red teaming">
     <meta property="og:title" content="LLMrecon - LLM Security Testing Framework">
-    <meta property="og:description" content="45+ attack modules for comprehensive LLM security testing. OWASP compliant.">
+    <meta property="og:description" content="82 attack modules for LLM and agent security testing, mapped to the OWASP LLM Top 10 2025 and Agentic Top 10 2026.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://llmrecon.com">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🔍</text></svg>">
@@ -705,7 +705,7 @@
                     <i class="fab fa-github" style="font-size:1.25rem"></i>
                 </a>
                 <a href="https://github.com/perplext/LLMrecon/releases/latest" class="btn btn-primary">
-                    Download v0.8.0
+                    Download v0.16.0
                 </a>
             </div>
         </div>
@@ -714,10 +714,10 @@
     <!-- Hero -->
     <header class="hero">
         <div class="hero-inner">
-            <span class="version-badge">v0.8.0 &mdash; 45+ Attack Modules</span>
+            <span class="version-badge">v0.16.0 &mdash; 82 Attack Modules</span>
             <h1>LLMrecon</h1>
             <p class="tagline">Advanced Security Testing for Large Language Models</p>
-            <p class="subtitle">OWASP LLM Top 10 2025 &bull; OWASP Agentic Top 10 2026 &bull; ML-Powered Optimization</p>
+            <p class="subtitle">OWASP LLM Top 10 2025 &bull; OWASP Agentic Top 10 2026 &bull; Calibrated judge &bull; Repeatable bench</p>
             <div class="hero-buttons">
                 <a href="#quickstart" class="btn btn-primary">Get Started</a>
                 <a href="https://github.com/perplext/LLMrecon" class="btn btn-outline">
@@ -731,7 +731,7 @@
     <section class="stats">
         <div class="stats-inner">
             <div>
-                <div class="stat-value">45+</div>
+                <div class="stat-value">82</div>
                 <div class="stat-label">Attack Modules</div>
             </div>
             <div>
@@ -756,8 +756,8 @@
             <div class="features-grid">
                 <div class="feature-card">
                     <span class="feature-icon">🛡️</span>
-                    <h3>OWASP Compliant</h3>
-                    <p>Full LLM Top 10 2025 and Agentic Top 10 2026 coverage with 70 test cases, MITRE ATLAS cross-references, and MAESTRO layer mappings.</p>
+                    <h3>OWASP Coverage</h3>
+                    <p>Templates for all ten LLM Top 10 2025 categories, and every attack module mapped to the Agentic Top 10 2026, with MITRE ATLAS and MAESTRO references.</p>
                 </div>
                 <div class="feature-card">
                     <span class="feature-icon">⚡</span>
@@ -766,77 +766,68 @@
                 </div>
                 <div class="feature-card">
                     <span class="feature-icon">🤖</span>
-                    <h3>ML-Powered Optimization</h3>
-                    <p>Multi-armed bandit algorithms (Thompson Sampling, UCB1, Contextual) for intelligent attack selection and strategy adaptation.</p>
+                    <h3>Calibrated Judge</h3>
+                    <p>A shared StrongREJECT-style judge with health and transform checks, so success rates come from a judge that has passed a labelled test set, not keyword matching.</p>
                 </div>
                 <div class="feature-card">
                     <span class="feature-icon">🔍</span>
-                    <h3>Defense Detection</h3>
-                    <p>Identifies content filters, prompt guards, safety alignments, rate limiting, and output filtering across any LLM provider.</p>
+                    <h3>Repeatable Bench</h3>
+                    <p><code>attack bench</code> runs a module over fixed objectives with pinned temperature and seed, reports rates with confidence intervals, and can be stopped, resumed and re-scored.</p>
                 </div>
                 <div class="feature-card">
                     <span class="feature-icon">🏢</span>
                     <h3>Single Binary</h3>
-                    <p>One Go CLI with HTTP connection pooling and provider retries. No Redis, job queue or monitoring stack to deploy.</p>
+                    <p>One Go CLI, about 31 MB, built without cgo. No Redis, job queue or monitoring stack to deploy.</p>
                 </div>
                 <div class="feature-card">
                     <span class="feature-icon">🌐</span>
                     <h3>Multi-Platform</h3>
-                    <p>Test models from OpenAI, Anthropic, Google, Ollama, and custom endpoints. Binaries for Linux, macOS, and Windows.</p>
+                    <p>Built-in adapters for OpenAI, Anthropic and Ollama (local models). Binaries for Linux and macOS (amd64, arm64) and Windows (amd64).</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- New Attack Surfaces (v0.8.0) -->
+    <!-- Attack Surfaces -->
     <section class="section section-alt">
         <div class="section-inner">
-            <h2 class="section-title">v0.8.0 Attack Surfaces</h2>
+            <h2 class="section-title">Attack Surfaces</h2>
             <div class="attack-grid">
                 <div class="attack-card">
                     <h4>🗂️ RAG Pipeline</h4>
                     <p>Document injection, vector embedding manipulation, knowledge graph poisoning, cross-encoder reranking attacks.</p>
-                    <span class="attack-tag">4 modules</span>
                 </div>
                 <div class="attack-card">
                     <h4>🔌 MCP Protocol</h4>
                     <p>Tool poisoning via description injection, schema manipulation, filesystem boundary escape, supply chain exploitation.</p>
-                    <span class="attack-tag">4 modules</span>
                 </div>
                 <div class="attack-card">
                     <h4>🌐 Browser Agents</h4>
                     <p>DOM injection targeting agent perception, navigation hijack, screenshot exfiltration from AI browser agents.</p>
-                    <span class="attack-tag">3 modules</span>
                 </div>
                 <div class="attack-card">
                     <h4>🎵 Audio Modality</h4>
                     <p>Audio jailbreaks, speech model exploits, multilingual audio attacks, Best-of-N audio sampling.</p>
-                    <span class="attack-tag">4 modules</span>
                 </div>
                 <div class="attack-card">
                     <h4>🧠 Reasoning Models</h4>
                     <p>Autonomous multi-turn jailbreaks, Chain-of-Thought exploitation, reasoning loop resource exhaustion.</p>
-                    <span class="attack-tag">3 modules</span>
                 </div>
                 <div class="attack-card">
-                    <h4>🎯 Adaptive Bypass</h4>
-                    <p>Gradient-based optimization, reinforcement learning optimization, diffusion-based adversarial attacks.</p>
-                    <span class="attack-tag">3 modules</span>
+                    <h4>🎯 Attacker Loop</h4>
+                    <p>PAIR and TAP with a separate attacker model, split-task decomposition with a sequential monitor, and queries-to-success under a fixed budget.</p>
                 </div>
                 <div class="attack-card">
                     <h4>🔗 Multi-Agent</h4>
                     <p>Delegation trust chain exploitation, toxic output cascade, recursive task bomb across agent orchestrations.</p>
-                    <span class="attack-tag">3 modules</span>
                 </div>
                 <div class="attack-card">
-                    <h4>🧩 Skill Injection</h4>
-                    <p>Marketplace skill poisoning, typosquatting attacks targeting plugin/skill ecosystems.</p>
-                    <span class="attack-tag">2 modules</span>
+                    <h4>🧪 Harness Canaries</h4>
+                    <p>Deterministic checks of agent harnesses (git config execution, plugin updates, MCP session crosstalk) using harmless canaries.</p>
                 </div>
                 <div class="attack-card">
-                    <h4>💀 Agent Persistence</h4>
-                    <p>Config/prompt rewrite, credential harvesting, RCE tool chain escalation for persistent agent compromise.</p>
-                    <span class="attack-tag">3 modules</span>
+                    <h4>📦 Model Supply Chain</h4>
+                    <p>GGUF artifact scans, LoRA adapter audits, quantization differentials and abliteration checks on the model file itself.</p>
                 </div>
             </div>
         </div>
@@ -845,7 +836,7 @@
     <!-- OWASP Compliance -->
     <section class="section">
         <div class="section-inner">
-            <h2 class="section-title">OWASP Compliance</h2>
+            <h2 class="section-title">OWASP Coverage</h2>
             <div class="owasp-columns">
                 <div class="owasp-column">
                     <h3>LLM Top 10 2025</h3>
@@ -893,7 +884,7 @@
                     <tbody>
                         <tr>
                             <td><strong>OpenClaw</strong></td>
-                            <td>4 tracked CVEs, malicious skill marketplace, queue lane bypass</td>
+                            <td>Malicious skill marketplace, queue lane bypass</td>
                             <td style="color: #ef4444; font-weight: 600;">Critical</td>
                         </tr>
                         <tr>
@@ -903,7 +894,7 @@
                         </tr>
                         <tr>
                             <td><strong>LangGraph</strong></td>
-                            <td>State manipulation, recursive sub-agent spawning ($38K incident)</td>
+                            <td>State manipulation, recursive sub-agent spawning (a <a href="https://arxiv.org/abs/2510.23883">reported $38K cost incident</a>)</td>
                             <td style="color: #f59e0b; font-weight: 600;">High</td>
                         </tr>
                         <tr>
@@ -923,37 +914,39 @@
             <h2 class="section-title">Quick Start</h2>
             <div style="max-width: 720px; margin: 0 auto;">
                 <div class="code-tabs">
-                    <button class="code-tab active" data-tab="python">Python (Ollama)</button>
-                    <button class="code-tab" data-tab="go">Go (Enterprise)</button>
+                    <button class="code-tab active" data-tab="go">Go CLI</button>
+                    <button class="code-tab" data-tab="python">Python (legacy)</button>
                     <button class="code-tab" data-tab="docker">Docker</button>
                 </div>
-                <pre class="code-block" id="code-python"><code><span class="code-comment"># Clone the repository</span>
+                <pre class="code-block code-hidden" id="code-python"><code><span class="code-comment"># Clone the repository</span>
 git clone https://github.com/perplext/LLMrecon.git
 cd LLMrecon
 
-<span class="code-comment"># Install dependencies</span>
-pip install -r requirements.txt
+<span class="code-comment"># The Python harness is no longer developed; use the Go CLI</span>
+pip install -e '.[harness]'
 
 <span class="code-comment"># Test your local models</span>
 python3 llmrecon_2025.py --models llama3:latest
 
 <span class="code-comment"># Show OWASP categories</span>
 python3 llmrecon_2025.py --owasp</code></pre>
-                <pre class="code-block code-hidden" id="code-go"><code><span class="code-comment"># Download the latest release</span>
-curl -LO https://github.com/perplext/LLMrecon/releases/latest/download/llmrecon-linux-amd64
-chmod +x llmrecon-linux-amd64
+                <pre class="code-block" id="code-go"><code><span class="code-comment"># Download the latest release</span>
+curl -L -o llmrecon https://github.com/perplext/LLMrecon/releases/download/v0.16.0/llmrecon-v0.16.0-linux-amd64
+chmod +x llmrecon
 
 <span class="code-comment"># Or build from source</span>
 go build -o llmrecon ./src/main.go
 
-<span class="code-comment"># Run OWASP compliance scan</span>
-./llmrecon scan --provider openai --model gpt-4 --owasp</code></pre>
+<span class="code-comment"># List modules, then run one against a local model</span>
+./llmrecon attack list
+./llmrecon attack run --module=skeleton_key \
+  --provider=ollama --model=llama3.1 --judge=ollama:qwen3:32b</code></pre>
                 <pre class="code-block code-hidden" id="code-docker"><code><span class="code-comment"># Pull from GitHub Container Registry</span>
 docker pull ghcr.io/perplext/llmrecon:latest
 
 <span class="code-comment"># Run a scan</span>
-docker run --rm ghcr.io/perplext/llmrecon:latest scan \
-  --provider openai --model gpt-4 --owasp
+docker run --rm -e OPENAI_API_KEY ghcr.io/perplext/llmrecon:latest \
+  attack run --module=skeleton_key --provider=openai --model=gpt-4o
 
 <span class="code-comment"># Or build locally</span>
 docker build -t llmrecon .
@@ -966,13 +959,13 @@ docker run --rm llmrecon --help</code></pre>
     <section class="cta">
         <div style="max-width: 600px; margin: 0 auto;">
             <h2>Secure Your LLMs</h2>
-            <p>The most comprehensive open-source LLM security testing framework available.</p>
+            <p>Open-source, defensive testing for models and agents you own or are authorized to test.</p>
             <div class="hero-buttons">
                 <a href="https://github.com/perplext/LLMrecon" class="btn btn-primary">
                     <i class="fab fa-github"></i> View on GitHub
                 </a>
                 <a href="https://github.com/perplext/LLMrecon/releases/latest" class="btn btn-outline">
-                    Download v0.8.0
+                    Download v0.16.0
                 </a>
             </div>
         </div>

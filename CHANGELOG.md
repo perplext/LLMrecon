@@ -10,6 +10,37 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Fixed
 
+- **README and llmrecon.com make only claims the code backs.**
+  - The site still described v0.8.0 (45+ modules, a `scan --owasp` command
+    that doesn't exist, Google as a built-in provider).
+  - The README's "Recent Test Results" table, technique-effectiveness chart
+    and defense percentages had no data behind them; it now points to
+    `docs/results.md`. FlipAttack and PAP figures cite their papers.
+  - OWASP "2025 Compliant" is now coverage, with a table showing that the
+    `owasp-llm` templates use the 2023 numbering and where each 2025 category
+    is tested.
+  - Python is 3.11+, not 3.8+; `--enable-ml`, `--custom-template` and
+    `verify_2025_features.py` don't exist and are gone from the examples.
+- **CLI help says what the commands do.** `bundle compliance` and `bundle
+  report` call their scores template-coverage estimates (they come from
+  template counts, not test results); `--format=pdf` and `docx` now error
+  instead of writing markdown; `bundle create` marks `--source=github|gitlab`
+  and `--sign` as unimplemented; root, `bundle` and `update` help fixed.
+- **Docs that described removed or never-built features moved to `attic/`**:
+  the feature comparison, production-readiness and example-output docs, the
+  update/version design docs, the ISO 42001 and governance-platform guides
+  and invented compliance case studies, and the pre-v0.8.0 `RELEASE.md`
+  (now a pointer to this file). `attic/v0-16-0-unreached/README.md` lists them.
+- **Remaining docs corrected**: SECURITY.md (supported version 0.16.x, no RBAC,
+  what is actually encrypted and logged), CONTRIBUTING.md (real required
+  checks, no required review), the credential and template guides (real
+  commands; templates aren't executed by any command), ATTACK_TECHNIQUES.md
+  (real modules instead of 86 invented technique IDs, real `attack run`
+  examples, judge-based scoring), unmeasured accuracy and overhead figures
+  removed, and `docs/results.md`/`docs/judge.md` say which runs have saved data.
+
+### Fixed
+
 - **Docs no longer describe removed infrastructure.** The README performance
   section described a Redis job queue and WebSocket dashboard; the feature
   comparison listed a Redis cache and distributed throughput; the bundle

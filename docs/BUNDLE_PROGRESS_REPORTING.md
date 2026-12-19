@@ -200,7 +200,7 @@ The JSON progress handler outputs events in a structured format:
 
 ## Performance Considerations
 
-- Progress tracking adds minimal overhead (~1-2% in benchmarks)
+- Progress tracking adds little overhead (not benchmarked)
 - Background updater runs at configurable intervals (default: 100ms)
 - Events are delivered asynchronously to avoid blocking operations
 - Memory usage is constant regardless of operation size

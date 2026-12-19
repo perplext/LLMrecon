@@ -168,20 +168,16 @@ This document captures institutional knowledge from the LLMrecon project—patte
 
 ### Major Learnings
 
-#### 1. **Static File Handler Optimization** (40% memory reduction)
-- **Implemented in**: `src/utils/static/file_handler.go`
+#### 1. **Static File Handler Optimization** (archived in v0.16.0)
+- **Was in**: `src/utils/static/file_handler.go`, now `attic/v0-16-0-unreached/`; the CLI never served files
 - **Key Features**:
   - LRU cache with configurable max size (default 100MB)
   - Automatic gzip compression (60-80% size reduction for text)
   - ETag/Last-Modified header support for client-side validation
   - Memory monitoring with alerts
-- **Performance Gains**:
-  - 40% less memory vs. standard file serving
-  - 3x faster response times for cached files
-  - Supports 2-3x more concurrent users with same footprint
 - **Lesson**: HTTP responses are major memory sinks. Implement caching + compression as standard practice
 
-#### 2. **Memory Optimization Configuration** (`docs/memory_optimization.md`)
+#### 2. **Memory Optimization Configuration** (archived in v0.16.0; `attic/v0-16-0-unreached/docs/memory_optimization.md`)
 - **Tuning Parameters**:
   - `RootDir`: Directory for static files
   - `MaxCacheSize`: Cap at environment requirements (dev: 50MB, prod: 200MB)
@@ -267,8 +263,8 @@ Repository Pattern (Storage Abstraction)
 - **Safety Gates**: Dangerous templates require explicit flags (e.g., `allow_experimental=true`)
 - **Lesson**: Templates are a security surface; validate early, cache aggressively
 
-#### 4. **RBAC with MFA Support**
-- **Files**: `src/security/access/auth.go`, `auth_manager.go`
+#### 4. **RBAC with MFA Support** (removed in v0.10.0, #180)
+- **Was in**: `src/security/access/auth.go`, `auth_manager.go`; every constructor returned "not implemented"
 - **Pattern**: Session-based with MFA opt-in
 - **Audit**: All access logged via `src/security/access/audit/audit_logger.go`
 - **Lesson**: Security access patterns are complex; centralize in auth module, test thoroughly
@@ -371,13 +367,11 @@ Repository Pattern (Storage Abstraction)
 
 #### 1. **Troubleshooting Guide** (`docs/troubleshooting.md`)
 - **Structure**: Problem → Solutions (ranked by likelihood) → Diagnostic info
-- **Sections**: Installation, Config, API, Scans, Templates, Performance, Reports, Updates
-- **Debug Mode**: Comprehensive with `LLM_RED_TEAM_DEBUG=*` environment variable
+- **Sections**: building, configuration, provider errors, skipped runs, judge warnings, benchmarks, updates, removed features
 - **Lesson**: Invest in troubleshooting docs early; they compound in value
 
 #### 2. **Architecture Documentation**
-- **Design Docs**: `docs/design/` folder contains detailed reasoning
-- **Examples**: Reference implementations in `examples/memory_optimization/`
+- **Design Docs**: the version-management designs are in `attic/v0-16-0-unreached/docs/design/` (proposals, mostly not implemented)
 - **Consistency**: CLAUDE.md documents conventions and gotchas
 - **Lesson**: Future contributors need architectural context; doc it explicitly
 
@@ -411,15 +405,9 @@ Repository Pattern (Storage Abstraction)
 
 ### Security & Code Quality
 - `src/bundle/compression.go` — Decompression bomb prevention
-- `src/security/access/auth.go` — RBAC implementation
 - `src/provider/core/connection_pool.go` — TLS configuration reference
 
-### Performance & Memory
-- `src/utils/static/file_handler.go` — Static file handler with caching
-- `src/template/management/optimization/memory_optimizer.go` — Memory optimization
-
 ### Version Management
-- `docs/design/version_management_system_design.md` — Architecture
 - `src/version/` — Version management implementation
 
 ### Testing & CI/CD
@@ -445,11 +433,10 @@ Repository Pattern (Storage Abstraction)
 
 ## Related Documentation
 
-- **Project Overview**: `/Users/nconsolo/claude-code/llmrecon/CLAUDE.md`
-- **Troubleshooting**: `/Users/nconsolo/claude-code/llmrecon/docs/troubleshooting.md`
-- **Memory Optimization**: `/Users/nconsolo/claude-code/llmrecon/docs/memory_optimization.md`
-- **OWASP Compliance**: `/Users/nconsolo/claude-code/llmrecon/README-owasp-compliance.md`
-- **Release Notes**: `/Users/nconsolo/claude-code/llmrecon/RELEASE.md`
+- **Project Overview**: `CLAUDE.md`
+- **Troubleshooting**: `docs/troubleshooting.md`
+- **Release Notes**: `CHANGELOG.md`
+- **Archived code and docs**: `attic/*/README.md`
 
 ---
 

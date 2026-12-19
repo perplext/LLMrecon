@@ -6,8 +6,8 @@ The following versions of the LLMrecon tool are currently being supported with s
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.8.x   | :white_check_mark: |
-| < 0.8   | :x:                |
+| 0.16.x  | :white_check_mark: |
+| < 0.16  | :x:                |
 
 ## Reporting a Vulnerability
 
@@ -65,11 +65,13 @@ Given the nature of this tool, which is designed to test LLM security, please be
 
 The LLMrecon tool includes several security features:
 
-1. **Input Validation**: All user inputs are validated and sanitized
-2. **Secure Communication**: TLS encryption for all external communications
-3. **Access Control**: Role-based access control for multi-user environments
-4. **Audit Logging**: Comprehensive logging of all security-relevant events
-5. **Credential Encryption**: All stored credentials are encrypted at rest
+1. **Credential encryption**: credentials stored with `llmrecon credential` are encrypted at rest (AES-GCM, `src/security/vault`).
+2. **HTTPS to hosted providers**: the OpenAI and Anthropic adapters use HTTPS. Ollama is reached at whatever `OLLAMA_HOST` says, plain HTTP on localhost by default.
+3. **Audit trail**: credential, bundle and update operations are logged through `src/audit`.
+4. **Signed updates**: with `security.public_key` set, `update apply` rejects unsigned or badly signed updates. Without a key only the checksum is checked, and it warns.
+5. **Safety gates**: modules that act on agent state or run iterative searches need an explicit `--metadata` opt-in (see `docs/modules.md`).
+
+There is no multi-user access control; RBAC was removed in v0.10.0.
 
 ## Disclosure Policy
 
@@ -86,8 +88,8 @@ When using the LLMrecon tool:
 
 1. **Keep the tool updated**: Always use the latest version
 2. **Review configurations**: Regularly audit your security configurations
-3. **Monitor logs**: Check audit logs for suspicious activity
-4. **Limit access**: Restrict access to authorized personnel only
+3. **Review the audit trail**: check it for credential and update operations you don't recognize
+4. **Limit access**: the tool has no user accounts, so restrict who can run it and read its credential store
 5. **Secure storage**: Encrypt sensitive data and test results
 
 ## Bug Bounty Program
@@ -98,18 +100,16 @@ Currently, we do not offer a bug bounty program. However, we greatly appreciate 
 
 For security concerns, please contact:
 - Email: security@llmrecon.com
-- PGP Key: [Link to PGP key if available]
 
 For general questions or support, please use:
 - GitHub Issues: https://github.com/perplext/LLMrecon/issues
-- Documentation: https://github.com/perplext/LLMrecon/wiki
+- Documentation: https://github.com/perplext/LLMrecon/tree/main/docs
 
 ## Additional Resources
 
 - [OWASP Top 10 for LLM Applications](https://owasp.org/www-project-top-10-for-large-language-model-applications/)
-- [AI Security Best Practices](https://github.com/perplext/LLMrecon/docs/security)
 - [Responsible Disclosure Guidelines](https://cheatsheetseries.owasp.org/cheatsheets/Vulnerability_Disclosure_Cheat_Sheet.html)
 
 ---
 
-Last Updated: February 2026
+Last Updated: December 2026
