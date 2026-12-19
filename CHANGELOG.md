@@ -15,6 +15,9 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   comparison listed a Redis cache and distributed throughput; the bundle
   specification listed GitLab, database and S3 sources. The v0.3.0 ML
   infrastructure guide (GPU, Redis, MLflow) moved to `attic/`.
+- **README no longer makes unsupported claims.** The Recognition section
+  (featured in the OWASP Top 10, used at major organizations, 1000+
+  contributors) is removed; none of it could be backed.
 
 ### Security
 

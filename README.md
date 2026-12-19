@@ -469,12 +469,6 @@ LLMrecon is a single binary (about 31 MB, no cgo) with no services to deploy:
 
 The v0.2.0 Redis job queue, distributed rate limiter and monitoring dashboard were never reached from the CLI and are in `attic/`.
 
-## 🏆 Recognition
-
-- Featured in OWASP Top 10 for LLM Applications 2025
-- Used by security researchers at major organizations
-- Active community with 1000+ contributors
-
 ## 📝 License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
