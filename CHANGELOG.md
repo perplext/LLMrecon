@@ -191,6 +191,7 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   get past the IP allowlist and per-IP rate limits by sending an allowed IP in
   that header. The command is removed in this release (see Removed); if you run
   an older build, don't expose it.
+||||||| 7ef34c1
 
 ## [0.15.1] - 2026-12-12
 
