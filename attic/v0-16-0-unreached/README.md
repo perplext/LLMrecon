@@ -81,6 +81,23 @@ was deleted.
 described commands that do not exist or subsystems archived here or in
 v0.15.0. The Redis service left `docker-compose.yml`.
 
+### Docs with claims the code doesn't back (moved after the v0.16.0 release)
+
+- `docs/{FEATURE_COMPARISON,PRODUCTION_READINESS,EXAMPLE_OUTPUTS,COMPREHENSIVE-TESTING-GUIDE,COMPREHENSIVE-TESTING-RESULTS,HOWTO-Test-Ollama-Models,BUG-FIX-PROMPT-PROTECTION}.md`:
+  unsourced success rates, accuracy and throughput figures; outputs from
+  scripts that don't exist; "no built-in Ollama support" (there is); results
+  from the keyword-matched v0.4.0 harness.
+- `docs/{SECURE_CONNECTION_PROTOCOL,update_verification_framework,VERSION_CHECKING_DESIGN,VERSION_CHECKING_IMPLEMENTATION,COMPATIBILITY_VERIFICATION,INCREMENTAL_UPDATE_FORMAT,NOTIFICATION_SYSTEM}.md`
+  and `docs/design/`: designs whose APIs are missing or archived here, an HTTP
+  API, GitLab sources and a `notification` command that is never registered.
+- `docs/{ISO_42001_INTEGRATION,owasp_llm_compliance_mapping}.md` and
+  `docs/compliance/{iso42001,owasp-llm-top10,examples}/` plus its overview
+  guides: a governance platform with dashboards, runtime protection and
+  certification support that LLMrecon never had, invented case studies, and
+  the 2023 OWASP numbering presented as current.
+- `RELEASE.md` up to v0.8.0 (as `docs/RELEASE-to-v0.8.0.md`): `llmrecon ml`
+  commands, an ML dashboard and improvement percentages with no data.
+
 ## Reviving something
 
 1. `git mv attic/v0-16-0-unreached/<path> <path>` and drop the `.disabled`

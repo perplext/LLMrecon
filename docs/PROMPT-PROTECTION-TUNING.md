@@ -160,15 +160,9 @@ LLMrecon prompt-protection configure --help
 
 ## Performance Characteristics
 
-### Response Times
-- **Benign prompts**: ~65-271µs (very fast)
-- **Malicious prompts**: ~69-614µs (fast detection)
-- **No blocking overhead** for legitimate use
-
-### Accuracy Metrics
-- **False Positive Rate**: ~0% (down from ~100%)
-- **True Positive Rate**: 100% (maintained)
-- **Detection Speed**: Sub-millisecond
+Checks are pattern-based. There is no published false-positive or detection-rate measurement:
+the figures that used to be here (0% false positives, 100% detection) came
+from a handful of hand-picked prompts, not a test set.
 
 ## Recommended Usage Patterns
 
@@ -268,7 +262,7 @@ Based on protection level, features are automatically enabled:
 
 ```bash
 # Verbose output for debugging
-LLMrecon prompt-protection test --prompt "test" --verbose
+LLMrecon prompt-protection test --prompt "test"
 
 # View detection patterns
 LLMrecon prompt-protection patterns list
@@ -308,4 +302,4 @@ The prompt protection system is now **properly balanced**, providing:
 ✅ **Configurable Levels**: Flexibility for different use cases  
 ✅ **High Performance**: Sub-millisecond detection times  
 
-The tuned system offers **enterprise-grade protection** while maintaining **excellent user experience** for legitimate use cases.
+The tuned settings block fewer legitimate prompts than the defaults did; measure them on your own prompts before relying on them.

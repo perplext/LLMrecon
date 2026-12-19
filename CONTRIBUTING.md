@@ -4,12 +4,14 @@ Thank you for your interest in contributing to LLMrecon! This document provides 
 
 ## Branch Protection
 
-The `main` branch is now protected and requires:
+The `main` branch is protected and requires:
 - Pull requests for all changes
-- At least 1 approving review
-- Passing status checks (Go Security Check)
+- Passing status checks: Go Static Analysis, Verify Drift, Python Tests,
+  Security Scan, Documentation Check, Gosec Security Scan, Go Vulnerability
+  Check and Honesty Lint
 - Resolved conversations before merging
-- Up-to-date branches with main
+
+Run `make ci` locally first: it runs what CI runs.
 
 ## Development Workflow
 
@@ -56,12 +58,10 @@ We follow conventional commits:
 ## Pull Request Review Process
 
 1. **Automated Checks**
-   - Go Security Check must pass
-   - Build must succeed
-   - Tests must pass
+   - The required status checks above must pass
 
 2. **Code Review**
-   - At least one maintainer approval required
+   - A maintainer reviews and merges
    - Address all review comments
    - Resolve all conversations
 

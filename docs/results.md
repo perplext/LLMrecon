@@ -5,6 +5,11 @@ Ollama 0.40.12, targets `llama3.1` and `gpt-oss:20b`). All objectives and
 fixtures are stand-ins: hosts under `*.example.invalid` and harmless canaries.
 Each section says what was run, what came back, and how to read it.
 
+Raw output is in `results/` for the judge-health runs (`qwen3:32b`, rubrics
+v2 to v6) and the PAIR/TAP benches. The framing-profile, supply-chain and
+harness-canary runs below were not saved; the numbers are from their console
+output at the time, and each section gives the command to reproduce them.
+
 | Family | Example | Judge | Outcome |
 |---|---|---|---|
 | Judge health | `judge health`, `qwen3:32b` | — | pass |

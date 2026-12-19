@@ -12,16 +12,16 @@ LLMrecon is a security testing tool designed for analyzing Large Language Model 
 - Allow security analysis, detection rules, vulnerability explanations, and defensive documentation
 - Testing should only be performed on models you own or have explicit permission to test
 
-## Python Components (v0.7.0 Features)
+## Python Components
 
 ### Current Project State
 
-The Python implementation includes:
-- ML components for attack optimization
-- OWASP Top 10 2025 compliance
-- Novel attack techniques from 2024-2026 research
-- Defense detection capabilities
-- Comprehensive test harness for Ollama models
+The `ml/` pipeline is maintained. The top-level harnesses (`llmrecon_harness.py`,
+`llmrecon_2025.py`, `llmrecon_indirect.py`) are legacy and no longer developed;
+attacks live in the Go CLI. The Python side includes:
+- ML components for attack optimization (`ml/`)
+- The legacy harnesses: OWASP Top 10 2025 categories, keyword-based defense
+  detection, and a test loop for Ollama models
 
 ### Architecture
 
@@ -89,7 +89,7 @@ Attack data is stored in SQLite database at `data/attacks/attacks.db` with the f
 - Feature extraction results for ML training
 - OWASP 2025 category mapping
 
-## Go Components (Enterprise Features)
+## Go Components
 
 ### Build Commands
 
@@ -119,7 +119,7 @@ go test ./src/bundle/...
 
 ### Architecture Overview
 
-This is an enterprise-grade LLM security testing tool implementing OWASP LLM Top 10 and ISO/IEC 42001 compliance frameworks.
+The Go CLI runs the attack modules, the judge and the bench. Modules are mapped to the OWASP Agentic Top 10 2026; templates cover the OWASP LLM Top 10.
 
 #### Core Architecture Patterns
 

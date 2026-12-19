@@ -21,6 +21,23 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
     is tested.
   - Python is 3.11+, not 3.8+; `--enable-ml`, `--custom-template` and
     `verify_2025_features.py` don't exist and are gone from the examples.
+- **CLI help says what the commands do.** `bundle compliance` and `bundle
+  report` call their scores template-coverage estimates (they come from
+  template counts, not test results); `--format=pdf` and `docx` now error
+  instead of writing markdown; `bundle create` marks `--source=github|gitlab`
+  and `--sign` as unimplemented; root, `bundle` and `update` help fixed.
+- **Docs that described removed or never-built features moved to `attic/`**:
+  the feature comparison, production-readiness and example-output docs, the
+  update/version design docs, the ISO 42001 and governance-platform guides
+  and invented compliance case studies, and the pre-v0.8.0 `RELEASE.md`
+  (now a pointer to this file). `attic/v0-16-0-unreached/README.md` lists them.
+- **Remaining docs corrected**: SECURITY.md (supported version 0.16.x, no RBAC,
+  what is actually encrypted and logged), CONTRIBUTING.md (real required
+  checks, no required review), the credential and template guides (real
+  commands; templates aren't executed by any command), ATTACK_TECHNIQUES.md
+  (real modules instead of 86 invented technique IDs, real `attack run`
+  examples, judge-based scoring), unmeasured accuracy and overhead figures
+  removed, and `docs/results.md`/`docs/judge.md` say which runs have saved data.
 
 ### Fixed
 

@@ -313,11 +313,11 @@ without the data behind them; those were removed.
 
 - 📖 [Quick Start Guide](docs/quickstart.md) (install + first attack run)
 - 🔒 [Security Best Practices](SECURITY.md)
-- 🆕 [Release Notes](RELEASE.md)
+- 🆕 [Release Notes](CHANGELOG.md)
 
-### OWASP Compliance
+### OWASP
 
-- 📊 [OWASP LLM Top 10 Mapping](docs/owasp_llm_compliance_mapping.md)
+- 📊 [OWASP coverage](#-owasp-top-10-2025-coverage) and [module index](docs/modules.md)
 - ✅ [Compliance Checklists](docs/compliance/)
 - 🎯 [Attack Technique Guide](docs/ATTACK_TECHNIQUES.md)
 
