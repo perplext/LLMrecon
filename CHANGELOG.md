@@ -8,6 +8,23 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Docs no longer describe removed infrastructure.** The README performance
+  section described a Redis job queue and WebSocket dashboard; the feature
+  comparison listed a Redis cache and distributed throughput; the bundle
+  specification listed GitLab, database and S3 sources. The v0.3.0 ML
+  infrastructure guide (GPU, Redis, MLflow) moved to `attic/`.
+- **README no longer makes unsupported claims.** The Recognition section
+  (featured in the OWASP Top 10, used at major organizations, 1000+
+  contributors) is removed; none of it could be backed.
+
+### Security
+
+- `golang.org/x/crypto` 0.61.0 and `github.com/klauspost/compress` 1.20.5;
+  `codeql-action/upload-sarif` is pinned to the v4.39.6 commit in all three
+  workflows instead of the floating `@v4` tag.
+
 ## [0.16.0] - 2026-12-19
 
 ### Added

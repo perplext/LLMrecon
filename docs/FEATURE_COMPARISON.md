@@ -62,13 +62,11 @@
 ```
 Single Model Testing:
 ├─ Python (Ollama):     12-15 attacks/min
-├─ Go (Cloud):          25-30 attacks/min
-└─ Distributed:         100+ attacks/min
+└─ Go (Cloud):          25-30 attacks/min
 
 Batch Testing (10 models):
 ├─ Sequential:          2-3 models/hour
-├─ Parallel (4 workers): 8-10 models/hour
-└─ Distributed:         30+ models/hour
+└─ Parallel (4 workers): 8-10 models/hour
 ```
 
 ### Resource Usage
@@ -78,7 +76,6 @@ Batch Testing (10 models):
 | **Python Core** | 200-500 MB | 1-2 cores | 100 MB | Low |
 | **ML Features** | +300 MB | +1 core | +50 MB | Low |
 | **Go Enterprise** | 100-300 MB | 2-4 cores | 200 MB | Medium |
-| **Redis Cache** | 1-8 GB | 1 core | Variable | High |
 | **Full Suite** | 2-10 GB | 4-8 cores | 1 GB | High |
 
 ## Detection Capabilities

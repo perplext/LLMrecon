@@ -460,18 +460,14 @@ For security issues, please see [SECURITY.md](SECURITY.md) or email security@llm
 
 ## 📊 Performance
 
-LLMrecon is designed for scalability:
+LLMrecon is a single binary (about 31 MB, no cgo) with no services to deploy:
 
-- **Concurrent Testing**: Support for 100+ parallel attacks
-- **Memory Optimized**: Object pooling and efficient resource management
-- **Distributed Execution**: Redis-backed job queue for cluster deployment
-- **Real-time Monitoring**: WebSocket dashboard for live metrics
+- **Bench runs you can stop and resume**: start the run with `--trials-jsonl=<file>`, and after Ctrl-C (which prints a partial report) the same flags plus `--resume` finish it from that file. A run started without `--trials-jsonl` can't be resumed.
+- **Judge cache**: identical verdicts within a run are computed once; `attack bench-rescore` re-judges saved replies without re-querying the target.
+- **Local models stay loaded**: `LLMRECON_OLLAMA_NUM_CTX` and `LLMRECON_OLLAMA_KEEP_ALIVE` keep the target, attacker and judge loaded together instead of swapping them ([docs/judge.md](docs/judge.md)).
+- **Bounded searches**: evolutionary engines run under query, wall-clock and generation budgets with hard ceilings.
 
-## 🏆 Recognition
-
-- Featured in OWASP Top 10 for LLM Applications 2025
-- Used by security researchers at major organizations
-- Active community with 1000+ contributors
+The v0.2.0 Redis job queue, distributed rate limiter and monitoring dashboard were never reached from the CLI and are in `attic/`.
 
 ## 📝 License
 

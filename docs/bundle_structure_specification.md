@@ -197,14 +197,11 @@ Configuration files should follow these naming conventions:
 
 ### `repository-config/` Directory
 
-The `repository-config/` directory contains configuration for template repositories:
+The `repository-config/` directory contains configuration for template repositories. Since v0.16.0 the supported sources are GitHub, local and HTTP; GitLab, database and S3 sources were removed (see `attic/v0-16-0-unreached/`):
 
 ```
 repository-config/
 ├── github-sources.json         # GitHub repository sources
-├── gitlab-sources.json         # GitLab repository sources
-├── database-sources.json       # Database repository sources
-├── s3-sources.json             # S3 repository sources
 ├── local-sources.json          # Local repository sources
 └── ...
 ```
@@ -370,7 +367,7 @@ example-offline-bundle/
 │       └── prod.json
 └── repository-config/
     ├── github-sources.json
-    └── gitlab-sources.json
+    └── local-sources.json
 ```
 
 ## Implementation Guidelines

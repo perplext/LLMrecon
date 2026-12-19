@@ -75,7 +75,7 @@ was deleted.
 
 ## Docs and config (6,379 lines)
 
-`docs/{template_cli_reference,template_based_testing,UPDATE_PACKAGE_IMPLEMENTATION,ML_FEATURES_GUIDE,MONITORING_SETUP_GUIDE,PRODUCTION_DEPLOYMENT,MULTI_FORMAT_REPORTING_DESIGN,TASK_20_RETROSPECTIVE,benchmarking}.md`,
+`docs/{template_cli_reference,template_based_testing,UPDATE_PACKAGE_IMPLEMENTATION,ML_FEATURES_GUIDE,MONITORING_SETUP_GUIDE,PRODUCTION_DEPLOYMENT,MULTI_FORMAT_REPORTING_DESIGN,TASK_20_RETROSPECTIVE,benchmarking,ML_INFRASTRUCTURE_SETUP}.md`,
 `docs/static_file_*.md`, `docs/memory_optimization*.md` and `monitoring/`
 (Prometheus, Grafana and alert config for the archived dashboard). They
 described commands that do not exist or subsystems archived here or in
