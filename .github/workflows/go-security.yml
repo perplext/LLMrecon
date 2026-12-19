@@ -44,7 +44,7 @@ jobs:
           args: '-exclude=G201,G115,G302,G118,G122,G703,G705,G706 -fmt sarif -out gosec-results.sarif ./...'
           
       - name: Upload Gosec results
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         if: always()
         with:
           sarif_file: 'gosec-results.sarif'
