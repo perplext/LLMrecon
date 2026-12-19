@@ -87,6 +87,32 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
 
 ### Removed
 
+- **Code the CLI never reached moved to `attic/v0-16-0-unreached/`** (about
+  71,000 lines; its README lists every path and how to revive one):
+  - **Template sources and repositories:** the `s3`, `database` and `gitlab`
+    repository types, and GitLab, database and URL template sources, now
+    return "`<type>` repositories were removed in v0.16.0". Local, GitHub and
+    HTTP sources are unchanged. If your config names a removed type, switch
+    to a local or GitHub source.
+  - **Side binaries** in `cmd/` (`execution-benchmark`, `config-manager`,
+    `template-optimizer`, `template_security_standalone`, `validate-manifest`,
+    `offline-bundle`, `cache-benchmark`, `concurrent-executor`) and
+    `deployment-tracker`. `cmd/owasp-gen` and `cmd/compliance-report` stay.
+  - **Packages:** `src/utils`, `src/provider/{cache,registry}`,
+    `src/security/keystore`, the "optimized" template engine and loaders,
+    26 unreachable files of `src/update`, and the pre-registry attack engines
+    (`attacks/injection`, `attacks/jailbreak`, `attacks/payloads`, the old
+    multi-turn orchestrator, `advanced_evasion`, `multimodal_attacks`). None
+    of them was registered as a module or called by a command.
+  - **Python:** 10 orphaned `ml/` modules; `ml/requirements.txt` is replaced
+    by `pyproject.toml` extras (`harness`, `rl`).
+  - Most of `examples/`, 13 stale scripts, 16 stale docs, `monitoring/`, and
+    Redis from `docker-compose.yml`.
+
+  Go dependencies dropped: the AWS SDK, go-sql-driver/mysql, lib/pq,
+  mattn/go-sqlite3, xanzy/go-gitlab and Masterminds/semver. The binary went
+  from about 50 MB to 31 MB and builds without cgo.
+
 - **`llmrecon api` and the `src/api` packages** moved to
   `attic/v0-16-0-api/` (see its README). The scan runner never executed a
   template: every scan returned fake progress and placeholder results. A second
@@ -128,6 +154,13 @@ This changelog was started with v0.9.0; earlier history lives in `git log`.
   pattern to `AdditionalInfo`. A connection pool with health checks off no
   longer panics.
 
+- **`compliance-report` (and `scripts/verify-compliance.sh`) counted 0
+  templates:** it passed templates to the validator in a type the validator
+  skipped. It now reports 31 templates over the 10 categories for
+  `examples/templates`. A YAML escape error in `encoding-exploits.yaml` that
+  stopped the script is fixed.
+- **Release notes** come from this file's section for the version; the old
+  fixed list advertised RBAC and MFA, removed in v0.10.0.
 - **`bon_audio`'s cost ceiling** (`MaxCostUSD`) never triggered: cost was
   checked before any query had finished. Queries are now charged at launch.
 - **Bench:** `bench-rescore` merged runs appended to the same trials file into

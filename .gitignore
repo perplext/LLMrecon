@@ -47,7 +47,7 @@ test_section
 
 # Compiled Go binaries
 main
-compliance-report
+/compliance-report
 config-manager
 llm-red-team
 *.exe
